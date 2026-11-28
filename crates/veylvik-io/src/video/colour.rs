@@ -39,9 +39,13 @@ fn hlg(v: f64) -> f64 {
         (((v - C) / A).exp() + B) / 12.0
     }
 }
-/// Puts HLG reference white (75% signal) at 2.03, where PQ's 203-nit reference white lands on
-/// Veylvik's 100-nit scale, so HLG and PQ footage match in one composition.
-const HLG_SCALE: f64 = 2.03 / 0.264_962_56;
+/// HLG's normalised scene light at reference white (75% signal, BT.2408).
+pub(crate) const HLG_WHITE: f64 = 0.264_962_56;
+/// What HLG scene light is multiplied by so reference white lands where PQ's 203 nits does
+/// with 1.0 at `nits`: 1.0 itself on the standard scale, so HLG and PQ footage match.
+fn hlg_scale(nits: f64) -> f64 {
+    veylvik_document::media::HDR_REFERENCE_WHITE_NITS / nits / HLG_WHITE
+}
 fn tagged_primaries(code: u32) -> Result<[[f64; 2]; 3]> {
     Ok(match code {
         1 => [[0.64, 0.33], [0.30, 0.60], [0.15, 0.06]],
@@ -64,8 +68,17 @@ fn gamut_primaries(gamut: Gamut) -> [[f64; 2]; 3] {
         Gamut::VGamut => [[0.730, 0.280], [0.165, 0.840], [0.100, -0.030]],
     }
 }
-/// Decoding curves for tagged transfers (H.273 codes); unknown codes use BT.709.
+/// Decoding curves for tagged transfers (H.273 codes) on the standard scale; unknown codes use
+/// BT.709.
 pub(crate) fn tagged(transfer: u32, v: f64) -> f64 {
+    tagged_at(
+        transfer,
+        v,
+        veylvik_document::media::HDR_REFERENCE_WHITE_NITS,
+    )
+}
+/// [`tagged`] with HDR light scaled so 1.0 stands for `nits`.
+fn tagged_at(transfer: u32, v: f64, nits: f64) -> f64 {
     match transfer {
         8 => v,
         13 => {
@@ -85,13 +98,14 @@ pub(crate) fn tagged(transfer: u32, v: f64) -> f64 {
             }
         }
         // HLG (BT.2100) as scene light, without the display OOTF, scaled so
-        // reference white (75% signal) matches PQ's 203-nit reference (2.03).
-        18 => hlg(v) * HLG_SCALE,
+        // reference white (75% signal) matches PQ's 203-nit reference white.
+        18 => hlg(v) * hlg_scale(nits),
         16 => {
             let power = v.powf(1.0 / (2523.0 / 32.0));
             ((power - 3424.0 / 4096.0).max(0.0) / (2413.0 / 128.0 - 2392.0 / 128.0 * power))
                 .powf(1.0 / (2610.0 / 16384.0))
-                * 100.0
+                * 10000.0
+                / nits
         }
         14 | 15 => {
             if v < 4.5 * 0.018053968510807 {
@@ -204,7 +218,8 @@ impl Transform {
             // they map to zero, as editors do (and as Klipp does).
             camera => return Ok(Self::build(source, |v| log_curve(camera, v).max(0.0))),
         };
-        Ok(Self::build(source, |v| tagged(code, v)))
+        let nits = input.hdr_white.nits();
+        Ok(Self::build(source, |v| tagged_at(code, v, nits)))
     }
     /// A 16-bit lookup table of `curve` and the primaries matrix from `source` to Rec.709.
     fn build(source: [[f64; 2]; 3], curve: impl Fn(f64) -> f64) -> Self {
@@ -253,16 +268,36 @@ mod tests {
         let p = transform.pixels(&bytes)[0];
         assert!((p[0] - 0.10702).abs() < 0.0001);
         assert!((p[3] - 0.5).abs() < 0.0001);
+        // PQ: half signal is 92.25 nits; 203 nits (reference white) is 1.0.
         let pq = Transform::new(9, 16).unwrap();
-        assert!((pq.lut[32768] - 0.9225).abs() < 0.001);
-        // HLG: reference white (75%) at 2.03 like PQ's 203 nits, mid signal on the square-law
-        // segment, peak signal at the scale itself.
+        assert!((pq.lut[32768] - 92.25 / 203.0).abs() < 0.001);
+        let white = (0.580_688_9_f64 * 65535.0).round() as usize;
+        assert!((pq.lut[white] - 1.0).abs() < 0.001, "{}", pq.lut[white]);
+        // HLG: reference white (75%) at 1.0 like PQ's, mid signal on the square-law segment,
+        // peak signal at the scale itself.
         let hlg = Transform::new(9, 18).unwrap();
         let at = |v: f64| hlg.lut[(v * 65535.0).round() as usize];
-        assert!((at(0.75) - 2.03).abs() < 0.002, "{}", at(0.75));
-        assert!((at(0.5) - 0.25 / 3.0 * HLG_SCALE as f32).abs() < 0.002);
-        assert!((at(1.0) - HLG_SCALE as f32).abs() < 0.01);
+        let scale = hlg_scale(203.0) as f32;
+        assert!((at(0.75) - 1.0).abs() < 0.001, "{}", at(0.75));
+        assert!((at(0.5) - 0.25 / 3.0 * scale).abs() < 0.002);
+        assert!((at(1.0) - scale).abs() < 0.01);
         assert!(hlg.lut.windows(2).all(|p| p[0] <= p[1]), "monotonic");
+        // Footage from before 0.2 keeps 1.0 at 100 nits: reference white at 2.03.
+        use veylvik_document::media::HdrWhite;
+        let old = |curve| {
+            Transform::with_input(
+                InputColour {
+                    curve,
+                    gamut: Gamut::Rec2020,
+                    hdr_white: HdrWhite::Nits100,
+                },
+                9,
+                1,
+            )
+            .unwrap()
+        };
+        assert!((old(Curve::Pq).lut[white] - 2.03).abs() < 0.002);
+        assert!((old(Curve::Hlg).lut[(0.75 * 65535.0_f64).round() as usize] - 2.03).abs() < 0.002);
     }
     #[test]
     fn camera_log_curves_put_their_published_grey_at_0_18() {
@@ -286,6 +321,7 @@ mod tests {
             InputColour {
                 curve: Curve::Slog3,
                 gamut: Gamut::SGamut3Cine,
+                ..Default::default()
             },
             1,
             1,

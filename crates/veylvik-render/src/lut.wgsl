@@ -27,18 +27,21 @@ fn gamut_from_709(gamut:u32)->mat3x3<f32> {
         default: { return mat3x3<f32>(vec3<f32>(1.0,0.0,0.0),vec3<f32>(0.0,1.0,0.0),vec3<f32>(0.0,0.0,1.0)); }
     }
 }
-const HLG_SCALE:f32=7.6614598;
-// Scene-linear to code value, the inverse of the decoder's curve for each id.
-fn encode_curve(l:f32,curve:u32)->f32 {
+// What HLG scene light is multiplied by so reference white (75%) lands where PQ's 203 nits
+// does, with 1.0 at `nits` (203 as standard, 100 for LUTs from before 0.2).
+fn hlg_scale(nits:f32)->f32 { return 203.0/nits/0.26496256; }
+// Scene-linear to code value, the inverse of the decoder's curve for each id; `nits` is what
+// 1.0 stands for in HDR light.
+fn encode_curve(l:f32,curve:u32,nits:f32)->f32 {
     switch curve {
         case 2u: { if l<=0.0031308 {return 12.92*l;} return 1.055*pow(l,1.0/2.4)-0.055; }
         case 3u: { return l; }
         case 4u: {
-            let y=pow(max(l/100.0,0.0),0.1593017578125);
+            let y=pow(max(l*nits/10000.0,0.0),0.1593017578125);
             return pow((0.8359375+18.8515625*y)/(1.0+18.6875*y),78.84375);
         }
         case 5u: {
-            let e=max(l,0.0)/HLG_SCALE;
+            let e=max(l,0.0)/hlg_scale(nits);
             if e<=1.0/12.0 {return sqrt(3.0*e);}
             return 0.17883277*log(12.0*e-0.28466892)+0.55991073;
         }
@@ -69,17 +72,17 @@ fn encode_curve(l:f32,curve:u32)->f32 {
     }
 }
 // Code value to scene-linear for each id (the LUT's output side).
-fn decode_curve(v:f32,curve:u32)->f32 {
+fn decode_curve(v:f32,curve:u32,nits:f32)->f32 {
     switch curve {
         case 2u: { if v<=0.04045 {return v/12.92;} return pow((v+0.055)/1.055,2.4); }
         case 3u: { return v; }
         case 4u: {
             let e=pow(max(v,0.0),1.0/78.84375);
-            return pow(max(e-0.8359375,0.0)/(18.8515625-18.6875*e),1.0/0.1593017578125)*100.0;
+            return pow(max(e-0.8359375,0.0)/(18.8515625-18.6875*e),1.0/0.1593017578125)*10000.0/nits;
         }
         case 5u: {
-            if v<=0.5 {return v*v/3.0*HLG_SCALE;}
-            return (exp((v-0.55991073)/0.17883277)+0.28466892)/12.0*HLG_SCALE;
+            if v<=0.5 {return v*v/3.0*hlg_scale(nits);}
+            return (exp((v-0.55991073)/0.17883277)+0.28466892)/12.0*hlg_scale(nits);
         }
         case 6u: {
             let pt=47.28711236*(0.01+0.05641088)*(0.01+0.05641088);
@@ -117,9 +120,10 @@ fn lut(@builtin(global_invocation_id) gid:vec3<u32>) {
     let n=u32(p.values.y)-1u;
     let packed=u32(p.values.w);
     let ic=packed&15u; let ig=(packed>>4u)&15u; let oc=(packed>>8u)&15u; let og=(packed>>12u)&15u;
+    let inits=select(203.0,100.0,(packed&65536u)!=0u); let onits=select(203.0,100.0,(packed&131072u)!=0u);
     let linear=c.rgb/c.a;
     let encoded_gamut=gamut_from_709(ig)*linear;
-    let code=vec3<f32>(encode_curve(encoded_gamut.x,ic),encode_curve(encoded_gamut.y,ic),encode_curve(encoded_gamut.z,ic));
+    let code=vec3<f32>(encode_curve(encoded_gamut.x,ic,inits),encode_curve(encoded_gamut.y,ic,inits),encode_curve(encoded_gamut.z,ic,inits));
     let low=lut_cell(0u,n); let high=lut_cell(1u,n);
     let at=clamp((code-low)/(high-low),vec3<f32>(0.0),vec3<f32>(1.0))*f32(n-1u);
     let i0=vec3<u32>(floor(at)); let i1=min(i0+vec3<u32>(1u),vec3<u32>(n-1u)); let f=fract(at);
@@ -129,7 +133,7 @@ fn lut(@builtin(global_invocation_id) gid:vec3<u32>) {
         let w=select(1.0-f.x,f.x,(k&1u)!=0u)*select(1.0-f.y,f.y,(k&2u)!=0u)*select(1.0-f.z,f.z,(k&4u)!=0u);
         looked+=lut_cell(r+n*g,b)*w;
     }
-    let decoded=vec3<f32>(decode_curve(looked.x,oc),decode_curve(looked.y,oc),decode_curve(looked.z,oc));
+    let decoded=vec3<f32>(decode_curve(looked.x,oc,onits),decode_curve(looked.y,oc,onits),decode_curve(looked.z,oc,onits));
     let back=gamut_to_709(og)*decoded;
     let rgb=mix(linear,back,p.values.z);
     result[i]=vec4<f32>(rgb*c.a,c.a);

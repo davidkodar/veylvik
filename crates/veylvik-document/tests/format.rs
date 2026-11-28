@@ -95,3 +95,35 @@ fn write_this_versions_files() {
     save("gold_title", doc.snapshot());
     save("demo", &veylvik_document::demo());
 }
+/// HDR footage and LUTs from 0.1.0 took HDR light with 1.0 at 100 nits; opened now they keep
+/// that, while new ones put reference white at 1.0.
+#[test]
+fn hdr_light_from_0_1_0_keeps_its_scale() {
+    use veylvik_document::media::HdrWhite;
+    let text = std::fs::read_to_string(folder("0.1.0").join("nodes.json")).unwrap();
+    let nodes: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&text).unwrap();
+    let opened = |kind: &str| {
+        let mut operation = nodes[kind]["operation"].clone();
+        let from = nodes[kind]["version"].as_u64().unwrap() as u32;
+        format::upgrade_operation(kind, from, &mut operation).unwrap();
+        serde_json::from_value::<Operation>(operation).unwrap()
+    };
+    let Operation::Footage(footage) = opened("footage") else {
+        panic!("not footage")
+    };
+    assert_eq!(footage.colour.hdr_white, HdrWhite::Nits100);
+    let Operation::Lut(lut) = opened("lut") else {
+        panic!("not a LUT")
+    };
+    assert_eq!(lut.input.hdr_white, HdrWhite::Nits100);
+    assert_eq!(lut.output.hdr_white, HdrWhite::Nits100);
+    for kind in ["footage", "lut"] {
+        let new = registry::TYPES
+            .iter()
+            .find(|t| t.type_id == kind)
+            .unwrap()
+            .default_operation();
+        let text = serde_json::to_string(&new).unwrap();
+        assert!(!text.contains("hdr_white"), "{kind}: {text}");
+    }
+}

@@ -88,6 +88,7 @@ fn identity_inverting_and_mixed_luts_match_reference() {
     let rec = InputColour {
         curve: Curve::Rec709,
         gamut: Gamut::Rec709,
+        ..Default::default()
     };
     // Identity: unchanged up to float rounding through encode and decode.
     let out = render(lut_image(17, |c| c), 1.0, rec, rec);
@@ -119,10 +120,56 @@ fn camera_spaces_round_trip_through_an_identity_lut() {
         (Curve::Vlog, Gamut::VGamut),
         (Curve::Srgb, Gamut::P3D65),
     ] {
-        let space = InputColour { curve, gamut };
+        let space = InputColour {
+            curve,
+            gamut,
+            ..Default::default()
+        };
         let out = render(lut_image(33, |c| c), 1.0, space, space);
         for (a, b) in out.iter().zip(SOURCE) {
             assert!(close(*a, b, 2e-3), "{curve:?}: {a:?} vs {b:?}");
+        }
+    }
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn hdr_luts_put_reference_white_at_one_unless_they_are_from_before_0_2() {
+    use veylvik_document::media::HdrWhite;
+    // An identity LUT read as PQ in and plain code values out shows the PQ code of each value:
+    // 1.0 is reference white, 203 nits, so grey 0.7 is 142.1 nits (PQ 0.5437); a LUT from
+    // before 0.2 took 1.0 as 100 nits, so 0.7 is 70 nits (PQ 0.4727).
+    let codes = |hdr_white| {
+        let input = InputColour {
+            curve: Curve::Pq,
+            gamut: Gamut::Rec709,
+            hdr_white,
+        };
+        let output = InputColour {
+            curve: Curve::Linear,
+            gamut: Gamut::Rec709,
+            ..Default::default()
+        };
+        render(lut_image(65, |c| c), 1.0, input, output)
+    };
+    for (white, code) in [(HdrWhite::Standard, 0.5437), (HdrWhite::Nits100, 0.4727)] {
+        let grey = codes(white)[5];
+        assert!((grey[0] - code).abs() < 0.002, "{white:?}: {grey:?}");
+    }
+    // Both scales round-trip through PQ and HLG.
+    for curve in [Curve::Pq, Curve::Hlg] {
+        for hdr_white in HdrWhite::ALL {
+            let space = InputColour {
+                curve,
+                gamut: Gamut::Rec2020,
+                hdr_white,
+            };
+            let out = render(lut_image(65, |c| c), 1.0, space, space);
+            for (a, b) in out.iter().zip(SOURCE) {
+                assert!(
+                    close(*a, b, 3e-3),
+                    "{curve:?} {hdr_white:?}: {a:?} vs {b:?}"
+                );
+            }
         }
     }
 }

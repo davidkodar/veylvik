@@ -97,6 +97,10 @@ fn input_colour(ui: &mut egui::Ui, colour: &mut veylvik_document::media::InputCo
                     }
                 });
             ui.end_row();
+            if !colour.hdr_white.is_standard() {
+                changed |= older_hdr_white(ui, colour);
+                ui.end_row();
+            }
         });
     ui.weak("Video only. Auto follows the file's colour tags. Camera log footage is usually untagged: choose its curve (Apple Log, S-Log3, LogC, V-Log) to get scene-linear light with 18% grey at 0.18.");
     changed
@@ -257,4 +261,28 @@ impl Inspect for veylvik_document::nodes::Sound {
             );
         }
     }
+}
+
+/// A clip or LUT side saved before 0.2 keeps HDR reference white at 2.03; says so, with a way
+/// to the standard (1.0). Shows nothing for the standard. True when changed.
+pub(crate) fn older_hdr_white(
+    ui: &mut egui::Ui,
+    colour: &mut veylvik_document::media::InputColour,
+) -> bool {
+    if colour.hdr_white.is_standard() {
+        return false;
+    }
+    ui.label("HDR white");
+    let changed = ui
+        .button("2.03, as before 0.2: use 1.0")
+        .on_hover_text(
+            "Saved by an older Veylvik, this keeps HDR (PQ, HLG) reference white at 2.03 so the \
+             project looks as it did. Since 0.2 reference white is 1.0, like SDR white, and HDR \
+             video exports it at 203 nits. Using 1.0 makes HDR light about half as bright here.",
+        )
+        .clicked();
+    if changed {
+        colour.hdr_white = Default::default();
+    }
+    changed
 }

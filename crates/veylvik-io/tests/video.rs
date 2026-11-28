@@ -362,6 +362,8 @@ fn hardware_frames_stay_linear_on_gpu_and_seek_in_8_and_10_bit() {
                 layer: None,
                 fallback: String::new(),
             });
+        let node = doc.nodes.get_mut(&doc.output).unwrap();
+        node.version = node.operation.descriptor().version;
         renderer
             .render_gpu(
                 &veylvik_render::Plan::compile(&doc).unwrap(),

@@ -158,7 +158,10 @@ impl RenderNode for veylvik_document::nodes::Lut {
         let packed = curve(self.input.curve)
             | gamut(self.input.gamut) << 4
             | curve(self.output.curve) << 8
-            | gamut(self.output.gamut) << 12;
+            | gamut(self.output.gamut) << 12
+            // HDR light of LUTs from before 0.2: 1.0 at 100 nits.
+            | u32::from(!self.input.hdr_white.is_standard()) << 16
+            | u32::from(!self.output.hdr_white.is_standard()) << 17;
         // values.x/y and extra are filled from the LUT asset by the renderer.
         p.values[2] = sample("mix")?.clamp(0.0, 1.0);
         p.values[3] = packed as f32;

@@ -387,7 +387,7 @@ impl Node {
     pub fn new(label: &str, operation: Operation, inputs: &[(&str, NodeId)]) -> Self {
         Self {
             id: Uuid::new_v4(),
-            version: 1,
+            version: operation.descriptor().version,
             label: label.into(),
             position: None,
             scene_background: false,

@@ -2474,6 +2474,7 @@ impl Studio {
                     layer: None,
                     fallback: String::new(),
                 });
+                self.draft.version = self.draft.operation.descriptor().version;
                 self.draft_dirty = true;
                 text_changed = true;
             }

@@ -29,6 +29,8 @@ fn placement_samples_full_source_before_clipping_and_preserves_alpha() {
                 layer: None,
                 fallback: String::new(),
             });
+        let node = doc.nodes.get_mut(&doc.output).unwrap();
+        node.version = node.operation.descriptor().version;
         let plan = Plan::compile(&doc).unwrap();
         let result = renderer
             .render_frame(
@@ -76,6 +78,8 @@ fn placement_samples_full_source_before_clipping_and_preserves_alpha() {
             layer: None,
             fallback: String::new(),
         });
+    let node = doc.nodes.get_mut(&doc.output).unwrap();
+    node.version = node.operation.descriptor().version;
     let result = renderer
         .render_frame(
             &Plan::compile(&doc).unwrap(),
@@ -128,6 +132,8 @@ fn a_fitted_picture_sits_on_whole_pixels() {
                 layer: None,
                 fallback: String::new(),
             });
+        let node = doc.nodes.get_mut(&doc.output).unwrap();
+        node.version = node.operation.descriptor().version;
         let plan = Plan::compile(&doc).unwrap();
         let out = renderer
             .render_frame(

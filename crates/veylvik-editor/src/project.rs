@@ -620,6 +620,7 @@ impl Project {
                     layer: None,
                     fallback: String::new(),
                 });
+                node.version = node.operation.descriptor().version;
             } else {
                 *node.operation.asset_mut().unwrap() = next.clone();
             }

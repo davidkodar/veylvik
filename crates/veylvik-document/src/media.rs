@@ -240,6 +240,9 @@ pub struct InputColour {
     pub curve: Curve,
     #[serde(default)]
     pub gamut: Gamut,
+    /// Where HDR (PQ, HLG) reference white lands; written only when it is not the standard.
+    #[serde(default, skip_serializing_if = "HdrWhite::is_standard")]
+    pub hdr_white: HdrWhite,
 }
 impl InputColour {
     pub fn is_auto(&self) -> bool {
@@ -249,8 +252,40 @@ impl InputColour {
         let names = |v: serde_json::Value| v;
         serde_json::json!({"type":"object","properties":{
             "curve":{"type":"string","enum":names(serde_json::to_value(Curve::ALL).unwrap_or_default())},
-            "gamut":{"type":"string","enum":names(serde_json::to_value(Gamut::ALL).unwrap_or_default())}
+            "gamut":{"type":"string","enum":names(serde_json::to_value(Gamut::ALL).unwrap_or_default())},
+            "hdr_white":{"type":"string","enum":names(serde_json::to_value(HdrWhite::ALL).unwrap_or_default()),
+                "description":"standard: HDR reference white (203 nits) is 1.0, as SDR white; nits_100: 1.0 is 100 nits and HDR white 2.03, as projects from before 0.2 had it"}
         },"additionalProperties":false})
+    }
+}
+/// Nits of reference white, the light 1.0 stands for: HDR's reference white (BT.2408), where
+/// SDR white also sits in an HDR picture. HDR footage comes in, and HDR video goes out, on it.
+pub const HDR_REFERENCE_WHITE_NITS: f64 = 203.0;
+/// How HDR light is scaled into Veylvik's numbers.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Hash,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum HdrWhite {
+    /// Reference white (203 nits) is 1.0, like SDR white.
+    #[default]
+    Standard,
+    /// 1.0 is 100 nits, so reference white is 2.03: how Veylvik 0.1 brought HDR in. Kept
+    /// for projects saved then, so they look as they did.
+    #[serde(rename = "nits_100")]
+    Nits100,
+}
+impl HdrWhite {
+    pub const ALL: [Self; 2] = [Self::Standard, Self::Nits100];
+    pub fn is_standard(&self) -> bool {
+        *self == Self::Standard
+    }
+    /// Nits that 1.0 stands for.
+    pub fn nits(self) -> f64 {
+        match self {
+            Self::Standard => HDR_REFERENCE_WHITE_NITS,
+            Self::Nits100 => 100.0,
+        }
     }
 }
 

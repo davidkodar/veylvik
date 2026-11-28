@@ -362,8 +362,8 @@ impl Video {
                     "colour-managed to linear Rec.709"
                 },
                 match transfer {
-                    16 => " · HDR (PQ), 100 nit reference",
-                    18 => " · HDR (HLG), reference white at 2.03",
+                    16 => " · HDR (PQ), reference white (203 nits) at 1.0",
+                    18 => " · HDR (HLG), reference white at 1.0",
                     _ => "",
                 }
             ),
@@ -423,6 +423,18 @@ impl Video {
     }
     /// The transform for a Footage node's input colour; `None` uses the file's tags.
     fn transform(&self, input: InputColour) -> Result<Option<Arc<colour::Transform>>> {
+        // An older HDR scale on a clip that is not HDR changes nothing.
+        use veylvik_document::media::Curve;
+        let hdr = matches!(input.curve, Curve::Pq | Curve::Hlg)
+            || (input.curve == Curve::Auto && matches!(self.tags.1, 16 | 18));
+        let input = if hdr {
+            input
+        } else {
+            InputColour {
+                hdr_white: Default::default(),
+                ..input
+            }
+        };
         if input.is_auto() {
             return Ok(None);
         }

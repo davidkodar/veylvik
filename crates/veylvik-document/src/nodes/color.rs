@@ -108,7 +108,8 @@ pub struct Lut {
 }
 pub static LUT: NodeType = NodeType {
     type_id: "lut",
-    version: 1,
+    // 2: a PQ or HLG side puts reference white at 1.0 (older ones keep 2.03 by `hdr_white`).
+    version: 2,
     label: "LUT",
     description: "Apply a 3D .cube LUT (up to 65³, with DOMAIN_MIN/MAX) to scene-linear colour. Input names the encoding the LUT expects and Output what it produces, each a curve (rec709, srgb, linear, pq, hlg, apple_log, slog3, logc3, logc4, vlog) and gamut (rec709, rec2020, p3_d65, s_gamut3, s_gamut3_cine, arri_wide_gamut3, arri_wide_gamut4, v_gamut); auto means Rec.709. Colour is encoded into the input space, looked up with trilinear interpolation and decoded from the output space back to scene-linear Rec.709. A camera LUT such as S-Log3/S-Gamut3.Cine to Rec.709 takes input slog3 with s_gamut3_cine and output rec709; a creative look made for Rec.709 video takes rec709 both ways. Mix blends with the original. Works on unpremultiplied colour and keeps alpha.",
     inputs: &["image"],

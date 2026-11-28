@@ -16,7 +16,27 @@ const STEPS: &[Step] = &[];
 type NodeStep = fn(&mut Value) -> Result<()>;
 /// The steps for nodes whose type has changed: (type, the version it takes up from).
 /// A step is added whenever a node type's version goes up, and never changed afterwards.
-const NODE_STEPS: &[(&str, u32, NodeStep)] = &[];
+const NODE_STEPS: &[(&str, u32, NodeStep)] = &[
+    ("footage", 1, |op| keep_hdr_white(op, &["colour"])),
+    ("lut", 1, |op| keep_hdr_white(op, &["input", "output"])),
+];
+/// Footage and LUTs from before 0.2 took HDR light with 1.0 at 100 nits (reference white at
+/// 2.03); they say so, and look as they did. Since then reference white is 1.0.
+fn keep_hdr_white(operation: &mut Value, sides: &[&str]) -> Result<()> {
+    let Value::Object(fields) = operation else {
+        return fail("A node's settings are not an object");
+    };
+    for side in sides {
+        let colour = fields
+            .entry(*side)
+            .or_insert_with(|| Value::Object(Default::default()));
+        let Value::Object(colour) = colour else {
+            return fail(format!("A node's {side} is not an object"));
+        };
+        colour.insert("hdr_white".into(), Value::from("nits_100"));
+    }
+    Ok(())
+}
 
 /// The project in `bytes`, from any format this Veylvik reads, validated.
 pub fn read(bytes: &[u8]) -> Result<Composition> {

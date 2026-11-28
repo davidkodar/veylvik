@@ -64,6 +64,8 @@ fn fade_scales_premultiplied_pixels_by_its_envelope_and_skips_hidden_layers() {
             layer: None,
             fallback: String::new(),
         });
+    let node = doc.nodes.get_mut(&clip).unwrap();
+    node.version = node.operation.descriptor().version;
     fade_over(&mut doc, clip, timing, 1.0);
     let plan = Plan::compile(&doc).unwrap();
     let hidden = renderer

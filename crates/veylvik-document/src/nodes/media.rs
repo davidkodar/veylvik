@@ -45,7 +45,8 @@ pub static IMAGE: NodeType = NodeType {
 };
 pub static FOOTAGE: NodeType = NodeType {
     type_id: "footage",
-    version: 1,
+    // 2: HDR footage's reference white is 1.0 (was 2.03; older ones keep it by `hdr_white`).
+    version: 2,
     label: "Footage",
     description: "Time-aware video or image sequence, with exact source in/out and timeline placement. Outside the clip is transparent; pixels retain native dimensions. colour overrides a video's colour tags: curve (auto, rec709, srgb, linear, pq, hlg, apple_log, slog3, logc3, logc4, vlog) and gamut (auto, rec709, rec2020, p3_d65, s_gamut3, s_gamut3_cine, arri_wide_gamut3, arri_wide_gamut4, v_gamut); camera log footage is usually untagged and needs its curve and gamut set. layer picks a layer of multi-layer OpenEXR stills or sequences (such as a Blender pass, \"ViewLayer.Depth\"); null reads the main image.",
     inputs: &[],
