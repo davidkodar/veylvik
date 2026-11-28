@@ -32,6 +32,41 @@ impl Channel {
         }
     }
 }
+/// Judging an HDR picture on an SDR screen: its light above white rolled off instead of
+/// clipped, or its levels in nits as flat colours. 1.0 is reference white, 203 nits.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum HdrView {
+    #[default]
+    Off,
+    /// The picture as it looks on an HDR screen, brought into SDR: up to 0.75 unchanged,
+    /// then light rolls off towards white without reaching it, so highlights keep their
+    /// shape.
+    Preview,
+    /// Each pixel's brightest channel in Rec.2020, in nits, as a band of [`FALSE_COLOUR`].
+    FalseColour,
+}
+impl HdrView {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Colour",
+            Self::Preview => "HDR preview",
+            Self::FalseColour => "HDR false colour",
+        }
+    }
+}
+/// HDR's levels (BT.2408) as flat colours, from each level in nits up: a band round 18% grey
+/// (26) and round reference white (203), so a grey card or a white shirt does not flip colour
+/// on rounding, and red near HDR10's usual 1000-nit peak. Mirrored in `display.wgsl`.
+pub const FALSE_COLOUR: [(f32, [u8; 3], &str); 8] = [
+    (0.0, [0, 0, 0], "nothing"),
+    (0.1, [30, 30, 90], "deep shadow"),
+    (5.0, [0, 110, 160], "shadow"),
+    (20.0, [110, 110, 110], "grey card (26)"),
+    (32.0, [60, 140, 60], "mid-tones"),
+    (180.0, [240, 240, 240], "white (203)"),
+    (230.0, [240, 170, 40], "highlights"),
+    (900.0, [230, 40, 40], "near the peak (1000)"),
+];
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct ViewSettings {
     pub exposure: f32,
@@ -45,6 +80,8 @@ pub struct ViewSettings {
     pub backdrop: u8,
     /// The Rec.709 video curve to the screen in place of sRGB, as a video player shows video.
     pub video_curve: bool,
+    /// An HDR view of the colour in place of the SDR display transform.
+    pub hdr: HdrView,
     /// The host's display ([`veylvik_preview::screen::HostEncode::identity`]) in place of
     /// the clip, filmic or OCIO view; 0 for Veylvik's own.
     pub host: u64,
@@ -214,6 +251,7 @@ impl Display {
                         | ((settings.channel as u32) << 4)
                         | ((u32::from(settings.backdrop) & 3) << 7)
                         | (u32::from(settings.video_curve) << 11)
+                        | ((settings.hdr as u32) << 12)
                         | host_flags,
                     exposure.to_bits(),
                     frame.region().x,
@@ -546,6 +584,7 @@ mod tests {
                         channel: Default::default(),
                         backdrop: 0,
                         video_curve: false,
+                        hdr: HdrView::Off,
                         host: 0,
                     },
                 );
@@ -573,6 +612,7 @@ mod tests {
                         channel: Default::default(),
                         backdrop: 0,
                         video_curve: false,
+                        hdr: HdrView::Off,
                         host: 0,
                     },
                 );
@@ -965,6 +1005,86 @@ mod tests {
                 .iter()
                 .all(|p| (0..3).all(|c| p[c].abs_diff(expected[c]) <= 1))
         );
+    }
+    #[test]
+    #[ignore = "requires Vulkan"]
+    fn hdr_views_roll_light_off_and_paint_its_level_in_nits() {
+        let renderer = Renderer::new().unwrap();
+        let solid = |colour: [f32; 4]| {
+            let node = Node::new(
+                "Light",
+                Operation::Solid(veylvik_document::nodes::Solid { color: colour }),
+                &[],
+            );
+            let doc = Composition {
+                output: node.id,
+                nodes: [(node.id, node)].into(),
+                ..veylvik_document::blank(2, 2, Time::new(24, 1).unwrap()).unwrap()
+            };
+            Arc::new(
+                renderer
+                    .render_gpu(
+                        &Plan::compile(&doc).unwrap(),
+                        RenderRequest::full(Time::new(0, 1).unwrap()),
+                        &ImageInputs::default(),
+                    )
+                    .unwrap(),
+            )
+        };
+        let shown = |colour: [f32; 4], hdr: HdrView| {
+            paint_with_settings(
+                &renderer,
+                solid(colour),
+                2,
+                2,
+                wgpu::TextureFormat::Rgba8Unorm,
+                ViewSettings {
+                    hdr,
+                    ..Default::default()
+                },
+            )[0]
+        };
+        // The preview keeps light up to 0.75 and rolls brighter light off below white: 2.0 is
+        // 0.75 + 0.25 * 5/6 = 0.9583, and ten times white stays below white too.
+        for (value, expected) in [
+            (0.5_f32, 0.5_f32),
+            (2.0, 0.958_33),
+            (10.0, 0.75 + 0.25 * 37.0 / 38.0),
+        ] {
+            let screen = veylvik_render::to_srgba8(&[[expected, expected, expected, 1.0]])[0];
+            let got = shown([value, value, value, 1.0], HdrView::Preview);
+            assert!(
+                got[..3].iter().all(|c| c.abs_diff(screen) <= 1),
+                "{value}: {got:?} vs {screen}"
+            );
+        }
+        assert!(shown([10.0, 10.0, 10.0, 1.0], HdrView::Preview)[0] < 255);
+        // False colour paints each level's band, whatever the exposure: white (203 nits) is the
+        // white band, 0.13 (26 nits) the grey card, 2.0 (406) highlights, 6.0 (1218) the peak.
+        for (value, nits) in [
+            (1.0_f32, 203.0_f32),
+            (0.13, 26.4),
+            (2.0, 406.0),
+            (6.0, 1218.0),
+            (0.05, 10.2),
+        ] {
+            let band = FALSE_COLOUR
+                .iter()
+                .rev()
+                .find(|(level, ..)| nits >= *level)
+                .unwrap()
+                .1;
+            let got = shown([value, value, value, 1.0], HdrView::FalseColour);
+            assert!(
+                (0..3).all(|c| got[c].abs_diff(band[c]) <= 1),
+                "{value} ({nits} nits): {got:?} vs {band:?}"
+            );
+        }
+        // The level is the brightest channel in Rec.2020: pure Rec.709 red at 1.0 is 127 nits
+        // there (0.6274 x 203), mid-tones, not the white band.
+        let red = shown([1.0, 0.0, 0.0, 1.0], HdrView::FalseColour);
+        assert_eq!(&red[..3], &FALSE_COLOUR[4].1);
+        assert!((crate::viewer_overlays::nits([1.0, 0.0, 0.0]) - 127.4).abs() < 0.2);
     }
     fn paint(
         renderer: &Renderer,

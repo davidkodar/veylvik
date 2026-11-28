@@ -82,8 +82,11 @@ fn sample_pixel(position: vec2<i32>) -> vec4<f32> {
     }
     let gain = exp2(bitcast<f32>(params.size.w));
     var color = vec3<f32>(0.0);
+    let hdr = (params.size.z >> 12u) & 3u;
     if alpha > 0.0 {
-        if (params.size.z & 4u) != 0u { color = filmic(pixel.rgb * gain / alpha) * alpha; }
+        if hdr == 1u { color = hdr_preview(pixel.rgb * gain / alpha) * alpha; }
+        else if hdr == 2u { color = false_colour(pixel.rgb / alpha) * alpha; }
+        else if (params.size.z & 4u) != 0u { color = filmic(pixel.rgb * gain / alpha) * alpha; }
         else { color = clamp(pixel.rgb * gain / alpha, vec3<f32>(0.0), vec3<f32>(1.0)) * alpha; }
     }
     // One channel, or luminance, as grey: taken after exposure and the display transform.
@@ -101,6 +104,30 @@ fn sample_pixel(position: vec2<i32>) -> vec4<f32> {
     return vec4<f32>(to_screen(color), 1.0);
 }
 
+// HDR light (1.0 at reference white) brought into SDR: unchanged up to 0.75, then rolled off
+// towards 1 without reaching it, so highlights stay ordered and visible.
+fn hdr_preview(v: vec3<f32>) -> vec3<f32> {
+    let c = max(v, vec3<f32>(0.0));
+    let t = (c - vec3<f32>(0.75)) / 0.25;
+    return select(vec3<f32>(0.75) + 0.25 * t / (vec3<f32>(1.0) + t), c, c <= vec3<f32>(0.75));
+}
+// The band of a pixel's level: its brightest channel in Rec.2020, in nits (1.0 = 203), as in
+// HDR10's light levels. Bands mirror display::FALSE_COLOUR, given in sRGB bytes.
+fn false_colour(v: vec3<f32>) -> vec3<f32> {
+    let to2020 = mat3x3<f32>(vec3<f32>(0.6274039, 0.0690973, 0.0163914), vec3<f32>(0.3292830, 0.9195404, 0.0880133), vec3<f32>(0.0433131, 0.0113623, 0.8955953));
+    let wide = to2020 * v;
+    let nits = max(wide.x, max(wide.y, wide.z)) * 203.0;
+    var band = vec3<f32>(0.0);
+    if nits >= 0.1 { band = vec3<f32>(30.0, 30.0, 90.0); }
+    if nits >= 5.0 { band = vec3<f32>(0.0, 110.0, 160.0); }
+    if nits >= 20.0 { band = vec3<f32>(110.0); }
+    if nits >= 32.0 { band = vec3<f32>(60.0, 140.0, 60.0); }
+    if nits >= 180.0 { band = vec3<f32>(240.0); }
+    if nits >= 230.0 { band = vec3<f32>(240.0, 170.0, 40.0); }
+    if nits >= 900.0 { band = vec3<f32>(230.0, 40.0, 40.0); }
+    let s = band / 255.0;
+    return select(pow((s + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4)), s / 12.92, s <= vec3<f32>(0.04045));
+}
 // What shows through where the picture is clear: the checkerboard or a plain backdrop.
 fn backdrop_at(at: vec2<f32>) -> f32 {
     let grid = (u32(at.x) / 12u + u32(at.y) / 12u) % 2u;

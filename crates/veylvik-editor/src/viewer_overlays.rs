@@ -1,5 +1,9 @@
 //! Viewer aids that only help the eye: safe areas, centre, thirds, a pixel grid with rulers, and the colour under the pointer, read back one pixel at a time on a worker. None of them changes the picture, the project or an export.
-use crate::{Studio, display::Channel, viewer::ViewTransform};
+use crate::{
+    Studio,
+    display::{Channel, HdrView},
+    viewer::ViewTransform,
+};
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Stroke, Vec2};
 use std::sync::{
     Arc, Mutex,
@@ -51,6 +55,48 @@ pub(crate) fn straight(value: [f32; 4]) -> [f32; 3] {
         [0.0; 3]
     }
 }
+/// A colour's level as HDR reads it: its brightest channel in Rec.2020, in nits (1.0 is
+/// reference white, 203 nits), as HDR10's light levels and the false colour view measure it.
+pub(crate) fn nits(rgb: [f32; 3]) -> f32 {
+    const TO_2020: [[f32; 3]; 3] = [
+        [0.627_403_9, 0.329_283, 0.043_313_1],
+        [0.069_097_3, 0.919_540_4, 0.011_362_3],
+        [0.016_391_4, 0.088_013_3, 0.895_595_3],
+    ];
+    let wide = TO_2020.map(|row| row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2]);
+    wide.into_iter().fold(0.0_f32, f32::max)
+        * veylvik_document::media::HDR_REFERENCE_WHITE_NITS as f32
+}
+/// The false colour view's bands, drawn in the viewer's top right corner while it is on.
+fn false_colour_legend(painter: &egui::Painter, canvas: Rect) {
+    let rows: Vec<_> = crate::display::FALSE_COLOUR[1..]
+        .iter()
+        .rev()
+        .map(|(level, [r, g, b], name)| {
+            let text = format!("{:>5} {name}", format!("{level}"));
+            let galley = painter.layout_no_wrap(text, FontId::monospace(11.0), Color32::WHITE);
+            (Color32::from_rgb(*r, *g, *b), galley)
+        })
+        .collect();
+    let line = 16.0;
+    let widest = rows.iter().map(|(_, g)| g.size().x).fold(0.0, f32::max);
+    let size = egui::vec2(widest + 30.0, line * rows.len() as f32 + 8.0);
+    let corner = canvas.right_top() + egui::vec2(-8.0 - size.x, 8.0);
+    painter.rect_filled(
+        Rect::from_min_size(corner, size),
+        3.0,
+        Color32::from_black_alpha(190),
+    );
+    for (n, (colour, galley)) in rows.into_iter().enumerate() {
+        let top = corner + egui::vec2(6.0, 4.0 + line * n as f32);
+        painter.rect_filled(
+            Rect::from_min_size(top + egui::vec2(0.0, 2.0), egui::vec2(12.0, 12.0)),
+            2.0,
+            colour,
+        );
+        painter.galley(top + egui::vec2(18.0, 1.0), galley, Color32::WHITE);
+    }
+}
 fn swatch(rgb: [f32; 3]) -> Color32 {
     let encode = |v: f32| {
         let v = v.clamp(0.0, 1.0);
@@ -68,24 +114,56 @@ impl Studio {
     pub(crate) fn channel_choice(&mut self, ui: &mut egui::Ui) {
         let shown = if self.view.alpha {
             "Alpha"
+        } else if self.view.hdr != HdrView::Off {
+            self.view.hdr.label()
         } else {
             self.view.channel.label()
         };
         egui::ComboBox::from_id_salt("viewer-channel")
             .selected_text(shown)
-            .width(104.0)
+            .width(140.0)
+            // Tall enough to show every view without scrolling, the HDR ones included.
+            .height(400.0)
             .show_ui(ui, |ui| {
                 for channel in Channel::ALL {
                     if ui
-                        .selectable_label(!self.view.alpha && self.view.channel == channel, channel.label())
+                        .selectable_label(
+                            !self.view.alpha
+                                && self.view.hdr == HdrView::Off
+                                && self.view.channel == channel,
+                            channel.label(),
+                        )
                         .clicked()
                     {
                         self.view.alpha = false;
+                        self.view.hdr = HdrView::Off;
                         self.view.channel = channel;
                     }
                 }
                 if ui.selectable_label(self.view.alpha, "Alpha").clicked() {
                     self.view.alpha = true;
+                    self.view.hdr = HdrView::Off;
+                }
+                ui.separator();
+                for (hdr, hint) in [
+                    (
+                        HdrView::Preview,
+                        "How the picture looks as HDR, brought onto this SDR screen: light up to 0.75 unchanged, brighter light rolled off towards white instead of clipping, so highlights keep their shape",
+                    ),
+                    (
+                        HdrView::FalseColour,
+                        "The picture's levels in nits as flat colours (1.0 is 203 nits): grey for a grey card, white for reference white, amber for highlights, red near HDR10's 1000-nit peak",
+                    ),
+                ] {
+                    if ui
+                        .selectable_label(!self.view.alpha && self.view.hdr == hdr, hdr.label())
+                        .on_hover_text(hint)
+                        .clicked()
+                    {
+                        self.view.alpha = false;
+                        self.view.channel = Channel::Colour;
+                        self.view.hdr = hdr;
+                    }
                 }
             })
             .response
@@ -151,6 +229,9 @@ impl Studio {
         let screen = |x: f32, y: f32| origin + egui::vec2(x, y) * scale;
         let picture = Rect::from_min_max(origin, screen(image.x, image.y));
         let painter = ui.painter().with_clip_rect(canvas);
+        if self.view.hdr == HdrView::FalseColour && !self.view.alpha {
+            false_colour_legend(&painter, canvas);
+        }
         let o = &self.overlays;
         let line = Stroke::new(1.0_f32, Color32::from_white_alpha(120));
         let faint = Stroke::new(1.0_f32, Color32::from_white_alpha(38));
@@ -339,8 +420,14 @@ impl Studio {
         };
         let rgb = straight(reading.value);
         let text = format!(
-            "X {:>5} Y {:>5}   R {:.4}  G {:.4}  B {:.4}  A {:.4}",
-            reading.at[0], reading.at[1], rgb[0], rgb[1], rgb[2], reading.value[3]
+            "X {:>5} Y {:>5}   R {:.4}  G {:.4}  B {:.4}  A {:.4}   {:.0} nits",
+            reading.at[0],
+            reading.at[1],
+            rgb[0],
+            rgb[1],
+            rgb[2],
+            reading.value[3],
+            nits(rgb)
         );
         let galley = painter.layout_no_wrap(text, FontId::monospace(12.0), Color32::WHITE);
         let chip = galley.size().y;
