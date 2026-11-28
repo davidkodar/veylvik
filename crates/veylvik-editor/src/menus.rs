@@ -212,6 +212,7 @@ pub(crate) const ADD_MENU: [(&str, &[&registry::NodeType]); 10] = [
         &[
             &registry::MERGE,
             &registry::BLEND,
+            &veylvik_document::nodes::DEPTH_MERGE,
             &registry::FADE,
             &registry::MASK,
             &registry::SURFACE_BLEND,

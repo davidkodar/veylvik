@@ -25,6 +25,50 @@ impl RenderNode for veylvik_document::nodes::Merge {
         true
     }
 }
+impl RenderNode for veylvik_document::nodes::DepthMerge {
+    // A depth pixel may take its neighbours' distance.
+    fn reach(&self, _: &dyn Fn(&str) -> Result<f32>, port: &str) -> Result<crate::nodes::Reach> {
+        Ok(match port {
+            "depth" | "other_depth" => crate::nodes::Reach::Around(1),
+            _ => crate::nodes::Reach::Same,
+        })
+    }
+    fn extent(
+        &self,
+        _: &dyn Fn(&str) -> Result<f32>,
+        input: &dyn Fn(&str) -> crate::nodes::Extent,
+    ) -> Result<crate::nodes::Extent> {
+        Ok(if self.holdout {
+            input("image")
+        } else {
+            input("image").union(input("other"))
+        })
+    }
+    /// A holdout never reads the other layer's picture.
+    fn idle_inputs(
+        &self,
+        _sample: &dyn Fn(&str) -> Result<f32>,
+        _time: veylvik_document::Time,
+    ) -> Result<&'static [&'static str]> {
+        Ok(if self.holdout { &["other"] } else { &[] })
+    }
+    fn passes(&self) -> Passes {
+        Passes::One(Kernel::DepthMerge)
+    }
+    fn shareable(&self) -> bool {
+        true
+    }
+    fn params(
+        &self,
+        _cx: &Cx<'_>,
+        sample: &dyn Fn(&str) -> Result<f32>,
+        p: &mut Params,
+    ) -> Result<()> {
+        p.values[0] = sample("softness")?;
+        p.values[1] = f32::from(u8::from(self.holdout));
+        Ok(())
+    }
+}
 impl RenderNode for veylvik_document::nodes::Blend {
     fn reach(&self, _: &dyn Fn(&str) -> Result<f32>, _: &str) -> Result<crate::nodes::Reach> {
         Ok(crate::nodes::Reach::Same)

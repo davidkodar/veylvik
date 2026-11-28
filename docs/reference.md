@@ -145,6 +145,23 @@ RGB clamping, so HDR and negative values remain available downstream. Screen
 can produce negative values for HDR inputs. Existing **Merge** nodes retain their
 foreground-over-background behavior.
 
+**Depth merge** puts two layers together by their depth pictures: **Image** with its
+**Depth**, and **Other** with its **Other depth**. A depth picture's red is the distance
+from the camera in scene units, as a Render scene with **Depth** on gives it; where a depth
+picture is empty, that layer is infinitely far. At each pixel the nearer layer goes over the
+other (premultiplied), so two 3D renders, or 3D and footage, interleave without one standing
+wholly in front. A flat layer (footage, a title, a matte painting) takes a **Solid** as its
+depth: its red is the layer's distance. A Render scene's depth has hard edges while its
+picture's edges are soft, so an empty depth pixel takes the nearest distance of its 3 × 3
+neighbours: an object's soft rim keeps the object's depth. **Softness** (scene units, 0 by
+default) crossfades which layer is in front where their distances differ by less than it,
+hiding the seam where two surfaces cross; at 0 a tie keeps Image in front. With
+**Holdout**, only Image is kept, cut wherever Other depth stands in front of it (Other is not
+read and need not be wired): a 3D object cut by what stands before it, to be merged later.
+This is flat depth, one distance a pixel: where two soft or see-through layers overlap at an
+edge (hair, smoke, motion blur), the pixel still has only one front, and a thin fringe can
+show; deep pictures with many samples a pixel are not supported.
+
 **Colorize** maps input luminance to **Shadows** and **Highlights** colors.
 The colors are straight scene-linear RGBA, including HDR or negative RGB. The
 node interpolates their premultiplied values and multiplies by source coverage.

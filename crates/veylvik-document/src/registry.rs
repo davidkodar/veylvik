@@ -498,6 +498,7 @@ pub static TYPES: &[&NodeType] = &[
     &crate::nodes::FLUTTER_3D,
     &crate::nodes::OFX_EFFECT,
     &crate::nodes::PAINT,
+    &crate::nodes::DEPTH_MERGE,
     &SOUND,
     &crate::nodes::SHADOW,
     &crate::nodes::CONTACT_SHADOW,

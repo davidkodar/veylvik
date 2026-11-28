@@ -109,6 +109,7 @@ kernels! {
     OwnSizeStretch => "own_size_stretch", Area, program;
     GridWarp => "grid_warp", Area, program;
     Paint => "paint", Area, program;
+    DepthMerge => "depth_merge", Area, program;
     ParticlePrepare => "particle_prepare", Frame, program;
     ParticleFields => "particle_fields", Frame, program;
     ParticleSplat => "particle_splat", Particles, program;
@@ -180,6 +181,7 @@ mod kernel_table_tests {
         include_str!("bloom.wgsl"),
         include_str!("warp.wgsl"),
         include_str!("paint.wgsl"),
+        include_str!("depth_merge.wgsl"),
         include_str!("lut.wgsl"),
         include_str!("shadow.wgsl"),
         include_str!("particles.wgsl"),

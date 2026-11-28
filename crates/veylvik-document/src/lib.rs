@@ -117,6 +117,7 @@ macro_rules! each_node {
             $crate::Operation::Figure3d($node) => $body,
             $crate::Operation::Marker3d($node) => $body,
             $crate::Operation::Paint($node) => $body,
+            $crate::Operation::DepthMerge($node) => $body,
             $crate::Operation::Cryptomatte($node) => $body,
             $crate::Operation::Volume3d($node) => $body,
             $crate::Operation::Flutter3d($node) => $body,
@@ -211,6 +212,7 @@ pub enum Operation {
     #[serde(rename = "marker_3d")]
     Marker3d(nodes::Marker3d),
     Paint(nodes::Paint),
+    DepthMerge(nodes::DepthMerge),
     Cryptomatte(nodes::Cryptomatte),
     #[serde(rename = "volume_3d")]
     Volume3d(nodes::Volume3d),

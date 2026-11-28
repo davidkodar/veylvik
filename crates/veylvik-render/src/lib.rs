@@ -405,6 +405,7 @@ impl Renderer {
                     include_str!("bloom.wgsl"),
                     include_str!("warp.wgsl"),
                     include_str!("paint.wgsl"),
+                    include_str!("depth_merge.wgsl"),
                     include_str!("lut.wgsl"),
                     include_str!("shadow.wgsl"),
                     include_str!("particles.wgsl"),

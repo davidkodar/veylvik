@@ -12,6 +12,21 @@ impl Inspect for veylvik_document::nodes::Merge {
         }
     }
 }
+impl Inspect for veylvik_document::nodes::DepthMerge {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        cx.dirty |= ui
+            .checkbox(
+                &mut self.holdout,
+                "Holdout: keep only the image, cut where the other is in front",
+            )
+            .changed();
+        ui.weak(if self.holdout {
+            "Wire the other layer's depth; its picture is not needed."
+        } else {
+            "The nearer layer goes in front at each pixel. Wire each layer's depth (a Render scene with Depth on, or a Solid whose red is a flat layer's distance)."
+        });
+    }
+}
 impl Inspect for veylvik_document::nodes::Blend {
     fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
         let veylvik_document::nodes::Blend { mode, .. } = self;
