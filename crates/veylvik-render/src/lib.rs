@@ -32,7 +32,7 @@ pub use frame::{
 pub mod compute;
 pub mod display;
 mod encode;
-pub use encode::Look;
+pub use encode::{Hdr, Light, Look};
 mod nodes;
 mod origin;
 mod pipeline_cache;

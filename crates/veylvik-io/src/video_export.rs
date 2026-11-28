@@ -27,6 +27,45 @@ pub enum Codec {
     /// handed over whole, so it is slower than the other codecs.
     #[serde(rename = "prores4444")]
     ProRes4444,
+    /// DNxHR HQ in a MOV: Avid's editing codec, for an Avid or broadcast hand-off.
+    /// Eight-bit 4:2:2, every frame a key frame.
+    #[serde(rename = "dnxhr_hq")]
+    DnxHr,
+    /// DNxHR HQX in a MOV: the same at ten bits, for grading.
+    #[serde(rename = "dnxhr_hqx")]
+    DnxHrHqx,
+}
+/// The light a video carries: SDR, or HDR on the PQ or HLG curve (see [`Settings::hdr`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hdr {
+    /// SDR Rec.709.
+    #[default]
+    Sdr,
+    /// HDR10: Rec.2020 on the PQ curve, with mastering display and measured light levels;
+    /// for HDR screens, streaming platforms and HDR deliveries.
+    Pq,
+    /// HLG: Rec.2020 on the hybrid log-gamma curve, which SDR screens also show sensibly;
+    /// for broadcast and phones.
+    Hlg,
+}
+impl Hdr {
+    pub const ALL: [Self; 3] = [Self::Sdr, Self::Pq, Self::Hlg];
+    pub fn is_sdr(&self) -> bool {
+        *self == Self::Sdr
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Sdr => "SDR",
+            Self::Pq => "HDR10 (PQ)",
+            Self::Hlg => "HLG",
+        }
+    }
+}
+/// Mastering peaks offered for HDR10, in nits: what the brightest light is held under.
+pub const HDR_PEAKS: [u32; 3] = [1000, 2000, 4000];
+fn default_peak() -> u32 {
+    HDR_PEAKS[0]
 }
 impl Codec {
     pub fn label(self) -> &'static str {
@@ -35,14 +74,23 @@ impl Codec {
             Self::Hevc10 => "HEVC · 10-bit MP4",
             Self::ProRes => "ProRes 422 HQ · MOV",
             Self::ProRes4444 => "ProRes 4444 with alpha · MOV",
+            Self::DnxHr => "DNxHR HQ · MOV",
+            Self::DnxHrHqx => "DNxHR HQX · 10-bit MOV",
         }
     }
     pub fn ten_bit(self) -> bool {
-        self != Self::H264
+        !matches!(self, Self::H264 | Self::DnxHr)
     }
     /// An editing codec: software encoded, in a MOV.
     pub fn intermediate(self) -> bool {
-        matches!(self, Self::ProRes | Self::ProRes4444)
+        matches!(
+            self,
+            Self::ProRes | Self::ProRes4444 | Self::DnxHr | Self::DnxHrHqx
+        )
+    }
+    /// Can carry HDR: ten bits, from the planes the graphics card makes.
+    pub fn takes_hdr(self) -> bool {
+        matches!(self, Self::Hevc10 | Self::ProRes | Self::DnxHrHqx)
     }
     /// Carries transparency instead of a matte.
     pub fn alpha(self) -> bool {
@@ -77,6 +125,14 @@ pub struct Settings {
     pub allow_software: bool,
     #[serde(default)]
     pub matte: [f32; 3],
+    /// SDR, or HDR (HEVC 10-bit, ProRes 422 HQ and DNxHR HQX carry it): reference white
+    /// (1.0) at 203 nits, light above it kept up to the peak.
+    #[serde(default, skip_serializing_if = "Hdr::is_sdr")]
+    pub hdr: Hdr,
+    /// HDR10's mastering peak in nits (400..10000; 1000, 2000 or 4000 are usual): the
+    /// brightest light is held under it with its hue kept. HLG's top is its own.
+    #[serde(default = "default_peak")]
+    pub peak_nits: u32,
     /// Start timecode written into the file (`HH:MM:SS:FF`, or `;FF` for drop-frame), so
     /// an editor can place the shot by it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -99,6 +155,13 @@ impl Settings {
         veylvik_render::Look {
             matte: self.matte,
             display: self.display,
+            hdr: match self.hdr {
+                Hdr::Sdr => veylvik_render::Hdr::Sdr,
+                Hdr::Pq => veylvik_render::Hdr::Pq {
+                    peak: self.peak_nits as f32,
+                },
+                Hdr::Hlg => veylvik_render::Hdr::Hlg,
+            },
         }
     }
     pub fn for_document(doc: &Composition) -> Self {
@@ -112,6 +175,8 @@ impl Settings {
             quality: Quality::High,
             allow_software: false,
             matte: [0.; 3],
+            hdr: Hdr::Sdr,
+            peak_nits: default_peak(),
             timecode: None,
             audio: Default::default(),
             replace: false,
@@ -146,6 +211,16 @@ impl Settings {
             .any(|v| !v.is_finite() || !(0.0..=1.).contains(v))
         {
             return Err("Video matte must be linear RGB within 0..1".into());
+        }
+        if !self.hdr.is_sdr() && !self.codec.takes_hdr() {
+            return Err(format!(
+                "{} cannot carry HDR; use HEVC 10-bit, ProRes 422 HQ or DNxHR HQX",
+                self.codec.label()
+            )
+            .into());
+        }
+        if self.hdr == Hdr::Pq && !(400..=10_000).contains(&self.peak_nits) {
+            return Err("An HDR10 peak must be 400..10000 nits".into());
         }
         let numerator = i128::from(self.end - self.start + 1)
             * i128::from(doc.frame_rate.rate)
@@ -240,20 +315,14 @@ impl Backend {
             &format!("{}x{}", size[0], size[1]),
             "-framerate",
             &format!("{}/{}", s.frame_rate.ticks, s.frame_rate.rate),
-            "-color_primaries",
-            "bt709",
-            "-color_trc",
-            "bt709",
-            "-colorspace",
-            "bt709",
-            "-color_range",
-            "tv",
-            "-i",
-            "pipe:0",
-            "-an",
-            "-sn",
-            "-dn",
         ]);
+        c.args(colour_tags(s));
+        if s.hdr == Hdr::Pq && ffmpeg_takes_mastering() {
+            // Every encoder writes the mastering display into the stream from the frames it
+            // arrives on; the light levels are measured and go into the file at the end.
+            c.args(["-mastering_display", &mastering_display(s.peak_nits)]);
+        }
+        c.args(["-color_range", "tv", "-i", "pipe:0", "-an", "-sn", "-dn"]);
         let quality = match s.quality {
             Quality::Draft => 27,
             Quality::High => 20,
@@ -318,6 +387,17 @@ impl Backend {
                     "yuva444p10le",
                 ]);
             }
+            Self::Software if matches!(s.codec, Codec::DnxHr | Codec::DnxHrHqx) => {
+                let hqx = s.codec == Codec::DnxHrHqx;
+                c.args([
+                    "-c:v",
+                    "dnxhd",
+                    "-profile:v",
+                    if hqx { "dnxhr_hqx" } else { "dnxhr_hq" },
+                    "-pix_fmt",
+                    if hqx { "yuv422p10le" } else { "yuv422p" },
+                ]);
+            }
             Self::Software if s.codec.intermediate() => {
                 c.args([
                     "-c:v",
@@ -351,7 +431,21 @@ impl Backend {
                         "yuv420p"
                     },
                 ]);
-                if s.codec.ten_bit() {
+                if s.hdr == Hdr::Pq {
+                    // HDR10 in the stream itself; an ffmpeg that cannot hand x265 the
+                    // mastering display with the frames has it say so here.
+                    let display = if ffmpeg_takes_mastering() {
+                        String::new()
+                    } else {
+                        format!(":master-display={}", mastering_display(s.peak_nits))
+                    };
+                    c.args([
+                        "-x265-params",
+                        &format!(
+                            "log-level=error:pools=2:frame-threads=2:hdr10=1:repeat-headers=1{display}"
+                        ),
+                    ]);
+                } else if s.codec.ten_bit() {
                     c.args(["-x265-params", "log-level=error:pools=2:frame-threads=2"]);
                 }
             }
@@ -362,18 +456,8 @@ impl Backend {
         } else {
             c.args(["-profile:v", "high"]);
         }
-        c.args([
-            "-color_primaries",
-            "bt709",
-            "-color_trc",
-            "bt709",
-            "-colorspace",
-            "bt709",
-            "-color_range",
-            "tv",
-            "-chroma_sample_location",
-            "center",
-        ]);
+        c.args(colour_tags(s));
+        c.args(["-color_range", "tv", "-chroma_sample_location", "center"]);
         if let Some(path) = destination {
             if let Some(timecode) = &s.timecode {
                 c.args(["-timecode", timecode]);
@@ -654,12 +738,13 @@ pub fn render(
             return Err("Timecode must read HH:MM:SS:FF (or HH:MM:SS;FF for drop-frame)".into());
         }
     }
-    // The direct GPU encoder writes no timecode either.
-    let direct = if settings.codec.intermediate() || settings.timecode.is_some() {
-        Vec::new()
-    } else {
-        backends(false)
-    };
+    // The direct GPU encoder writes no timecode, nor HDR's colour tags.
+    let direct =
+        if settings.codec.intermediate() || settings.timecode.is_some() || !settings.hdr.is_sdr() {
+            Vec::new()
+        } else {
+            backends(false)
+        };
     for backend in direct {
         if !notify(0, backend.label(), "Checking direct GPU encoder") {
             return Ok(cancelled(backend.label(), true, 0));
@@ -700,6 +785,8 @@ pub fn render(
     };
     // What the encoder is fed for one frame: compact planes made on the graphics card,
     // or for an alpha codec the whole frame read back with its transparency.
+    // HDR10's light levels over the whole video, as written: MaxCLL and MaxFALL.
+    let measured = std::cell::Cell::new(None::<veylvik_render::Light>);
     let planes = |frame: &veylvik_render::GpuFrame| -> Result<Vec<u8>> {
         if settings.codec.alpha() {
             let pixels = renderer.read_frame(frame)?.pixels;
@@ -708,13 +795,21 @@ pub fn render(
                 &pixels,
             )))
         } else {
-            Ok(renderer.encode_video_planes(
+            let (bytes, light) = renderer.encode_video_planes_measured(
                 frame,
                 settings.width,
                 settings.height,
                 settings.codec.ten_bit(),
                 settings.look(),
-            )?)
+            )?;
+            if let Some(light) = light {
+                let all = measured.get().unwrap_or_default();
+                measured.set(Some(veylvik_render::Light {
+                    brightest: all.brightest.max(light.brightest),
+                    average: all.average.max(light.average),
+                }));
+            }
+            Ok(bytes)
         }
     };
     let first = planes(&frame)?;
@@ -776,6 +871,12 @@ pub fn render(
         return Ok(cancelled(backend.label(), hardware, total));
     }
     drop(encoder);
+    let output = match measured.get() {
+        Some(light) if settings.hdr == Hdr::Pq && ffmpeg_takes_mastering() => {
+            label_light(&output, settings, light)?
+        }
+        _ => output,
+    };
     let Some(output) =
         soundtrack.apply(&output, || notify(total, backend.label(), "Mixing audio"))?
     else {
@@ -889,6 +990,82 @@ fn straight_alpha(pixels: &[[f32; 4]]) -> Vec<u8> {
         bytes.extend(((a * 65535.0 + 0.5) as u16).to_le_bytes());
     }
     bytes
+}
+/// The video at `video` again, its stream copied as it is, with HDR10's mastering display and
+/// the light it was measured to carry (MaxCLL, MaxFALL) in the file's own description, where
+/// players and platforms read them.
+fn label_light(video: &Path, s: &Settings, light: veylvik_render::Light) -> Result<PathBuf> {
+    let labelled = video.with_file_name(format!("labelled.{}", s.codec.extension()));
+    // Light levels are whole nits; a picture darker than one nit still says it has light.
+    let brightest = light.brightest.round().max(1.0) as u32;
+    let average = (light.average.round() as u32).clamp(1, brightest);
+    let status = Command::new("ffmpeg")
+        .args(["-hide_banner", "-v", "error", "-nostdin"])
+        .args(["-mastering_display", &mastering_display(s.peak_nits)])
+        .args(["-content_light", &format!("{brightest},{average}")])
+        .arg("-i")
+        .arg(video)
+        .args(["-map", "0", "-c", "copy", "-y"])
+        .arg(&labelled)
+        .stdin(std::process::Stdio::null())
+        .output()?;
+    if !status.status.success() {
+        return Err(format!(
+            "Could not write the HDR10 light levels: {}",
+            String::from_utf8_lossy(&status.stderr).trim()
+        )
+        .into());
+    }
+    fs::remove_file(video)?;
+    Ok(labelled)
+}
+/// HDR10's mastering display: Rec.2020 primaries and D65 in units of 0.00002, light from
+/// 0.0001 nits to the peak in units of 0.0001.
+fn mastering_display(peak_nits: u32) -> String {
+    format!(
+        "G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L({},1)",
+        u64::from(peak_nits) * 10_000
+    )
+}
+/// Whether this ffmpeg can attach the mastering display and light levels to the frames it
+/// reads (ffmpeg 8 on); without it only the software encoder writes them.
+fn ffmpeg_takes_mastering() -> bool {
+    static TAKES: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *TAKES.get_or_init(|| {
+        Command::new("ffmpeg")
+            .args(["-hide_banner", "-h", "full"])
+            .stdin(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .output()
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("-mastering_display"))
+    })
+}
+/// The colour the frames and the file are tagged with: SDR Rec.709, or HDR's Rec.2020
+/// primaries and PQ or HLG curve.
+fn colour_tags(s: &Settings) -> [&'static str; 6] {
+    if !s.hdr.is_sdr() {
+        [
+            "-color_primaries",
+            "bt2020",
+            "-color_trc",
+            if s.hdr == Hdr::Pq {
+                "smpte2084"
+            } else {
+                "arib-std-b67"
+            },
+            "-colorspace",
+            "bt2020nc",
+        ]
+    } else {
+        [
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            "-colorspace",
+            "bt709",
+        ]
+    }
 }
 fn native_settings(s: &Settings) -> veylvik_decode::encode::Settings {
     veylvik_decode::encode::Settings {

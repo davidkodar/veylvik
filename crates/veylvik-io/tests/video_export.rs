@@ -315,7 +315,7 @@ fn direct_bridge_budget_fallback_is_explicit_and_renderer_recovers() {
         .unwrap();
     let original_budget = renderer.budget_bytes;
     renderer.budget_bytes =
-        renderer.resource_stats().unwrap().held_bytes + 320 * 180 * 3 + 48 + 1024;
+        renderer.resource_stats().unwrap().held_bytes + 320 * 180 * 3 + 64 + 2 * 1028 + 1024;
     let settings = Settings::for_document(&doc);
     let fallback = video_export::render(
         &renderer,
@@ -488,4 +488,295 @@ fn vaapi_dma_import_encode_and_retention_on_real_hardware() {
             );
         }
     }
+}
+/// A frame of one colour (linear, may be above 1) the size given.
+fn solid(renderer: &Renderer, colour: [f32; 4]) -> std::sync::Arc<veylvik_render::GpuFrame> {
+    let mut doc = veylvik_document::blank(64, 36, Time::new(24, 1).unwrap()).unwrap();
+    doc.nodes.get_mut(&doc.output).unwrap().operation =
+        Operation::Solid(veylvik_document::nodes::Solid { color: colour });
+    renderer
+        .render_gpu_cached(
+            &Plan::compile(&doc).unwrap(),
+            RenderRequest::full(Time::new(0, 1).unwrap()),
+            &ImageInputs::default(),
+        )
+        .unwrap()
+}
+fn ten_bit_samples(bytes: &[u8]) -> Vec<u16> {
+    bytes
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| u16::from_le_bytes([p[0], p[1]]) >> 6)
+        .collect()
+}
+fn look(hdr: veylvik_render::Hdr) -> veylvik_render::Look {
+    veylvik_render::Look {
+        matte: [0.0; 3],
+        display: Default::default(),
+        hdr,
+    }
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn hdr_planes_put_reference_white_at_203_nits_and_keep_the_colour_of_light_past_the_peak() {
+    use veylvik_render::Hdr;
+    let renderer = Renderer::new().unwrap();
+    let pq = look(Hdr::Pq { peak: 1000.0 });
+    // Codes worked out apart (ST 2084, BT.2100 HLG, BT.2087, BT.2020's luma weights,
+    // limited range): white 1.0 is 203 nits, PQ 0.5807, Y 573; pure Rec.709 red is Y 392,
+    // Cb 438, Cr 608; light ten times white (2030 nits) is held at the 1000-nit peak, Y 723,
+    // and red ten times over is scaled down whole, keeping its colour (1000, 110, 26 nits).
+    // HLG puts white at 75% signal (Y 721) and red at Y 360, Cb 405, Cr 705.
+    for (hdr, colour, expected) in [
+        (pq, [1.0, 1.0, 1.0, 1.0], [573u16, 512, 512]),
+        (pq, [1.0, 0.0, 0.0, 1.0], [392, 438, 608]),
+        (pq, [10.0, 10.0, 10.0, 1.0], [723, 512, 512]),
+        (pq, [10.0, 0.0, 0.0, 1.0], [564, 421, 622]),
+        (look(Hdr::Hlg), [1.0, 1.0, 1.0, 1.0], [721, 512, 512]),
+        (look(Hdr::Hlg), [1.0, 0.0, 0.0, 1.0], [360, 405, 705]),
+    ] {
+        let frame = solid(&renderer, colour);
+        let samples = ten_bit_samples(
+            &renderer
+                .encode_video_planes(&frame, 64, 36, true, hdr)
+                .unwrap(),
+        );
+        let (y, uv) = samples.split_at(64 * 36);
+        assert!(
+            y.iter().all(|v| v.abs_diff(expected[0]) <= 1),
+            "{:?} {colour:?}: Y {}",
+            hdr.hdr,
+            y[0]
+        );
+        for pair in uv.as_chunks::<2>().0 {
+            assert!(
+                pair[0].abs_diff(expected[1]) <= 1 && pair[1].abs_diff(expected[2]) <= 1,
+                "{:?} {colour:?}: {pair:?}",
+                hdr.hdr
+            );
+        }
+    }
+    // HDR10's light is measured as written: white is 203 nits throughout, light past the
+    // peak is the peak.
+    for (colour, brightest, average) in [
+        ([1.0, 1.0, 1.0, 1.0], 203.0, 203.0),
+        ([10.0, 10.0, 10.0, 1.0], 1000.0, 1000.0),
+    ] {
+        let frame = solid(&renderer, colour);
+        let (_, light) = renderer
+            .encode_video_planes_measured(&frame, 64, 36, true, pq)
+            .unwrap();
+        let light = light.unwrap();
+        assert_eq!(light.brightest, brightest, "{colour:?}");
+        assert!(
+            (light.average - average).abs() < 0.5,
+            "{colour:?}: {light:?}"
+        );
+    }
+    // SDR is as it was: white at the top of limited range, and nothing measured.
+    let white = solid(&renderer, [1.0; 4]);
+    let (bytes, light) = renderer
+        .encode_video_planes_measured(&white, 64, 36, true, [0.0; 3])
+        .unwrap();
+    assert!(light.is_none());
+    assert!(ten_bit_samples(&bytes)[..64 * 36].iter().all(|v| *v == 940));
+}
+#[test]
+#[ignore = "requires Vulkan and FFmpeg"]
+fn hdr_and_dnxhr_files_are_tagged_and_encoded_as_they_say() {
+    use video_export::Hdr;
+    let dir = Scratch::new();
+    let renderer = Renderer::new().unwrap();
+    let mut doc = veylvik_document::blank(320, 180, Time::new(24, 1).unwrap()).unwrap();
+    doc.frame_count = 4;
+    doc.nodes.get_mut(&doc.output).unwrap().operation =
+        Operation::Solid(veylvik_document::nodes::Solid {
+            color: [2.0, 1.0, 0.5, 1.0],
+        });
+    let probe = |path: &std::path::Path, entries: &str, frames: bool| -> String {
+        let mut c = Command::new("ffprobe");
+        c.args(["-v", "error", "-select_streams", "v:0"]);
+        if frames {
+            c.args(["-read_intervals", "%+#1", "-show_frames"]);
+        }
+        let out = c
+            .args(["-show_entries", entries, "-of", "flat"])
+            .arg(path)
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    // [2, 1, 0.5] in Rec.2020 at 203 nits a unit: its brightest channel is 326 nits.
+    let light = [
+        "max_luminance=\"10000000/10000\"",
+        "min_luminance=\"1/10000\"",
+        "white_point_x=\"15635/50000\"",
+        "max_content=326",
+        "max_average=326",
+    ];
+    let hdr10 = [
+        "color_transfer=\"smpte2084\"",
+        "color_primaries=\"bt2020\"",
+        "color_space=\"bt2020nc\"",
+    ];
+    for (codec, hdr, wanted, light_in_file) in [
+        (Codec::Hevc10, Hdr::Pq, &["codec_name=\"hevc\""][..], true),
+        (Codec::ProRes, Hdr::Pq, &["codec_name=\"prores\""][..], true),
+        (
+            Codec::DnxHrHqx,
+            Hdr::Hlg,
+            &["codec_name=\"dnxhd\"", "color_transfer=\"arib-std-b67\""][..],
+            false,
+        ),
+        (
+            Codec::DnxHr,
+            Hdr::Sdr,
+            &["profile=\"DNXHR HQ\"", "pix_fmt=\"yuv422p\""][..],
+            false,
+        ),
+        (
+            Codec::DnxHrHqx,
+            Hdr::Sdr,
+            &["profile=\"DNXHR HQX\"", "pix_fmt=\"yuv422p10le\""][..],
+            false,
+        ),
+    ] {
+        let mut settings = Settings::for_document(&doc);
+        settings.codec = codec;
+        settings.hdr = hdr;
+        settings.allow_software = true;
+        let output = dir
+            .0
+            .join(format!("{codec:?}-{hdr:?}.{}", codec.extension()));
+        let result = video_export::render(
+            &renderer,
+            &doc,
+            &ImageInputs::default(),
+            &output,
+            &settings,
+            |_| true,
+        )
+        .unwrap();
+        assert_eq!(result.frames, 4);
+        let said = probe(
+            &output,
+            "stream=codec_name,profile,pix_fmt,color_transfer,color_primaries,color_space",
+            false,
+        );
+        let tags = if hdr == Hdr::Pq { &hdr10[..] } else { &[][..] };
+        for w in wanted.iter().chain(tags) {
+            assert!(said.contains(w), "{codec:?} {hdr:?}: {w} not in {said}");
+        }
+        // HDR10 says what it was mastered for and the light it carries, measured from the
+        // frames, in the file's own description.
+        let described = probe(&output, "stream_side_data", false);
+        for w in light {
+            assert_eq!(
+                described.contains(w),
+                light_in_file,
+                "{codec:?} {hdr:?}: {w} in {described} (backend {})",
+                result.backend
+            );
+        }
+        // HEVC carries the mastering display in the stream too, whichever encoder wrote it.
+        if codec == Codec::Hevc10 {
+            let frames = probe(&output, "frame=side_data_list", true);
+            assert!(
+                frames.contains("max_luminance=\"10000000/10000\""),
+                "{frames} (backend {})",
+                result.backend
+            );
+        }
+    }
+    // A codec that cannot carry HDR says so.
+    let mut settings = Settings::for_document(&doc);
+    settings.hdr = Hdr::Pq;
+    let refused = video_export::render(
+        &renderer,
+        &doc,
+        &ImageInputs::default(),
+        &dir.0.join("refused.mp4"),
+        &settings,
+        |_| true,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(refused.contains("cannot carry HDR"), "{refused}");
+}
+#[test]
+#[ignore = "requires Vulkan and FFmpeg"]
+fn hdr_footage_goes_back_out_as_it_came_in() {
+    use video_export::Hdr;
+    // An HDR10 video made here, brought back in as footage and exported again as HDR10, is
+    // the same picture: reference white means 203 nits both ways.
+    let dir = Scratch::new();
+    let renderer = Renderer::new().unwrap();
+    let mut doc = veylvik_document::blank(320, 180, Time::new(24, 1).unwrap()).unwrap();
+    doc.frame_count = 4;
+    doc.nodes.get_mut(&doc.output).unwrap().operation =
+        Operation::Solid(veylvik_document::nodes::Solid {
+            color: [3.0, 1.0, 0.25, 1.0],
+        });
+    let mut settings = Settings::for_document(&doc);
+    settings.codec = Codec::Hevc10;
+    settings.hdr = Hdr::Pq;
+    settings.allow_software = true;
+    settings.quality = video_export::Quality::Master;
+    let first = dir.0.join("first.mp4");
+    video_export::render(
+        &renderer,
+        &doc,
+        &ImageInputs::default(),
+        &first,
+        &settings,
+        |_| true,
+    )
+    .unwrap();
+    let mut again = veylvik_document::blank(320, 180, Time::new(24, 1).unwrap()).unwrap();
+    again.frame_count = 4;
+    let key = first.to_str().unwrap().to_owned();
+    let node = again.nodes.get_mut(&again.output).unwrap();
+    node.version = veylvik_document::registry::TYPES
+        .iter()
+        .find(|t| t.type_id == "footage")
+        .unwrap()
+        .version;
+    node.operation = Operation::Footage(veylvik_document::nodes::Footage {
+        asset: key.clone(),
+        timing: Default::default(),
+        placement: Default::default(),
+        colour: Default::default(),
+        layer: None,
+        fallback: String::new(),
+    });
+    let inputs = veylvik_io::load_inputs(&Plan::compile(&again).unwrap(), &dir.0, 2 << 30).unwrap();
+    let second = dir.0.join("second.mp4");
+    video_export::render(&renderer, &again, &inputs, &second, &settings, |_| true).unwrap();
+    let plane = |path: &std::path::Path| -> Vec<u16> {
+        let out = Command::new("ffmpeg")
+            .args(["-v", "error", "-i"])
+            .arg(path)
+            .args([
+                "-frames:v",
+                "1",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "yuv420p10le",
+                "-",
+            ])
+            .output()
+            .unwrap();
+        out.stdout
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|p| u16::from_le_bytes(*p))
+            .collect()
+    };
+    let (a, b) = (plane(&first), plane(&second));
+    assert_eq!(a.len(), b.len());
+    let worst = a.iter().zip(&b).map(|(x, y)| x.abs_diff(*y)).max().unwrap();
+    assert!(worst <= 2, "codes differ by up to {worst}");
 }

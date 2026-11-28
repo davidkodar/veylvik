@@ -1,4 +1,4 @@
-//! SDR Rec.709 video boundary: GPU resize, matte, transfer and YUV packing.
+//! The video boundary: GPU resize, matte, transfer and YUV packing, as SDR Rec.709 or as HDR (Rec.2020 primaries on the PQ or HLG curve, 1.0 at reference white, 203 nits), measuring an HDR10 picture's light as it goes.
 use crate::{GpuFrame, Renderer, Result, error};
 use veylvik_interop::{DmaFrame, DmaLayout};
 enum Destination<'a, 'b> {
@@ -9,7 +9,21 @@ enum Destination<'a, 'b> {
 struct Prepared {
     bytes: Vec<u8>,
     dma: Option<DmaFrame>,
+    light: Option<Light>,
 }
+/// How bright one HDR10 frame is, in nits, as written (after the peak is held): what MaxCLL
+/// and MaxFALL are made of.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Light {
+    /// The brightest pixel's brightest channel.
+    pub brightest: f32,
+    /// The frame's average of each pixel's brightest channel.
+    pub average: f32,
+}
+/// Slots the frame's light is summed into (each a share of the pixels, so none overflows),
+/// then the brightest pixel.
+const LIGHT_SLOTS: u64 = 256;
+const LIGHT_BYTES: u64 = (LIGHT_SLOTS + 1) * 4;
 
 pub(crate) fn pipeline(device: &wgpu::Device) -> wgpu::ComputePipeline {
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -31,12 +45,28 @@ pub(crate) fn pipeline(device: &wgpu::Device) -> wgpu::ComputePipeline {
 pub struct Look {
     pub matte: [f32; 3],
     pub display: veylvik_document::media::DisplayTransform,
+    /// SDR Rec.709, or HDR (where the SDR display transform does not apply).
+    pub hdr: Hdr,
+}
+/// The light a video carries.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Hdr {
+    /// SDR Rec.709: 1.0 is white, above it clips (or rolls off under Filmic).
+    #[default]
+    Sdr,
+    /// HDR10: Rec.2020 on the PQ curve, 1.0 at reference white (203 nits), light held under
+    /// `peak` nits with its hue kept.
+    Pq { peak: f32 },
+    /// HLG (BT.2100): Rec.2020 scene light, reference white (1.0) at 75% signal, light held
+    /// under the curve's top (about 1000 nits on its reference display) with its hue kept.
+    Hlg,
 }
 impl From<[f32; 3]> for Look {
     fn from(matte: [f32; 3]) -> Self {
         Self {
             matte,
             display: Default::default(),
+            hdr: Hdr::Sdr,
         }
     }
 }
@@ -51,10 +81,22 @@ impl Renderer {
         ten_bit: bool,
         look: impl Into<Look>,
     ) -> Result<Vec<u8>> {
+        self.encode_video_planes_measured(frame, width, height, ten_bit, look)
+            .map(|(bytes, _)| bytes)
+    }
+    /// [`Self::encode_video_planes`], with an HDR10 frame's light as it was written.
+    pub fn encode_video_planes_measured(
+        &self,
+        frame: &GpuFrame,
+        width: u32,
+        height: u32,
+        ten_bit: bool,
+        look: impl Into<Look>,
+    ) -> Result<(Vec<u8>, Option<Light>)> {
         let look = look.into();
         self.retrying(|| {
             self.prepare_video_planes(frame, width, height, ten_bit, look, Destination::Host(None))
-                .map(|p| p.bytes)
+                .map(|p| (p.bytes, p.light))
         })
     }
     /// GPU-only handoff to a uniquely writable CUDA encoder frame.
@@ -174,7 +216,7 @@ impl Renderer {
             0
         };
         let (mut pool, available) = self.admit(reservation)?;
-        if size + size.max(reservation) + 48 > available {
+        if size + size.max(reservation) + 64 + 2 * LIGHT_BYTES > available {
             return Err(error("video output exceeds GPU budget"));
         }
         let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -198,9 +240,28 @@ impl Renderer {
             } else {
                 None
             };
+            let measuring = host && matches!(look.hdr, Hdr::Pq { .. });
+            let light = resources.take(
+                &self.device,
+                LIGHT_BYTES,
+                wgpu::BufferUsages::STORAGE
+                    | wgpu::BufferUsages::COPY_SRC
+                    | wgpu::BufferUsages::COPY_DST,
+                "encoder light",
+            )?;
+            let light_read = if measuring {
+                Some(resources.take(
+                    &self.device,
+                    LIGHT_BYTES,
+                    wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+                    "encoder light read",
+                )?)
+            } else {
+                None
+            };
             let params = resources.take(
                 &self.device,
-                48,
+                64,
                 wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
                 "encoder colour",
             )?;
@@ -221,6 +282,17 @@ impl Renderer {
                 layout.map_or(0, |l| l.uv_offset / if ten_bit { 2 } else { 1 }),
                 layout.map_or(0, |l| (l.bytes / if ten_bit { 2 } else { 1 }) as u32),
             ]));
+            let (mode, peak) = match look.hdr {
+                Hdr::Sdr => (0.0, 0.0),
+                Hdr::Pq { peak } => (1.0, peak),
+                Hdr::Hlg => (2.0, 0.0),
+            };
+            values.extend_from_slice(bytemuck::cast_slice(&[
+                mode,
+                veylvik_document::media::HDR_REFERENCE_WHITE_NITS as f32,
+                peak,
+                0.0,
+            ]));
             self.queue.write_buffer(&params, 0, &values);
             let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("video export"),
@@ -238,9 +310,14 @@ impl Renderer {
                         binding: 2,
                         resource: params.as_entire_binding(),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: light.slice(..LIGHT_BYTES).into(),
+                    },
                 ],
             });
             let mut encoder = self.device.create_command_encoder(&Default::default());
+            encoder.clear_buffer(&light, 0, Some(LIGHT_BYTES));
             {
                 let mut pass = encoder.begin_compute_pass(&Default::default());
                 pass.set_pipeline(&self.encode_pipeline);
@@ -252,20 +329,37 @@ impl Renderer {
             if let Some(read) = &read {
                 encoder.copy_buffer_to_buffer(&packed, 0, read, 0, size);
             }
+            if let Some(read) = &light_read {
+                encoder.copy_buffer_to_buffer(&light, 0, read, 0, LIGHT_BYTES);
+            }
             resources.submitted();
             let submission = self.queue.submit([encoder.finish()]);
             let data = if let Some(read) = &read {
-                let mut data: Vec<u8> = self.map_values(read, submission)?;
+                let mut data: Vec<u8> = self.map_values(read, submission.clone())?;
                 data.truncate(bytes as usize);
                 data
             } else {
                 self.device
                     .poll(wgpu::PollType::Wait {
-                        submission_index: Some(submission),
+                        submission_index: Some(submission.clone()),
                         timeout: Some(std::time::Duration::from_secs(30)),
                     })
                     .map_err(error)?;
                 Vec::new()
+            };
+            let measured = match &light_read {
+                Some(read) => {
+                    let sums: Vec<u32> = self.map_values(read, submission)?;
+                    let total: u64 = sums[..LIGHT_SLOTS as usize]
+                        .iter()
+                        .map(|v| u64::from(*v))
+                        .sum();
+                    Some(Light {
+                        brightest: sums[LIGHT_SLOTS as usize] as f32,
+                        average: (total as f64 / (f64::from(width) * f64::from(height))) as f32,
+                    })
+                }
+                None => None,
             };
             resources.completed();
             let mut dma = None;
@@ -296,7 +390,11 @@ impl Renderer {
                 }
                 Destination::Host(_) => {}
             }
-            Ok(Prepared { bytes: data, dma })
+            Ok(Prepared {
+                bytes: data,
+                dma,
+                light: measured,
+            })
         })();
         let result = result.map(|mut prepared| {
             if let Some(dma) = &mut prepared.dma {

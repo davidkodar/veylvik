@@ -1,7 +1,7 @@
 //! Video settings for immutable render-queue snapshots.
 use eframe::egui;
 use veylvik_document::{Composition, Time};
-use veylvik_io::video_export::{Codec, Quality, Settings};
+use veylvik_io::video_export::{Codec, HDR_PEAKS, Hdr, Quality, Settings};
 #[derive(Default)]
 pub struct Controls {
     pub open: bool,
@@ -215,12 +215,26 @@ fn details(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
                 "ProRes 4444 + alpha",
                 "A .mov that keeps transparency (straight alpha), for titles and cut-outs an editor lays over other footage. Slower to export",
             ),
+            (
+                Codec::DnxHr,
+                "DNxHR HQ",
+                "Avid's editing codec in a .mov, 8-bit 4:2:2, for an Avid or broadcast hand-off: large files, every frame a key frame",
+            ),
+            (
+                Codec::DnxHrHqx,
+                "DNxHR HQX",
+                "The same at 10 bits, for grading",
+            ),
         ] {
             if chip(ui, label, s.codec == codec)
                 .on_hover_text(hint)
                 .clicked()
             {
                 s.codec = codec;
+                // A codec that cannot carry HDR makes the video SDR.
+                if !codec.takes_hdr() {
+                    s.hdr = Hdr::Sdr;
+                }
             }
         }
         ui.add_space(14.0);
@@ -237,6 +251,46 @@ fn details(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
             }
         }
     });
+    heading(ui, "LIGHT");
+    ui.horizontal_wrapped(|ui| {
+        for (hdr, hint) in [
+            (Hdr::Sdr, "Standard video for every screen: white is the brightest it gets"),
+            (
+                Hdr::Pq,
+                "HDR for HDR screens, streaming platforms and HDR deliveries: Rec.2020 on the PQ curve. White (1.0) shows at 203 nits and brighter light (highlights, glints, sky) stays brighter, up to the peak. Carried by HEVC 10-bit, ProRes 422 HQ and DNxHR HQX; picking it on another codec switches to HEVC 10-bit",
+            ),
+            (
+                Hdr::Hlg,
+                "HDR for broadcast and phones that SDR screens also show sensibly: Rec.2020 on the HLG curve, white at 75% signal. Carried by the same codecs as HDR10",
+            ),
+        ] {
+            if chip(ui, hdr.label(), s.hdr == hdr)
+                .on_hover_text(hint)
+                .clicked()
+            {
+                s.hdr = hdr;
+                if !hdr.is_sdr() && !s.codec.takes_hdr() {
+                    s.codec = Codec::Hevc10;
+                }
+            }
+        }
+        if s.hdr == Hdr::Pq {
+            ui.add_space(14.0);
+            for peak in HDR_PEAKS {
+                if chip(ui, &format!("{peak} nits"), s.peak_nits == peak)
+                    .on_hover_text(
+                        "The mastering peak: the brightest light is held under it, keeping its colour. 1000 suits most HDR screens and platforms",
+                    )
+                    .clicked()
+                {
+                    s.peak_nits = peak;
+                }
+            }
+        }
+    });
+    if !s.hdr.is_sdr() {
+        ui.weak("The Filmic display transform does not apply to HDR: light above 1.0 is kept.");
+    }
     heading(ui, "SIZE");
     let custom_size = flag(ui, "video-custom-size");
     ui.horizontal_wrapped(|ui| {

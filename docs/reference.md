@@ -1169,6 +1169,52 @@ colour is not used. Every finished frame is read back from the graphics card and
 to the encoder whole, with full colour detail, so it is slower than the other codecs
 (about 13 frames a second at HD on an RTX 4080) and best kept for short overlay shots.
 
+`codec: "dnxhr_hq"` writes **DNxHR HQ** (eight-bit 4:2:2) and `codec: "dnxhr_hqx"`
+**DNxHR HQX** (ten-bit 4:2:2) in a `.mov`, encoded in software, for an Avid or broadcast
+hand-off. Like ProRes they take their colour from the ten-bit 4:2:0 planes the graphics
+card makes, so chroma is no finer than 4:2:0.
+
+### HDR
+
+Veylvik keeps one scale for all light: **1.0 is reference white**, where SDR white and
+HDR's reference white (203 nits, BT.2408) both sit. Above 1.0 is brighter light:
+highlights, glints, emission, the sun. HDR footage comes in on that scale: a PQ clip's
+203 nits and an HLG clip's 75% signal are 1.0, so a title's white and the footage's white
+match, and the SDR viewer shows HDR footage at its normal brightness with its highlights
+above white. A **LUT** whose Input or Output is PQ or HLG uses the same scale.
+
+Footage and LUTs saved by Veylvik 0.1 took HDR light with 1.0 at 100 nits (reference
+white at 2.03). Opened now they keep that, so old projects look as they did; their
+inspector shows **HDR white: 2.03, as before 0.2**, and one click moves them to the
+standard (which makes their HDR light about half as bright). In project files it is
+`colour.hdr_white: "nits_100"` (and on a LUT's `input` or `output`).
+
+`render_video` (in Studio, Export settings under **Light**; on the command line `--hdr
+pq|hlg` and `--peak-nits N`) can write HDR as well as SDR: `hdr: "pq"` for **HDR10** and `hdr: "hlg"` for **HLG**, on HEVC 10-bit, ProRes
+422 HQ or DNxHR HQX (other codecs are refused with a message naming these). On the
+graphics card the light is turned from Rec.709 primaries to Rec.2020 (BT.2087) and
+written with Rec.2020's colour weights:
+
+- **HDR10 (PQ)**: 1.0 at 203 nits on the PQ curve (SMPTE ST 2084), light held under the
+  mastering peak (`peak_nits`, 400 to 10000; Studio offers 1000, 2000 and 4000) by
+  scaling the whole pixel, so an over-bright colour keeps its colour instead of turning
+  white. The file carries the mastering display (Rec.2020, D65, 0.0001 nits to the
+  peak) and its **light levels measured from the frames as written** (MaxCLL, the
+  brightest pixel, and MaxFALL, the brightest frame average, in nits), which screens use
+  to fit the highlights to their own peak. HEVC carries the mastering display in the
+  stream as well. Hardware encoders (NVENC, VA-API) write it with ffmpeg 8 or later;
+  with an older ffmpeg only the software encoder (x265) does, and the measured light
+  levels are not written.
+- **HLG**: 1.0 at 75% signal on the HLG curve (BT.2100), scene light without the
+  display's system gamma, as Veylvik reads HLG, so an HLG clip goes back out as it came
+  in. Light is held under the curve's top (about 1000 nits on HLG's reference display)
+  keeping its colour. HLG carries no mastering metadata; SDR screens show it sensibly.
+
+HDR footage exported as HDR is the same picture: an HDR10 clip brought in and written
+out again differs by at most two ten-bit codes. The SDR display transform (Filmic) does
+not apply to HDR, and the matte is laid under as in SDR. The in-process GPU encoder is
+not used for HDR.
+
 A project saved beside its media names that media relative to itself, so the folder can
 be moved or copied as a whole. When a media file cannot be found the error says it is
 missing and names it; a damaged project file says whether it is cut short, not a project,
