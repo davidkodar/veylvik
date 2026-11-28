@@ -116,7 +116,7 @@ fn pass_words(
                 words.push(0);
             }
             Input::Vector(index) => {
-                crate::layers::identity_words(&plan.nodes[*index].operation, request.time, words)?
+                crate::layers::identity_words(plan, *index, request.time, words)?
             }
             Input::Asset(asset) if names.contains_key(asset) => {
                 let (id, lasting) = names[asset];

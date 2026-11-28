@@ -173,6 +173,7 @@ pub fn procedural_demo() -> Composition {
         let mask = scene.add(
             &format!("{name} outline"),
             Operation::Path(crate::nodes::Path {
+                tracked_at: None,
                 geometry: PathMask {
                     keys: vec![],
                     fill_rule: FillRule::EvenOdd,

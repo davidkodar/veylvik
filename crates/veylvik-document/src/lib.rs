@@ -598,6 +598,17 @@ impl Composition {
             {
                 return fail("3D text extrudes a Text or Path node on its Outline input");
             }
+            if let (Operation::Path(_), Some(track)) = (&node.operation, node.inputs.get("track"))
+                && !self
+                    .nodes
+                    .get(track)
+                    .is_some_and(|n| matches!(n.operation, Operation::PlanarTrack(_)) && !n.bypass)
+            {
+                return fail(format!(
+                    "{}: a Path mask's track input takes an enabled Planar track",
+                    node.label
+                ));
+            }
             if let (Operation::LightRig(_), Some(track)) =
                 (&node.operation, node.inputs.get("track"))
                 && !self

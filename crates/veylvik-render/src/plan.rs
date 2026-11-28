@@ -619,6 +619,14 @@ impl Plan {
                     if ofx_branches(node).iter().any(|(p, _)| p == port) {
                         continue;
                     }
+                    if reads_as_motion(node, port)
+                        && let Some(source) = node.inputs.get(*port)
+                    {
+                        if !light_data.iter().any(|n| n.id == *source) {
+                            light_data.push(composition.nodes[source].clone());
+                        }
+                        continue;
+                    }
                     if let Some(source) = node.inputs.get(*port) {
                         if matches!(composition.nodes[source].operation, Operation::OwnSize(_))
                             && !node.operation.descriptor().takes_picture(port)
@@ -709,6 +717,9 @@ impl Plan {
                 }
                 if *port == HISTORY_PORT && history_source(node).is_some() {
                     inputs[i] = Input::Asset(history_key(node.id));
+                    continue;
+                }
+                if reads_as_motion(node, port) {
                     continue;
                 }
                 if ofx_branches(node).iter().any(|(p, _)| p == port) {
@@ -1368,6 +1379,11 @@ pub(crate) fn history_source(node: &Node) -> Option<NodeId> {
         }
         _ => None,
     }
+}
+/// A tracked mask reads its Planar track as motion only: the track's picture (the footage
+/// under it) is never made for it nor bound to its pass; the track rides in `light_data`.
+fn reads_as_motion(node: &Node, port: &str) -> bool {
+    port == "track" && matches!(node.operation, Operation::Path(_))
 }
 /// The wired ports of an OpenFX effect that reads other frames, with their sources.
 pub(crate) fn ofx_branches(node: &Node) -> Vec<(&'static str, NodeId)> {

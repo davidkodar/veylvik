@@ -135,6 +135,7 @@ impl Builder {
         self.add(
             "Horizontal bands",
             Operation::Path(crate::nodes::Path {
+                tracked_at: None,
                 geometry: PathMask {
                     keys: vec![],
                     fill_rule: FillRule::NonZero,

@@ -49,7 +49,7 @@ impl super::Studio {
                     self.project.preview = None;
                     self.request_preview();
                 }
-                if ui.add_enabled(!matches!(&self.draft.operation,Operation::Path(veylvik_document::nodes::Path { geometry }) if !geometry.keys.is_empty()),egui::Button::new("Redraw over source")).on_disabled_hover_text("Disable shape animation before redrawing the outline").clicked() && self.apply_draft() {
+                if ui.add_enabled(!matches!(&self.draft.operation,Operation::Path(veylvik_document::nodes::Path { geometry, .. }) if !geometry.keys.is_empty()),egui::Button::new("Redraw over source")).on_disabled_hover_text("Disable shape animation before redrawing the outline").clicked() && self.apply_draft() {
                     self.begin_occlusion(setup.source, true);
                 }
             });
@@ -178,7 +178,15 @@ impl super::Studio {
         let result = (|| -> Result<NodeId, Box<dyn std::error::Error>> {
             if pending.redraw {
                 let mut node = self.project.document.snapshot().nodes[&pending.owner].clone();
-                node.operation = Operation::Path(veylvik_document::nodes::Path { geometry });
+                // A new outline; whatever the mask followed it still follows.
+                let tracked_at = match &node.operation {
+                    Operation::Path(path) => path.tracked_at,
+                    _ => None,
+                };
+                node.operation = Operation::Path(veylvik_document::nodes::Path {
+                    tracked_at,
+                    geometry,
+                });
                 self.project.apply(&[Command::Put {
                     node: Box::new(node),
                 }])?;

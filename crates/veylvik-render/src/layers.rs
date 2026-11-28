@@ -89,13 +89,36 @@ pub(crate) fn extent(
         (*y + frame.height()) as i32,
     ]))
 }
+/// A Path's shape at `time` as it is drawn: its own keys, then, with a Planar track on its
+/// track input, carried along the surface (see `nodes::Path::shown_at`).
+pub(crate) fn path_at(
+    plan: &Plan,
+    node: &veylvik_document::Node,
+    time: veylvik_document::Time,
+) -> Result<veylvik_document::vector::PathMask> {
+    let Operation::Path(path) = &node.operation else {
+        return Err(error("not a path"));
+    };
+    let track = node
+        .inputs
+        .get("track")
+        .and_then(|id| plan.light_data.iter().find(|n| n.id == *id))
+        .and_then(|n| match &n.operation {
+            Operation::PlanarTrack(track) => Some(&*track.data),
+            _ => None,
+        });
+    path.shown_at(track, time, plan.width, plan.height)
+        .map_err(|e| error(format!("{}: {}", node.label, e.0)))
+}
 /// What a drawn layer is at `time`, as words for the frame cache's key: a text by its
-/// whole settings (and the time when it moves), a path by its geometry.
+/// whole settings (and the time when it moves), a path by its geometry as it is drawn.
 pub(crate) fn identity_words(
-    op: &Operation,
+    plan: &Plan,
+    index: usize,
     time: veylvik_document::Time,
     words: &mut Vec<u32>,
 ) -> Result<()> {
+    let op = &plan.nodes[index].operation;
     if let veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) = op {
         if let veylvik_document::Operation::Text(veylvik_document::nodes::Text {
             typography, ..
@@ -120,10 +143,7 @@ pub(crate) fn identity_words(
         return Ok(());
     }
     use veylvik_document::vector::PathCommand::*;
-    let veylvik_document::Operation::Path(veylvik_document::nodes::Path { geometry }) = op else {
-        unreachable!()
-    };
-    let geometry = geometry.at(time)?;
+    let geometry = path_at(plan, &plan.nodes[index], time)?;
     words.extend([3, geometry.fill_rule as u32, geometry.commands.len() as u32]);
     for command in &geometry.commands {
         match command {

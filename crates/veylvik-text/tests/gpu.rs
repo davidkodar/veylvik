@@ -25,7 +25,10 @@ fn shaped_outlines_feed_document_nodes_and_gpu_rasterization() {
     assert_eq!(expected[0], [0.0; 4]);
     let node = Node::new(
         "Outlined title",
-        Operation::Path(veylvik_document::nodes::Path { geometry: path }),
+        Operation::Path(veylvik_document::nodes::Path {
+            tracked_at: None,
+            geometry: path,
+        }),
         &[],
     );
     let document = Composition {

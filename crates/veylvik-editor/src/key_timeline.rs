@@ -157,7 +157,8 @@ impl Keys {
             else {
                 continue;
             };
-            if let Operation::Path(veylvik_document::nodes::Path { geometry }) = &node.operation {
+            if let Operation::Path(veylvik_document::nodes::Path { geometry, .. }) = &node.operation
+            {
                 for (index, key) in geometry.keys.iter().enumerate() {
                     if let Some(f) = frame(key.time, doc.frame_rate, doc.frame_count) {
                         self.marks.entry(f).or_default().push(Mark {
@@ -614,7 +615,10 @@ mod tests {
         geometry.set_key(Time::new(1, 1).unwrap(), &shape).unwrap();
         let node = Node::new(
             "Mask",
-            Operation::Path(veylvik_document::nodes::Path { geometry }),
+            Operation::Path(veylvik_document::nodes::Path {
+                tracked_at: None,
+                geometry,
+            }),
             &[],
         );
         let id = node.id;

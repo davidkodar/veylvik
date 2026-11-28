@@ -128,6 +128,20 @@ pub fn editing_end_shape(ctx: &egui::Context) -> bool {
 pub fn edit_end_shape(ctx: &egui::Context, end: bool) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::new("shape-warp-end"), end));
 }
+/// The Planar track a mask with these inputs follows, if any.
+pub fn mask_track<'a>(
+    document: &'a veylvik_document::Composition,
+    inputs: &std::collections::BTreeMap<String, veylvik_document::NodeId>,
+) -> Option<&'a veylvik_document::planar::Track> {
+    inputs
+        .get("track")
+        .and_then(|id| document.nodes.get(id))
+        .and_then(|n| match &n.operation {
+            Operation::PlanarTrack(track) => Some(&*track.data),
+            _ => None,
+        })
+}
+#[allow(clippy::too_many_arguments)]
 pub fn show(
     ui: &egui::Ui,
     canvas: Rect,
@@ -136,6 +150,9 @@ pub fn show(
     operation: &mut Operation,
     inputs: &std::collections::BTreeMap<String, veylvik_document::NodeId>,
     time: Time,
+    // A tracked mask's Planar track: its handles sit where the shape is seen and edits go
+    // back to the moment it is drawn against.
+    track: Option<&veylvik_document::planar::Track>,
 ) -> Result<bool> {
     if matches!(
         operation,
@@ -145,18 +162,19 @@ pub fn show(
     ) {
         return crate::transform_handles::show(ui, canvas, transform, image, operation, time);
     }
-    if let Operation::Path(veylvik_document::nodes::Path { geometry }) = operation {
-        let mut shape = geometry.at(time)?;
+    if let Operation::Path(path) = operation {
+        let (width, height) = (image.x as u32, image.y as u32);
+        let mut shape = path.shown_at(track, time, width, height)?;
         let changed = crate::path_handles::show(
             ui,
             canvas,
             transform,
             image,
             &mut shape,
-            !geometry.keys.is_empty(),
+            !path.geometry.keys.is_empty(),
         );
         if changed {
-            geometry.edit_at(time, shape)?;
+            path.edit_shown_at(track, time, width, height, shape)?;
         }
         return Ok(changed);
     }
@@ -507,6 +525,7 @@ mod interaction_tests {
                             &mut operation,
                             &Default::default(),
                             Time::new(0, 1).unwrap(),
+                            None,
                         )
                         .unwrap();
                     });

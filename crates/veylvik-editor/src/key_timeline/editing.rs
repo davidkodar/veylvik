@@ -459,7 +459,10 @@ mod tests {
         geometry.set_key(Time::new(1, 1).unwrap(), &shape).unwrap();
         let node = Node::new(
             "Mask",
-            Operation::Path(veylvik_document::nodes::Path { geometry }),
+            Operation::Path(veylvik_document::nodes::Path {
+                tracked_at: None,
+                geometry,
+            }),
             &[],
         );
         let id = node.id;

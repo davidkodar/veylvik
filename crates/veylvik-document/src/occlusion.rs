@@ -70,7 +70,10 @@ pub fn create(
     }
     let path = Node::new(
         "Foreground outline",
-        Operation::Path(crate::nodes::Path { geometry }),
+        Operation::Path(crate::nodes::Path {
+            tracked_at: None,
+            geometry,
+        }),
         &[],
     );
     let grow = Node::new(

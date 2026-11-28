@@ -44,19 +44,22 @@ impl Editor {
         }
         self.active && !before
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn show_at(
         &mut self,
         ui: &egui::Ui,
         canvas: Rect,
         view: crate::viewer::ViewTransform,
         image: Vec2,
-        path: &mut PathMask,
+        path: &mut veylvik_document::nodes::Path,
+        track: Option<&veylvik_document::planar::Track>,
         time: veylvik_document::Time,
     ) -> veylvik_document::Result<bool> {
-        let mut sampled = path.at(time)?;
+        let (width, height) = (image.x as u32, image.y as u32);
+        let mut sampled = path.shown_at(track, time, width, height)?;
         let changed = self.show(ui, canvas, view, image, &mut sampled);
         if changed {
-            path.edit_at(time, sampled)?;
+            path.edit_shown_at(track, time, width, height, sampled)?;
         }
         Ok(changed)
     }

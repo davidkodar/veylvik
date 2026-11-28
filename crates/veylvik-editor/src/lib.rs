@@ -1782,6 +1782,7 @@ impl Studio {
             let mut node = Node::new(
                 &request.label(),
                 Operation::Path(veylvik_document::nodes::Path {
+                    tracked_at: None,
                     geometry: outlined.geometry,
                 }),
                 &[],
@@ -3885,7 +3886,7 @@ impl Studio {
                         ui.horizontal_wrapped(|ui| {
                             if matches!(self.draft.operation, Operation::Path(veylvik_document::nodes::Path { .. }))
                                 && !self.transport.playing
-                                && ui.add_enabled_ui(!matches!(&self.draft.operation,Operation::Path(veylvik_document::nodes::Path { geometry }) if !geometry.keys.is_empty()), |ui| self.path_pen.toolbar(ui)).inner
+                                && ui.add_enabled_ui(!matches!(&self.draft.operation,Operation::Path(veylvik_document::nodes::Path { geometry, .. }) if !geometry.keys.is_empty()), |ui| self.path_pen.toolbar(ui)).inner
                             {
                                 self.path_transform.active = false;
                                 self.project.preview = Some(self.draft.id);
@@ -4066,13 +4067,28 @@ impl Studio {
                         self.library_drop_target(ui,canvas,false);
                         if self.picking.is_none()
                             && !self.occlusion_pending()
-                            && let Operation::Path(veylvik_document::nodes::Path { geometry }) = &self.draft.operation
-                            && let Some(geometry) =
-                                self.path_pen.show(ui, canvas, transform, image, geometry)
+                            && let Operation::Path(path) = &self.draft.operation
                         {
-                            self.draft.operation = Operation::Path(veylvik_document::nodes::Path { geometry });
-                            self.draft_dirty = true;
-                            self.apply_draft();
+                            // A tracked mask is drawn on where it is seen, and kept against
+                            // the moment it is drawn against.
+                            let mut path = path.clone();
+                            let track = handles::mask_track(self.project.document.snapshot(), &self.draft.inputs);
+                            let (width, height) = (image.x as u32, image.y as u32);
+                            match self.project.time().and_then(|time| Ok((time, path.shown_at(track, time, width, height)?))) {
+                                Ok((time, shown)) => {
+                                    if let Some(drawn) = self.path_pen.show(ui, canvas, transform, image, &shown) {
+                                        match path.edit_shown_at(track, time, width, height, drawn) {
+                                            Ok(()) => {
+                                                self.draft.operation = Operation::Path(path);
+                                                self.draft_dirty = true;
+                                                self.apply_draft();
+                                            }
+                                            Err(error) => self.fail(error),
+                                        }
+                                    }
+                                }
+                                Err(error) => self.fail(error),
+                            }
                         }
                         if self.planar.open && self.planar.source == self.project.preview && self.displayed_ticket == self.wanted {
                             self.planar.overlay(ui, canvas, transform, self.project.frame, self.project.document.snapshot().frame_rate);
@@ -4167,7 +4183,7 @@ impl Studio {
                                     )))
                             && let Ok(time) = self.project.time()
                         {
-                            if let Operation::Path(veylvik_document::nodes::Path { geometry }) = &self.draft.operation { shape_animation::ghosts(ui,canvas,transform,image,geometry,time); }
+                            if let Operation::Path(veylvik_document::nodes::Path { geometry, .. }) = &self.draft.operation { shape_animation::ghosts(ui,canvas,transform,image,geometry,time); }
                             let is_text = matches!(self.draft.operation, Operation::Text(veylvik_document::nodes::Text { .. }));
                             if is_text
                                 && self.text_viewer.show(
@@ -4186,8 +4202,9 @@ impl Studio {
                             let transform_mask = self.path_transform.active
                                 && matches!(self.draft.operation, Operation::Path(veylvik_document::nodes::Path { .. }));
                             if transform_mask && !self.path_pen.active
-                                && let Operation::Path(veylvik_document::nodes::Path { geometry }) = &mut self.draft.operation {
-                                match self.path_transform.show_at(ui,canvas,transform,image,geometry,time) {
+                                && let Operation::Path(path) = &mut self.draft.operation {
+                                let track = handles::mask_track(self.project.document.snapshot(), &self.draft.inputs);
+                                match self.path_transform.show_at(ui,canvas,transform,image,path,track,time) {
                                     Ok(true) => {
                                         self.draft_dirty = true;
                                         self.draft_preview_deadline.get_or_insert_with(|| Instant::now()+Duration::from_millis(32));
@@ -4211,6 +4228,7 @@ impl Studio {
                                     &mut self.draft.operation,
                                     &self.draft.inputs,
                                     time,
+                                    handles::mask_track(self.project.document.snapshot(), &self.draft.inputs),
                                 ) {
                                     Ok(changed) => {
                                         if changed

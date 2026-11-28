@@ -140,6 +140,7 @@ fn path_nodes_render_cache_edit_and_preflight_without_external_assets() {
     let node = Node::new(
         "path",
         Operation::Path(veylvik_document::nodes::Path {
+            tracked_at: None,
             geometry: geometry.clone(),
         }),
         &[],
@@ -165,7 +166,7 @@ fn path_nodes_render_cache_edit_and_preflight_without_external_assets() {
         .render_gpu_cached(&Plan::compile(&doc).unwrap(), request, &inputs)
         .unwrap();
     assert!(std::sync::Arc::ptr_eq(&frame, &renamed));
-    let Operation::Path(veylvik_document::nodes::Path { geometry }) =
+    let Operation::Path(veylvik_document::nodes::Path { geometry, .. }) =
         &mut doc.nodes.get_mut(&doc.output).unwrap().operation
     else {
         unreachable!()
@@ -208,6 +209,7 @@ fn vector_coverage_cache_survives_animation_and_yields_to_memory_pressure() {
     let path = Node::new(
         "path",
         Operation::Path(veylvik_document::nodes::Path {
+            tracked_at: None,
             geometry: rectangles(FillRule::EvenOdd),
         }),
         &[],
@@ -277,6 +279,7 @@ fn vector_coverage_cache_survives_animation_and_yields_to_memory_pressure() {
     assert_eq!(renderer.vector_cache_stats().unwrap().hits, 2);
     doc.nodes.get_mut(&path.id).unwrap().operation =
         Operation::Path(veylvik_document::nodes::Path {
+            tracked_at: None,
             geometry: rectangles(FillRule::NonZero),
         });
     renderer
@@ -336,7 +339,10 @@ fn animated_path_pixels_and_caches_follow_sampled_shape() {
     geometry.set_key(Time::new(1, 1).unwrap(), &last).unwrap();
     let node = Node::new(
         "Animated mask",
-        Operation::Path(veylvik_document::nodes::Path { geometry }),
+        Operation::Path(veylvik_document::nodes::Path {
+            tracked_at: None,
+            geometry,
+        }),
         &[],
     );
     let mut doc = blank(32, 32, Time::new(24, 1).unwrap()).unwrap();
@@ -441,6 +447,7 @@ fn a_shape_kept_over_its_own_box_is_the_shape_drawn_over_the_whole_frame() {
         let node = Node::new(
             "shape",
             Operation::Path(nodes::Path {
+                tracked_at: None,
                 geometry: geometry.clone(),
             }),
             &[],
@@ -483,6 +490,7 @@ fn a_drawing_of_many_shapes_is_drawn_once_and_found_again() {
         let shape = Node::new(
             &format!("square {n}"),
             Operation::Path(nodes::Path {
+                tracked_at: None,
                 geometry: PathMask {
                     keys: vec![],
                     fill_rule: FillRule::NonZero,

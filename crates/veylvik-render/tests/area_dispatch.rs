@@ -20,6 +20,7 @@ fn of(kind: &str, set: serde_json::Value) -> Operation {
 /// A quadrilateral at `x`, `y`, `w` wide and `h` tall, a little slanted (antialiased edges).
 fn shape(x: f32, y: f32, w: f32, h: f32) -> Operation {
     Operation::Path(nodes::Path {
+        tracked_at: None,
         geometry: PathMask {
             keys: Vec::new(),
             fill_rule: FillRule::NonZero,

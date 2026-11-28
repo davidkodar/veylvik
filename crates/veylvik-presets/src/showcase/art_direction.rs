@@ -20,6 +20,7 @@ impl Art {
         self.node(
             name,
             Operation::Path(veylvik_document::nodes::Path {
+                tracked_at: None,
                 geometry: PathMask {
                     keys: vec![],
                     fill_rule: FillRule::NonZero,

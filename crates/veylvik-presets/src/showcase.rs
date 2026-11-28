@@ -196,6 +196,7 @@ pub fn build(id: &str) -> Result<Scene> {
             &[[480.0, 235.0], [565.0, 365.0], [395.0, 365.0]],
         );
         Operation::Path(veylvik_document::nodes::Path {
+            tracked_at: None,
             geometry: PathMask {
                 keys: vec![],
                 fill_rule: FillRule::NonZero,

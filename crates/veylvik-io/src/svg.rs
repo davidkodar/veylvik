@@ -360,6 +360,7 @@ pub fn commands(composition: &Composition, name: &str, shapes: &[Shape]) -> (Vec
                 Node::new(
                     &format!("{name} clip {}", clips.len() + 1),
                     Operation::Path(veylvik_document::nodes::Path {
+                        tracked_at: None,
                         geometry: (**clip).clone(),
                     }),
                     &[],
@@ -375,6 +376,7 @@ pub fn commands(composition: &Composition, name: &str, shapes: &[Shape]) -> (Vec
             Node::new(
                 &shape.label,
                 Operation::Path(veylvik_document::nodes::Path {
+                    tracked_at: None,
                     geometry: shape.geometry.clone(),
                 }),
                 &[],

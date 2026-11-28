@@ -277,8 +277,8 @@ impl Renderer {
                 continue;
             }
             let geometry = match &node.operation {
-                veylvik_document::Operation::Path(veylvik_document::nodes::Path { geometry }) => {
-                    geometry.at(request.time)?
+                veylvik_document::Operation::Path(_) => {
+                    crate::layers::path_at(plan, node, request.time)?
                 }
                 veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) => {
                     veylvik_text::outline(&node.operation, request.time).map_err(error)?

@@ -1462,6 +1462,21 @@ changes and pen redraw are disabled while shape animation is enabled. Shape trac
 persist in `geometry.keys` and are available through the existing MCP geometry
 schema. Tracks are bounded to 256 keys and 65,536 keyed path commands.
 
+**Masks on a track (roto).** Connect a **Planar track** to a Path mask's **Track**
+input and the mask follows the tracked surface: it moves, turns, scales and leans
+with it. The shape (and its keys) is drawn against one moment, `tracked_at`
+(`{ticks, rate}`; unset, the track's reference frame), and at any other moment it is
+carried by the surface's motion from there. Keys still shape it on top of that
+motion, so where the track drifts a key at that frame corrects it. In Studio the
+viewer's point handles, Transform mask and the pen all work where the mask is seen
+on the current frame and send each edit back through the track, so a mask can be
+drawn and corrected on any frame; the inspector says when a mask follows a track.
+The track is read as motion only: the footage under it is not decoded for the mask.
+Control points are carried as points, which is exact for moves that keep straight
+lines parallel and close for the gentle perspective of a tracked surface. A track
+input that is not an enabled Planar track is refused, naming the mask; a frame
+where the surface turns past the horizon is refused too.
+
 For text already connected to the composition, **Place behind object** in its
 inspector guides foreground occlusion: choose a source layer without the selected
 text, outline the object over that source in the viewer, and close the contour.

@@ -188,6 +188,23 @@ fn coordinates(command: &mut PathCommand) -> Vec<&mut [f32; 2]> {
     }
 }
 impl PathMask {
+    /// The same shape with every point (anchors and controls, keys included) moved by
+    /// `to`. Under a projective move the controls are moved as points, which is exact for
+    /// moves that keep straight lines parallel and close for the gentle perspective of a
+    /// tracked surface.
+    pub fn moved_by(&self, to: impl Fn([f32; 2]) -> [f32; 2]) -> Self {
+        let mut moved = self.clone();
+        let commands = moved
+            .commands
+            .iter_mut()
+            .chain(moved.keys.iter_mut().flat_map(|k| k.commands.iter_mut()));
+        for command in commands {
+            for point in coordinates(command) {
+                *point = to(*point);
+            }
+        }
+        moved
+    }
     /// Sample linearly between matching shapes; hold the first/last key outside the track.
     pub fn at(&self, time: crate::Time) -> Result<Self> {
         time.seconds()?;

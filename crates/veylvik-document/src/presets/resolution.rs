@@ -127,7 +127,7 @@ pub fn map_graph(
                 }
             }
         }
-        if let Operation::Path(crate::nodes::Path { geometry }) = &mut node.operation {
+        if let Operation::Path(crate::nodes::Path { geometry, .. }) = &mut node.operation {
             let point = |p: &mut [f32; 2]| {
                 p[0] = p[0] * m.scale + m.offset[0];
                 p[1] = p[1] * m.scale + m.offset[1];
