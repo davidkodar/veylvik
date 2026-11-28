@@ -208,6 +208,7 @@ mod generators;
 mod keying;
 mod materials;
 mod media;
+mod paint;
 mod particle_forces;
 mod particle_solids;
 pub(crate) mod particles;

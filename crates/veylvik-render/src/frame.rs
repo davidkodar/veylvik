@@ -396,8 +396,15 @@ impl ImageInputs {
         };
         // Hidden branches (behind a fully transparent blend) get an empty stand-in, not a decode.
         let visible = plan.visible_at(time)?;
+        // A node's data may read nodes the plan holds as data only (a Planar track a
+        // Paint node follows).
+        let everything: std::borrow::Cow<[veylvik_document::Node]> = if plan.light_data.is_empty() {
+            std::borrow::Cow::Borrowed(&plan.nodes)
+        } else {
+            std::borrow::Cow::Owned(plan.nodes.iter().chain(&plan.light_data).cloned().collect())
+        };
         for node in &plan.nodes {
-            if let Some(data) = veylvik_document::each_node!(&node.operation, n => crate::nodes::RenderNode::data(n, &crate::nodes::Cx { node, nodes: &plan.nodes, width: plan.width, height: plan.height, time, models: Some(self.models()) }))?
+            if let Some(data) = veylvik_document::each_node!(&node.operation, n => crate::nodes::RenderNode::data(n, &crate::nodes::Cx { node, nodes: &everything, width: plan.width, height: plan.height, time, models: Some(self.models()) }))?
             {
                 result.insert(crate::plan::data_key(node.id), data);
                 continue;

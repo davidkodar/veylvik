@@ -11,6 +11,8 @@ impl Default for ViewTransform {
 pub struct Navigation {
     scale: Option<f32>,
     pan: Vec2,
+    /// A tool draws with the primary button (painting): only the middle button pans.
+    pub primary_draws: bool,
 }
 impl Navigation {
     pub fn manual_scale(&self) -> Option<f32> {
@@ -20,7 +22,10 @@ impl Navigation {
         [self.pan.x, self.pan.y]
     }
     pub fn fit(&mut self) {
-        *self = Self::default();
+        *self = Self {
+            primary_draws: self.primary_draws,
+            ..Self::default()
+        };
     }
     pub fn actual_size(&mut self) {
         self.scale = Some(1.0);
@@ -99,6 +104,7 @@ impl Navigation {
         if response.dragged()
             && ui.ctx().dragged_id() == Some(response.id)
             && !ui.input(|input| input.pointer.primary_pressed())
+            && !(self.primary_draws && response.dragged_by(egui::PointerButton::Primary))
         {
             self.scale = Some(self.scale(canvas, image, ui.ctx().pixels_per_point()));
             self.pan += response.drag_delta();

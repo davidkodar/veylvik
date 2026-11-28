@@ -72,6 +72,7 @@ pub(crate) fn graph_port_label(key: &str) -> String {
     graph::port_label(key)
 }
 mod pages;
+mod paint_tool;
 mod path_edit;
 mod path_handles;
 mod path_pen;
@@ -3961,6 +3962,9 @@ impl Studio {
                             && !(response.double_clicked()
                                 && matches!(self.draft.operation, Operation::Text(veylvik_document::nodes::Text { .. })))
                         {
+                            // Painting draws with the primary button; the middle one still pans.
+                            self.navigation.primary_draws =
+                                matches!(self.draft.operation, Operation::Paint(_));
                             self.navigation.interact(ui, &response, canvas, image);
                         }
                         let transform =
@@ -3978,8 +3982,13 @@ impl Studio {
                             && !matches!(self.draft.operation, Operation::Text(_))
                         {
                             // At the pointer: below the viewer it would cover the transport.
+                            let pan = if self.navigation.primary_draws {
+                                "drag to paint · middle-drag to pan"
+                            } else {
+                                "drag to pan"
+                            };
                             response.on_hover_text_at_pointer(format!(
-                                "{:.0}% · scroll to zoom · drag to pan · double-click to fit",
+                                "{:.0}% · scroll to zoom · {pan} · double-click to fit",
                                 self.navigation.scale(canvas, image, ctx.pixels_per_point())
                                     * 100.0
                             ));
@@ -4088,6 +4097,33 @@ impl Studio {
                                     }
                                 }
                                 Err(error) => self.fail(error),
+                            }
+                        }
+                        // Painting on the selected Paint node.
+                        if self.picking.is_none() && !self.occlusion_pending() {
+                            let outcome = if let Operation::Paint(paint) = &self.draft.operation {
+                                let track = handles::mask_track(self.project.document.snapshot(), &self.draft.inputs);
+                                let frame_rate = self.project.document.snapshot().frame_rate;
+                                Some(self.project.time().map_err(|e| e.to_string()).and_then(|time| {
+                                    paint_tool::show(ui, canvas, transform, image, paint, track, time, frame_rate)
+                                        .map(|stroke| stroke.map(|stroke| {
+                                            let mut paint = paint.clone();
+                                            paint.strokes.push(stroke);
+                                            paint
+                                        }))
+                                        .map_err(|e| e.to_string())
+                                }))
+                            } else {
+                                None
+                            };
+                            match outcome {
+                                Some(Ok(Some(paint))) => {
+                                    self.draft.operation = Operation::Paint(paint);
+                                    self.draft_dirty = true;
+                                    self.apply_draft();
+                                }
+                                Some(Err(error)) => self.fail(error),
+                                _ => {}
                             }
                         }
                         if self.planar.open && self.planar.source == self.project.preview && self.displayed_ticket == self.wanted {

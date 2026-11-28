@@ -108,6 +108,7 @@ kernels! {
     OwnSizeFit => "own_size_fit", Area, program;
     OwnSizeStretch => "own_size_stretch", Area, program;
     GridWarp => "grid_warp", Area, program;
+    Paint => "paint", Area, program;
     ParticlePrepare => "particle_prepare", Frame, program;
     ParticleFields => "particle_fields", Frame, program;
     ParticleSplat => "particle_splat", Particles, program;
@@ -178,6 +179,7 @@ mod kernel_table_tests {
         include_str!("lens_depth.wgsl"),
         include_str!("bloom.wgsl"),
         include_str!("warp.wgsl"),
+        include_str!("paint.wgsl"),
         include_str!("lut.wgsl"),
         include_str!("shadow.wgsl"),
         include_str!("particles.wgsl"),
@@ -1380,10 +1382,10 @@ pub(crate) fn history_source(node: &Node) -> Option<NodeId> {
         _ => None,
     }
 }
-/// A tracked mask reads its Planar track as motion only: the track's picture (the footage
+/// A tracked mask or paint reads its Planar track as motion only: the track's picture (the footage
 /// under it) is never made for it nor bound to its pass; the track rides in `light_data`.
 fn reads_as_motion(node: &Node, port: &str) -> bool {
-    port == "track" && matches!(node.operation, Operation::Path(_))
+    port == "track" && matches!(node.operation, Operation::Path(_) | Operation::Paint(_))
 }
 /// The wired ports of an OpenFX effect that reads other frames, with their sources.
 pub(crate) fn ofx_branches(node: &Node) -> Vec<(&'static str, NodeId)> {

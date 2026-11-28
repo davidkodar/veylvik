@@ -1477,6 +1477,33 @@ lines parallel and close for the gentle perspective of a tracked surface. A trac
 input that is not an enabled Planar track is refused, naming the mask; a frame
 where the surface turns past the horizon is refused too.
 
+**Paint** (Add > Masks and shapes) lays strokes on its image in order, for clean-up and
+touch-ups. A **paint** stroke lays a colour; a **clone** stroke copies the picture from
+beside it (its `offset`, in pixels), to hide a wire, a rig or a blemish with what is next
+to it; a **reveal** stroke brings back the image as it came in, under earlier strokes.
+Clones copy from the image itself, or from the optional **source** input when it is
+wired: wire a Time remap there to copy from another frame (a clean plate). Each stroke
+has points, a size (diameter in pixels), softness and opacity, and builds up to its
+opacity however its dabs overlap. A stroke shows from `from` until `until` (not
+included); unset, from the start or to the end. With a Planar track on the **track**
+input the strokes follow the tracked surface, as a tracked mask does: they grow and
+shrink with it, and a clone's source point follows too. Mixing is on premultiplied
+pixels, alpha included.
+
+In Studio, select a Paint node and paint in the viewer. The inspector holds the brush
+(kind, size, softness, opacity, colour) and how long a new stroke shows: **This
+frame**, **From here on** or **All frames**. For a clone, Ctrl-click where it copies
+from first; the next stroke takes the offset from there, and later strokes keep it
+until another Ctrl-click. A second circle shows where the brush copies from. Each
+stroke is one undo step; the inspector lists the strokes, newest first, each
+removable. On a tracked Paint node a stroke is drawn where it is seen and kept against
+the moment the strokes are drawn against, its size too.
+
+Strokes are spaced into round dabs a quarter of the brush apart and sorted into 64-pixel
+bins of the frame on the CPU, so the GPU reads only the dabs that can reach each pixel.
+A node holds up to 1024 strokes and 65,536 points; a frame may make up to a million dabs
+(a very long stroke with a tiny brush is refused with words saying so).
+
 For text already connected to the composition, **Place behind object** in its
 inspector guides foreground occlusion: choose a source layer without the selected
 text, outline the object over that source in the viewer, and close the contour.

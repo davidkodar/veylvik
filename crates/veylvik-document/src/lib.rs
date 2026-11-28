@@ -116,6 +116,7 @@ macro_rules! each_node {
             $crate::Operation::GaussianSplats($node) => $body,
             $crate::Operation::Figure3d($node) => $body,
             $crate::Operation::Marker3d($node) => $body,
+            $crate::Operation::Paint($node) => $body,
             $crate::Operation::Cryptomatte($node) => $body,
             $crate::Operation::Volume3d($node) => $body,
             $crate::Operation::Flutter3d($node) => $body,
@@ -209,6 +210,7 @@ pub enum Operation {
     Figure3d(nodes::Figure3d),
     #[serde(rename = "marker_3d")]
     Marker3d(nodes::Marker3d),
+    Paint(nodes::Paint),
     Cryptomatte(nodes::Cryptomatte),
     #[serde(rename = "volume_3d")]
     Volume3d(nodes::Volume3d),
@@ -598,14 +600,15 @@ impl Composition {
             {
                 return fail("3D text extrudes a Text or Path node on its Outline input");
             }
-            if let (Operation::Path(_), Some(track)) = (&node.operation, node.inputs.get("track"))
+            if let (Operation::Path(_) | Operation::Paint(_), Some(track)) =
+                (&node.operation, node.inputs.get("track"))
                 && !self
                     .nodes
                     .get(track)
                     .is_some_and(|n| matches!(n.operation, Operation::PlanarTrack(_)) && !n.bypass)
             {
                 return fail(format!(
-                    "{}: a Path mask's track input takes an enabled Planar track",
+                    "{}: the track input takes an enabled Planar track",
                     node.label
                 ));
             }

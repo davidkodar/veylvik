@@ -101,6 +101,7 @@ mod composite;
 mod filters;
 mod generators;
 mod hidden;
+pub(crate) mod paint;
 pub(crate) use hidden::hidden;
 mod keying;
 mod materials;
