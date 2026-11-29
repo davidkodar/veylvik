@@ -194,6 +194,7 @@ pub fn procedural_demo() -> Composition {
                 rotation: animated(angle, angle + 24.0),
                 pivot_x: 480.0.into(),
                 pivot_y: 270.0.into(),
+                ..Default::default()
             }),
             &[("image", mask)],
         );
@@ -241,6 +242,7 @@ pub fn procedural_demo() -> Composition {
                 rotation: animated(phase, phase + 360.0),
                 pivot_x: 480.0.into(),
                 pivot_y: 270.0.into(),
+                ..Default::default()
             }),
             &[("image", mask)],
         );

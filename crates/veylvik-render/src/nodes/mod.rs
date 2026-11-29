@@ -43,6 +43,8 @@ pub(crate) struct Step {
 pub(crate) struct Cx<'a> {
     pub node: &'a Node,
     pub nodes: &'a [Node],
+    /// Nodes read as data, not made as pictures (a track, a path to follow, a parent).
+    pub data: &'a [Node],
     pub width: u32,
     pub height: u32,
     pub time: Time,

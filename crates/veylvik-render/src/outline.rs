@@ -160,6 +160,59 @@ impl Drawing {
     }
 }
 
+/// The point `share` of the way along `path`'s length from its first point, and its
+/// direction there in degrees clockwise from the x axis. A path whose every contour is
+/// closed goes round and round; an open one stops at its ends. None for a path of no length.
+pub fn along(path: &veylvik_document::vector::PathMask, share: f32) -> Option<([f32; 2], f32)> {
+    use veylvik_document::vector::PathCommand;
+    let mut geometry = BezPath::new();
+    let point = |p: [f32; 2]| (f64::from(p[0]), f64::from(p[1]));
+    for command in &path.commands {
+        match command {
+            PathCommand::Move { to } => geometry.move_to(point(*to)),
+            PathCommand::Line { to } => geometry.line_to(point(*to)),
+            PathCommand::Quad { control, to } => geometry.quad_to(point(*control), point(*to)),
+            PathCommand::Cubic {
+                control1,
+                control2,
+                to,
+            } => geometry.curve_to(point(*control1), point(*control2), point(*to)),
+            PathCommand::Close {} => geometry.close_path(),
+        }
+    }
+    let found = contours(&geometry);
+    let segments: Vec<PathSeg> = found.iter().flat_map(|c| c.segments.clone()).collect();
+    let lengths: Vec<f64> = segments.iter().map(|s| s.arclen(ACCURACY)).collect();
+    let total: f64 = lengths.iter().sum();
+    if total <= 0.0 {
+        return None;
+    }
+    let share = f64::from(share);
+    let share = if found.iter().all(|c| c.closed) {
+        share.rem_euclid(1.0)
+    } else {
+        share.clamp(0.0, 1.0)
+    };
+    let mut left = share * total;
+    let last = segments.len() - 1;
+    for (i, (segment, length)) in segments.iter().zip(&lengths).enumerate() {
+        if (left > *length && i < last) || *length <= 0.0 {
+            left -= length;
+            continue;
+        }
+        let t = segment.inv_arclen(left.min(*length), ACCURACY);
+        let at = segment.eval(t);
+        // The direction just ahead (or, at the very end, just behind).
+        let (a, b) = if t < 1.0 - 1e-4 {
+            (at, segment.eval((t + 1e-4).min(1.0)))
+        } else {
+            (segment.eval(t - 1e-4), at)
+        };
+        let angle = (b.y - a.y).atan2(b.x - a.x).to_degrees();
+        return Some(([at.x as f32, at.y as f32], angle as f32));
+    }
+    None
+}
 struct Contour {
     segments: Vec<PathSeg>,
     closed: bool,

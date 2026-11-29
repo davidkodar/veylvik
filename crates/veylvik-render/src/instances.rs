@@ -97,6 +97,7 @@ impl Renderer {
         let cx = nodes::Cx {
             node: me,
             nodes,
+            data: &[],
             width,
             height,
             time,

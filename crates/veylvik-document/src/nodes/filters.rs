@@ -84,6 +84,14 @@ pub struct Affine {
     pub rotation: Scalar,
     pub pivot_x: Scalar,
     pub pivot_y: Scalar,
+    /// With a Path or Shapes node on the `path` input: where along it the pivot is
+    /// carried, as a share of its length from its first point (keyed, the layer travels;
+    /// round and round on a closed outline). x and y then offset it from that point.
+    #[serde(default = "super::outline_defaults::zero")]
+    pub along: Scalar,
+    /// Turned to the path's direction there (added to the rotation).
+    #[serde(default)]
+    pub turn: bool,
 }
 
 pub static BLUR: NodeType = NodeType {
@@ -170,9 +178,9 @@ pub static AFFINE: NodeType = NodeType {
     type_id: "affine",
     version: 1,
     label: "Affine transform",
-    description: "Scale around a pixel-space pivot, rotate clockwise, then translate; bilinear sampling and transparent borders. Scale magnitude below 0.000001 produces transparent output.",
-    inputs: &["image"],
-    optional: &[],
+    description: "Scale around a pixel-space pivot, rotate clockwise, then translate; bilinear sampling and transparent borders. Scale magnitude below 0.000001 produces transparent output. Connect a Path or Shapes node (its first shape) to the optional path input and the pivot travels along it: Along is the share of its length from its first point (key it from 0 to 1 to travel the whole way; a closed outline goes round and round), x and y offset it from there, and Turn with path turns the layer to the path's direction. Connect another Affine transform to the optional parent input and this one moves with it: its own transform first, then the parent's (and that one's parent's). Path and parent are read as motion only; their pictures are not made.",
+    inputs: &["image", "path", "parent"],
+    optional: &["path", "parent"],
     output: PortKind::Image,
     parameters: &[
         scalar("x", "pixels", -1_000_000.0, 1_000_000.0, 0.0),
@@ -188,6 +196,8 @@ pub static AFFINE: NodeType = NodeType {
         ),
         scalar("pivot_x", "pixels", -1_000_000.0, 1_000_000.0, 0.0),
         scalar("pivot_y", "pixels", -1_000_000.0, 1_000_000.0, 0.0),
+        scalar("along", "share", -1000.0, 1000.0, 0.0),
+        other("turn", ParameterKind::Boolean, "turn with the path"),
     ],
 };
 
@@ -200,7 +210,7 @@ node!(Repeat, REPEAT, [columns, rows, step_x, step_y, fade]);
 node!(
     Affine,
     AFFINE,
-    [x, y, scale_x, scale_y, rotation, pivot_x, pivot_y]
+    [x, y, scale_x, scale_y, rotation, pivot_x, pivot_y, along]
 );
 
 /// Flat receiving-plane shadow. Lighting is resolved from the lighting input branch.
@@ -487,3 +497,20 @@ node!(
         }
     }
 );
+/// No change: the image where it is, following nothing.
+impl Default for Affine {
+    fn default() -> Self {
+        use super::outline_defaults::{one, zero};
+        Self {
+            x: zero(),
+            y: zero(),
+            scale_x: one(),
+            scale_y: one(),
+            rotation: zero(),
+            pivot_x: zero(),
+            pivot_y: zero(),
+            along: zero(),
+            turn: false,
+        }
+    }
+}

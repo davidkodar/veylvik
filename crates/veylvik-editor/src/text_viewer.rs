@@ -456,6 +456,7 @@ mod tests {
                 rotation: 90.0.into(),
                 pivot_x: center[0].into(),
                 pivot_y: center[1].into(),
+                ..Default::default()
             }),
             &[("image", text.id)],
         );

@@ -86,6 +86,7 @@ fn pass_words(
     let values = params(
         &plan.nodes[pass.node],
         &plan.nodes,
+        &plan.light_data,
         &plan.curves[pass.node],
         plan.width,
         plan.height,

@@ -238,22 +238,14 @@ impl RenderNode for veylvik_document::nodes::Affine {
     fn shareable(&self) -> bool {
         true
     }
-    #[allow(unused_variables)]
     fn params(
         &self,
         cx: &Cx<'_>,
         sample: &dyn Fn(&str) -> Result<f32>,
         p: &mut Params,
     ) -> Result<()> {
-        let Cx {
-            node,
-            nodes,
-            width,
-            height,
-            time,
-            ..
-        } = *cx;
-        {
+        // Following nothing: the way back worked out directly, as it always has been.
+        if !cx.node.inputs.contains_key("path") && !cx.node.inputs.contains_key("parent") {
             let (sx, sy) = (sample("scale_x")? as f64, sample("scale_y")? as f64);
             if sx.abs() >= 1e-6_f32 as f64 && sy.abs() >= 1e-6_f32 as f64 {
                 let radians = (sample("rotation")? as f64).rem_euclid(360.0).to_radians();
@@ -269,9 +261,98 @@ impl RenderNode for veylvik_document::nodes::Affine {
                     0.0,
                 ];
             }
+            return Ok(());
+        }
+        // Where the image's points go (its path and parents included), then the way back
+        // for the kernel, which looks up each output pixel's source.
+        let [a, b, c, d, e, f] = placement(cx.node, cx.data, cx.time, 0)?;
+        let det = a * d - b * c;
+        if det.abs() >= 1e-12 {
+            let m = [d / det, -b / det, -c / det, a / det];
+            p.values = m.map(|v| v as f32);
+            p.extra = [
+                (-(m[0] * e + m[1] * f)) as f32,
+                (-(m[2] * e + m[3] * f)) as f32,
+                1.0,
+                0.0,
+            ];
         }
         Ok(())
     }
+}
+/// Where an Affine transform puts its image's points, as `[a, b, c, d, e, f]`: a point
+/// (x, y) goes to (a x + b y + e, c x + d y + f). Its own scale and turn about the pivot,
+/// the pivot carried to its place (on its path, when it follows one), then its parent's
+/// placement, and that one's parent's.
+pub(crate) fn placement(
+    node: &veylvik_document::Node,
+    data: &[veylvik_document::Node],
+    time: veylvik_document::Time,
+    depth: usize,
+) -> Result<[f64; 6]> {
+    let veylvik_document::Operation::Affine(t) = &node.operation else {
+        return Err(crate::error("not an Affine transform"));
+    };
+    let at = |s: &Scalar| -> Result<f64> {
+        s.at(time)
+            .map(f64::from)
+            .map_err(|e| crate::error(format!("{}: {}", node.label, e.0)))
+    };
+    let (sx, sy) = (at(&t.scale_x)?, at(&t.scale_y)?);
+    if sx.abs() < 1e-6_f32 as f64 || sy.abs() < 1e-6_f32 as f64 {
+        return Ok([0.0; 6]);
+    }
+    let found = |port: &str| {
+        node.inputs
+            .get(port)
+            .and_then(|id| data.iter().find(|n| n.id == *id))
+    };
+    let (px, py) = (at(&t.pivot_x)?, at(&t.pivot_y)?);
+    let mut degrees = at(&t.rotation)?;
+    let mut to = [px, py];
+    if let Some(path) = found("path") {
+        let shape = match &path.operation {
+            veylvik_document::Operation::Path(path) => Some(path.geometry.at(time)),
+            veylvik_document::Operation::Shapes(shapes) => {
+                shapes.shapes.first().map(|s| s.geometry.at(time))
+            }
+            _ => None,
+        };
+        if let Some(shape) = shape {
+            let shape = shape.map_err(|e| crate::error(format!("{}: {}", path.label, e.0)))?;
+            if let Some((point, direction)) = crate::outline::along(&shape, at(&t.along)? as f32) {
+                to = [f64::from(point[0]), f64::from(point[1])];
+                if t.turn {
+                    degrees += f64::from(direction);
+                }
+            }
+        }
+    }
+    let (sin, cos) = degrees.rem_euclid(360.0).to_radians().sin_cos();
+    let (a, b, c, d) = (cos * sx, -sin * sy, sin * sx, cos * sy);
+    let (qx, qy) = (to[0] + at(&t.x)?, to[1] + at(&t.y)?);
+    let own = [a, b, c, d, qx - a * px - b * py, qy - c * px - d * py];
+    match found("parent") {
+        Some(parent) if depth < 32 => Ok(then(own, placement(parent, data, time, depth + 1)?)),
+        Some(_) => Err(crate::error(format!(
+            "{}: parents are nested more than 32 deep",
+            node.label
+        ))),
+        None => Ok(own),
+    }
+}
+/// `first`, then `second`.
+fn then(first: [f64; 6], second: [f64; 6]) -> [f64; 6] {
+    let [a, b, c, d, e, f] = first;
+    let [p, q, r, s, u, v] = second;
+    [
+        p * a + q * c,
+        p * b + q * d,
+        r * a + s * c,
+        r * b + s * d,
+        p * e + q * f + u,
+        r * e + s * f + v,
+    ]
 }
 
 impl RenderNode for veylvik_document::nodes::ContactShadow {

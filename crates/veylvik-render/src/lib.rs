@@ -108,6 +108,7 @@ pub fn material_uniforms(
     let cx = nodes::Cx {
         node: &node,
         nodes: &[],
+        data: &[],
         width,
         height,
         time,
@@ -208,6 +209,7 @@ struct Params {
 fn params(
     node: &Node,
     nodes: &[Node],
+    data: &[Node],
     curves: &BTreeMap<&'static str, CompiledScalar>,
     width: u32,
     height: u32,
@@ -230,6 +232,7 @@ fn params(
     let cx = nodes::Cx {
         node,
         nodes,
+        data,
         width,
         height,
         time,
@@ -763,7 +766,17 @@ impl Renderer {
             .nodes
             .iter()
             .zip(&plan.curves)
-            .map(|(n, curves)| params(n, &plan.nodes, curves, plan.width, plan.height, time))
+            .map(|(n, curves)| {
+                params(
+                    n,
+                    &plan.nodes,
+                    &plan.light_data,
+                    curves,
+                    plan.width,
+                    plan.height,
+                    time,
+                )
+            })
             .collect::<Result<_>>()?;
         layers::place(&mut evaluated, plan, &vectors, inputs);
         // What each pass makes, to know a node's result again in the next frame.

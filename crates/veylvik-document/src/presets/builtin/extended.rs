@@ -97,6 +97,7 @@ impl Builder {
                 rotation: angle,
                 pivot_x: 480.0.into(),
                 pivot_y: 270.0.into(),
+                ..Default::default()
             }),
             &[("image", image)],
         )
@@ -293,6 +294,7 @@ pub(super) fn build(id: &str, b: &mut Builder, source: NodeId) -> Result<NodeId>
                     rotation: 0.0.into(),
                     pivot_x: 480.0.into(),
                     pivot_y: 270.0.into(),
+                    ..Default::default()
                 }),
                 &[("image", source)],
             );
@@ -307,6 +309,7 @@ pub(super) fn build(id: &str, b: &mut Builder, source: NodeId) -> Result<NodeId>
                     rotation: 0.0.into(),
                     pivot_x: 480.0.into(),
                     pivot_y: 270.0.into(),
+                    ..Default::default()
                 }),
                 &[("image", soft)],
             );

@@ -46,7 +46,24 @@ impl Inspect for veylvik_document::nodes::Displace {
 }
 impl Inspect for veylvik_document::nodes::Transform {}
 impl Inspect for veylvik_document::nodes::Repeat {}
-impl Inspect for veylvik_document::nodes::Affine {}
+impl Inspect for veylvik_document::nodes::Affine {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        if cx.is_wired("path") {
+            cx.dirty |= ui
+                .checkbox(&mut self.turn, "Turn with path")
+                .on_hover_text("Turn the layer to the path's direction as it travels")
+                .changed();
+            ui.weak("The pivot rides the path: key Along from 0 to 1 to travel the whole way (a closed outline goes round and round); X and Y offset it from the path.");
+        } else {
+            ui.weak("Connect a Path or Shapes node to Path and the layer travels along it.");
+        }
+        if cx.is_wired("parent") {
+            ui.weak("Moves with its parent: this transform first, then the parent's.");
+        } else {
+            ui.weak("Connect another Affine transform to Parent and this layer moves with it.");
+        }
+    }
+}
 
 impl Inspect for veylvik_document::nodes::ContactShadow {
     fn inspect(&mut self, ui: &mut egui::Ui, _cx: &mut InspectCx<'_>) {

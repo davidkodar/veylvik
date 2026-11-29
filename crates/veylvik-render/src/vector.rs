@@ -337,6 +337,7 @@ impl Renderer {
             crate::params(
                 node,
                 &plan.nodes,
+                &plan.light_data,
                 curves,
                 plan.width,
                 plan.height,

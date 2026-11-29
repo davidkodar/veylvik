@@ -62,6 +62,7 @@ fn affine_matches_independent_inverse_sampling_and_degenerate_cases() {
             rotation: angle.into(),
             pivot_x: 6.0.into(),
             pivot_y: 3.0.into(),
+            ..Default::default()
         });
         let node = Node::new("affine", operation, &[("image", source.id)]);
         let id = node.id;

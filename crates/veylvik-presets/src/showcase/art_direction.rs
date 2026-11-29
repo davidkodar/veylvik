@@ -142,6 +142,7 @@ impl Art {
                 rotation: angle,
                 pivot_x: pivot[0].into(),
                 pivot_y: pivot[1].into(),
+                ..Default::default()
             }),
             &[("image", image)],
         )

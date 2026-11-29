@@ -630,8 +630,20 @@ impl Plan {
                     if reads_as_motion(node, port)
                         && let Some(source) = node.inputs.get(*port)
                     {
-                        if !light_data.iter().any(|n| n.id == *source) {
-                            light_data.push(composition.nodes[source].clone());
+                        // And what that reads as motion in turn (a parent's own parent).
+                        let mut motion = vec![*source];
+                        while let Some(id) = motion.pop() {
+                            if light_data.iter().any(|n| n.id == id) {
+                                continue;
+                            }
+                            let read = &composition.nodes[&id];
+                            motion.extend(
+                                read.inputs
+                                    .iter()
+                                    .filter(|(port, _)| reads_as_motion(read, port))
+                                    .map(|(_, source)| *source),
+                            );
+                            light_data.push(read.clone());
                         }
                         continue;
                     }
@@ -768,6 +780,7 @@ impl Plan {
             // before lifetime assignment so they need no dispatch or image slot.
             // (Only with something to pass on: an optional first input may be unwired.)
             if identity(&node.operation)
+                && !moved_by_data(node)
                 && let Input::Value(value) = inputs[0]
             {
                 outputs.insert(node.id, value);
@@ -775,7 +788,7 @@ impl Plan {
             }
             // Collision-free structural keys are built once at compile time.
             // Labels, UUIDs and layout do not affect pure operation results.
-            let key = if shareable(&node.operation) {
+            let key = if shareable(&node.operation) && !moved_by_data(node) {
                 let mut bytes = serde_json::to_vec(&node.operation).map_err(error)?;
                 // Surfaces lit by different rigs are different results.
                 if let Some(rig) = node.inputs.get("lights") {
@@ -1477,7 +1490,14 @@ pub(crate) fn history_source(node: &Node) -> Option<NodeId> {
 /// A tracked mask or paint reads its Planar track as motion only: the track's picture (the footage
 /// under it) is never made for it nor bound to its pass; the track rides in `light_data`.
 fn reads_as_motion(node: &Node, port: &str) -> bool {
-    port == "track" && matches!(node.operation, Operation::Path(_) | Operation::Paint(_))
+    (port == "track" && matches!(node.operation, Operation::Path(_) | Operation::Paint(_)))
+        // An Affine transform's path to follow and its parent.
+        || ((port == "path" || port == "parent") && matches!(node.operation, Operation::Affine(_)))
+}
+/// Whether a node's result depends on nodes it reads as motion: it is never shared with a
+/// twin of the same settings nor passed over as doing nothing.
+fn moved_by_data(node: &Node) -> bool {
+    node.inputs.keys().any(|port| reads_as_motion(node, port))
 }
 /// The wired ports of an OpenFX effect that reads other frames, with their sources.
 pub(crate) fn ofx_branches(node: &Node) -> Vec<(&'static str, NodeId)> {

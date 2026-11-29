@@ -595,6 +595,26 @@ impl Composition {
             {
                 return fail("Planar warp needs an enabled Planar track on its track input");
             }
+            // An Affine transform follows a drawn path and moves with another transform.
+            if let Operation::Affine(_) = &node.operation {
+                if let Some(path) = node.inputs.get("path")
+                    && !self.nodes.get(path).is_some_and(|n| {
+                        matches!(n.operation, Operation::Path(_) | Operation::Shapes(_))
+                    })
+                {
+                    return fail(
+                        "An Affine transform follows a Path or Shapes node on its path input",
+                    );
+                }
+                if let Some(parent) = node.inputs.get("parent")
+                    && !self
+                        .nodes
+                        .get(parent)
+                        .is_some_and(|n| matches!(n.operation, Operation::Affine(_)))
+                {
+                    return fail("An Affine transform's parent is another Affine transform");
+                }
+            }
             if let (Operation::Text3d(_), Some(outline)) =
                 (&node.operation, node.inputs.get("outline"))
                 && !self.nodes.get(outline).is_some_and(|n| {
@@ -1142,6 +1162,7 @@ pub fn motion_demo() -> Composition {
                 },
                 pivot_x: 480.0.into(),
                 pivot_y: 270.0.into(),
+                ..Default::default()
             }),
             &[("image", masked)],
         );

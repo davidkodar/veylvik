@@ -404,7 +404,7 @@ impl ImageInputs {
             std::borrow::Cow::Owned(plan.nodes.iter().chain(&plan.light_data).cloned().collect())
         };
         for node in &plan.nodes {
-            if let Some(data) = veylvik_document::each_node!(&node.operation, n => crate::nodes::RenderNode::data(n, &crate::nodes::Cx { node, nodes: &everything, width: plan.width, height: plan.height, time, models: Some(self.models()) }))?
+            if let Some(data) = veylvik_document::each_node!(&node.operation, n => crate::nodes::RenderNode::data(n, &crate::nodes::Cx { node, nodes: &everything, data: &plan.light_data, width: plan.width, height: plan.height, time, models: Some(self.models()) }))?
             {
                 result.insert(crate::plan::data_key(node.id), data);
                 continue;

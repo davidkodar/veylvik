@@ -313,6 +313,7 @@ mod tests {
             rotation: 90.0.into(),
             pivot_x: 10.0.into(),
             pivot_y: 20.0.into(),
+            ..Default::default()
         })
     }
     #[test]

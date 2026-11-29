@@ -301,6 +301,7 @@ pub fn build(id: &str) -> Result<Scene> {
             rotation: if emblem { cycle(-6.0, 6.0) } else { 0.0.into() },
             pivot_x: 480.0.into(),
             pivot_y: 270.0.into(),
+            ..Default::default()
         }),
         &[("image", art)],
     );

@@ -1330,7 +1330,7 @@ includes retained history statistics. Supported operations:
 | Colorize | image | Straight HDR low/high colors mapped through luminance and source alpha |
 | Merge | background, foreground | Premultiplied foreground-over-background |
 | Image | none | Asset key; native image size, top-left anchor, transparent padding |
-| Affine | image | Translation, signed X/Y scale, clockwise rotation, pixel-space pivot |
+| Affine | image, path (optional), parent (optional) | Translation, signed X/Y scale, clockwise rotation, pixel-space pivot; travel along a path, move with a parent transform |
 | Ellipse | none | Center, X/Y radii, and radial feather in pixels; fill, stroke (own colour), dashes and trim |
 | Channel mask | image | Convert luminance, red, green, blue, or alpha into white mask coverage |
 | Mask | image, mask | Multiply premultiplied image by mask alpha; ignore mask RGB |
@@ -1485,6 +1485,18 @@ from 0); they are keyed in the inspector and do not yet show on the timeline. **
 the viewer** on a shape gives that shape's points handles, as a Path's have. An imported
 SVG drawing of plain colours becomes one Shapes node; one with gradients or clip paths is
 still imported as a node graph. 3D text extrudes a Shapes node's outlines together.
+
+An **Affine transform** can follow a drawn path and move with another transform. With a Path
+or Shapes node (its first shape) on its **path** input, the pivot rides the path: **Along** is
+the share of the path's length from its first point (key it from 0 to 1 to travel the whole
+way at an even speed; a path whose contours are all closed goes round and round, an open one
+stops at its ends), X and Y offset it from there, and **Turn with path** adds the path's
+direction to the rotation. With another Affine transform on its **parent** input it moves with
+that one: its own transform first, then the parent's, and that one's parent's (up to 32 deep),
+so moving one parent carries every layer under it. Paths and parents are read as motion only;
+their pictures are not made, and a transform that follows either is never shared with a twin
+of the same settings. The Affine kernel samples at pixel corners while shapes are drawn about
+pixel centres, so a turned layer can sit up to a pixel from where the arithmetic puts it.
 `render_path_mask`
 produces a GPU frame suitable for `insert_gpu` and the Apply mask node. Geometry
 preparation uses Vello Hybrid on CPU; coverage rasterization uses Vulkan. The
