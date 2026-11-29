@@ -57,6 +57,18 @@ impl Renderer {
         width: u32,
         height: u32,
     ) -> Result<GpuFrame> {
+        self.render_drawing_faded(path, drawing, &[], width, height)
+    }
+    /// The same, with runs of the path's commands drawn at their own opacity (a text's
+    /// letters fading in): each run's coverage is its opacity times its shape.
+    pub fn render_drawing_faded(
+        &self,
+        path: &PathMask,
+        drawing: &crate::outline::Drawing,
+        faded: &[veylvik_text::Faded],
+        width: u32,
+        height: u32,
+    ) -> Result<GpuFrame> {
         path.validate()?;
         if width == 0
             || height == 0
@@ -70,36 +82,64 @@ impl Renderer {
         if self.resource_stats()?.held_bytes.saturating_add(needed) > self.budget_bytes {
             return Err(error("vector mask output exceeds GPU buffer budget"));
         }
-        let mut geometry = BezPath::new();
         let point = |p: [f32; 2]| (f64::from(p[0]), f64::from(p[1]));
-        for command in &path.commands {
-            match command {
-                PathCommand::Move { to } => geometry.move_to(point(*to)),
-                PathCommand::Line { to } => geometry.line_to(point(*to)),
-                PathCommand::Quad { control, to } => geometry.quad_to(point(*control), point(*to)),
-                PathCommand::Cubic {
-                    control1,
-                    control2,
-                    to,
-                } => geometry.curve_to(point(*control1), point(*control2), point(*to)),
-                PathCommand::Close {} => geometry.close_path(),
+        let bez = |commands: &mut dyn Iterator<Item = &PathCommand>| {
+            let mut geometry = BezPath::new();
+            for command in commands {
+                match command {
+                    PathCommand::Move { to } => geometry.move_to(point(*to)),
+                    PathCommand::Line { to } => geometry.line_to(point(*to)),
+                    PathCommand::Quad { control, to } => {
+                        geometry.quad_to(point(*control), point(*to))
+                    }
+                    PathCommand::Cubic {
+                        control1,
+                        control2,
+                        to,
+                    } => geometry.curve_to(point(*control1), point(*control2), point(*to)),
+                    PathCommand::Close {} => geometry.close_path(),
+                }
+            }
+            geometry
+        };
+        // What is drawn at full opacity (every command outside a faded run), then each run.
+        let in_run = |i: usize| faded.iter().any(|(run, _)| run.contains(&i));
+        let mut parts = vec![(
+            bez(&mut path
+                .commands
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !in_run(*i))
+                .map(|(_, c)| c)),
+            1.0_f32,
+        )];
+        for (run, opacity) in faded {
+            if let Some(commands) = path.commands.get(run.clone()) {
+                parts.push((bez(&mut commands.iter()), opacity.clamp(0.0, 1.0)));
             }
         }
-        let geometry = drawing.trimmed(&geometry);
         let mut scene = vello_hybrid::Scene::new(width as u16, height as u16);
-        scene.set_paint(Color::from_rgb8(255, 255, 255));
         scene.set_fill_rule(match path.fill_rule {
             FillRule::NonZero => Fill::NonZero,
             FillRule::EvenOdd => Fill::EvenOdd,
         });
-        if drawing.fill && !geometry.is_empty() {
-            scene.fill_path(&geometry);
-        }
-        if let Some(style) = drawing.stroke_style()
-            && !geometry.is_empty()
-        {
-            scene.set_stroke(style);
-            scene.stroke_path(&geometry);
+        for (geometry, opacity) in parts {
+            let geometry = drawing.trimmed(&geometry);
+            if geometry.is_empty() || opacity <= 0.0 {
+                continue;
+            }
+            scene.set_paint(if opacity >= 1.0 {
+                Color::from_rgb8(255, 255, 255)
+            } else {
+                Color::new([1.0, 1.0, 1.0, opacity])
+            });
+            if drawing.fill {
+                scene.fill_path(&geometry);
+            }
+            if let Some(style) = drawing.stroke_style() {
+                scene.set_stroke(style);
+                scene.stroke_path(&geometry);
+            }
         }
         let target = self.create_texture_target(width, height, wgpu::TextureFormat::Rgba8Unorm)?;
         let mut backend = self
@@ -230,6 +270,8 @@ pub(crate) type Drawn = std::collections::BTreeMap<usize, (std::sync::Arc<GpuFra
 pub(crate) struct Key {
     geometry: PathMask,
     drawing: crate::outline::Drawing,
+    /// Runs of the geometry drawn at their own opacity (a text's letters fading).
+    faded: Vec<veylvik_text::Faded>,
     width: u32,
     height: u32,
 }
@@ -300,27 +342,32 @@ impl Renderer {
             }
             // A Rectangle, Ellipse or Text stroke is drawn apart and laid over its fill.
             if crate::layers::strokes(&node.operation).is_some() {
-                let (geometry, drawing) = crate::layers::stroke_at(plan, index, request.time)?;
+                let (geometry, drawing, faded) =
+                    crate::layers::stroke_at(plan, index, request.time)?;
                 keys.push((
                     index + crate::layers::STROKE,
                     Key {
                         geometry,
                         drawing,
+                        faded,
                         width: plan.width,
                         height: plan.height,
                     },
                 ));
             }
-            let (geometry, drawing) = match &node.operation {
+            let (geometry, drawing, faded) = match &node.operation {
                 veylvik_document::Operation::Path(path) => (
                     crate::layers::path_at(plan, node, request.time)?,
                     crate::outline::Drawing::of(path, request.time)
                         .map_err(|e| error(format!("{}: {}", node.label, e.0)))?,
+                    Vec::new(),
                 ),
-                veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) => (
-                    veylvik_text::outline(&node.operation, request.time).map_err(error)?,
-                    crate::outline::Drawing::FILLED,
-                ),
+                veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) => {
+                    let (geometry, faded) =
+                        veylvik_text::outline_faded(&node.operation, request.time)
+                            .map_err(error)?;
+                    (geometry, crate::outline::Drawing::FILLED, faded)
+                }
                 _ => continue,
             };
             keys.push((
@@ -328,6 +375,7 @@ impl Renderer {
                 Key {
                     geometry,
                     drawing,
+                    faded,
                     width: plan.width,
                     height: plan.height,
                 },
@@ -381,10 +429,16 @@ impl Renderer {
                 frame
             } else {
                 let frame = std::sync::Arc::new(if area == [0, 0, key.width, key.height] {
-                    self.render_drawing(&key.geometry, &key.drawing, key.width, key.height)?
+                    self.render_drawing_faded(
+                        &key.geometry,
+                        &key.drawing,
+                        &key.faded,
+                        key.width,
+                        key.height,
+                    )?
                 } else {
                     let moved = moved(&key.geometry, area);
-                    self.render_drawing(&moved, &key.drawing, area[2], area[3])?
+                    self.render_drawing_faded(&moved, &key.drawing, &key.faded, area[2], area[3])?
                 });
                 cache.insert(key.clone(), frame.clone(), limit);
                 frame

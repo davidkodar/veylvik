@@ -26,7 +26,7 @@ fn bounds(ui: &egui::Ui, operation: &Operation, time: Time) -> Result<Rect> {
         *reference.scalar_mut(name).unwrap() = value.into();
     }
     if let Operation::Text(text) = &mut reference {
-        text.typography.motion = veylvik_document::text::TextMotion::None;
+        text.typography.at_rest();
     }
     let key = serde_json::to_vec(&reference).expect("serializable text");
     let id = ui.id().with("text-selection-bounds");

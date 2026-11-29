@@ -1626,6 +1626,13 @@ and position. Styles containing external image assets are rejected.
 cluster, word, line or whole title. Entrance/exit timing, stagger and easing are
 stored in the document and work in headless rendering too. Parameter diamonds
 show keyed state; reset-at-frame and remove-animation are separate actions.
+**Letters** (`typography.letters`) takes the place of those motions: each piece (character,
+word, line or the whole text) starts at its own **Opacity**, **Moved** offset in pixels,
+**Size** and **Turned** angle about its middle, and comes to rest over the duration, the
+pieces one after another by the stagger in the **Order** chosen (first to last, last to
+first, middle out, ends in, or random by a seed), with a **Movement** of even, settle,
+smooth or overshoot. With an exit they leave the same way. A fading piece is drawn at its
+own opacity, and a stroked text's outlines fade with their letters.
 Selected character ranges support relative size and optional font overrides;
 the inspector offers bundled Sans styles for selections. Ranges follow text edits.
 The text source remains one mask, so a material/effect applies across the whole title.

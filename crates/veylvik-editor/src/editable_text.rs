@@ -507,10 +507,18 @@ pub fn controls(
         }
         Tab::Animation => {
             if let Operation::Text(veylvik_document::nodes::Text { typography, .. }) = op {
-                use veylvik_document::text::{TextMotion, TextUnit};
+                use veylvik_document::text::{
+                    LetterEase, LetterMove, LetterOrder, TextMotion, TextUnit,
+                };
                 ui.strong("Text animation");
+                // The simple motions, or each piece's own way in (Letters).
+                let shown = if typography.letters.is_some() {
+                    "Letters".to_owned()
+                } else {
+                    format!("{:?}", typography.motion)
+                };
                 egui::ComboBox::from_id_salt("text-motion")
-                    .selected_text(format!("{:?}", typography.motion))
+                    .selected_text(shown)
                     .show_ui(ui, |ui| {
                         for m in [
                             TextMotion::None,
@@ -519,11 +527,101 @@ pub fn controls(
                             TextMotion::Scale,
                             TextMotion::Spin,
                         ] {
-                            changed |= ui
-                                .selectable_value(&mut typography.motion, m, format!("{m:?}"))
-                                .changed();
+                            let on = typography.letters.is_none() && typography.motion == m;
+                            if ui.selectable_label(on, format!("{m:?}")).clicked() && !on {
+                                typography.motion = m;
+                                typography.letters = None;
+                                changed = true;
+                            }
+                        }
+                        if ui
+                            .selectable_label(typography.letters.is_some(), "Letters")
+                            .on_hover_text(
+                                "Each piece fades, moves, grows and turns in from where you set it",
+                            )
+                            .clicked()
+                            && typography.letters.is_none()
+                        {
+                            typography.motion = TextMotion::None;
+                            typography.letters = Some(LetterMove::default());
+                            changed = true;
                         }
                     });
+                if let Some(letters) = &mut typography.letters {
+                    ui.weak("Each piece starts like this and comes to rest:");
+                    egui::Grid::new("text-letters")
+                        .num_columns(2)
+                        .show(ui, |ui| {
+                            ui.label("Opacity");
+                            changed |= ui
+                                .add(egui::Slider::new(&mut letters.opacity, 0.0..=1.0))
+                                .changed();
+                            ui.end_row();
+                            ui.label("Moved · px");
+                            ui.horizontal(|ui| {
+                                for v in &mut letters.offset {
+                                    changed |= ui
+                                        .add(
+                                            egui::DragValue::new(v)
+                                                .speed(1.0)
+                                                .range(-100_000.0..=100_000.0),
+                                        )
+                                        .changed();
+                                }
+                            });
+                            ui.end_row();
+                            ui.label("Size");
+                            changed |= ui
+                                .add(
+                                    egui::DragValue::new(&mut letters.scale)
+                                        .speed(0.01)
+                                        .range(0.0..=100.0),
+                                )
+                                .changed();
+                            ui.end_row();
+                            ui.label("Turned · °");
+                            changed |= ui
+                                .add(
+                                    egui::DragValue::new(&mut letters.rotation)
+                                        .speed(1.0)
+                                        .range(-36000.0..=36000.0),
+                                )
+                                .changed();
+                            ui.end_row();
+                            ui.label("Order");
+                            egui::ComboBox::from_id_salt("text-letters-order")
+                                .selected_text(letters.order.label())
+                                .show_ui(ui, |ui| {
+                                    for order in LetterOrder::ALL {
+                                        changed |= ui
+                                            .selectable_value(
+                                                &mut letters.order,
+                                                order,
+                                                order.label(),
+                                            )
+                                            .changed();
+                                    }
+                                });
+                            ui.end_row();
+                            if letters.order == LetterOrder::Random {
+                                ui.label("Seed");
+                                changed |=
+                                    ui.add(egui::DragValue::new(&mut letters.seed)).changed();
+                                ui.end_row();
+                            }
+                            ui.label("Movement");
+                            egui::ComboBox::from_id_salt("text-letters-ease")
+                                .selected_text(letters.ease.label())
+                                .show_ui(ui, |ui| {
+                                    for ease in LetterEase::ALL {
+                                        changed |= ui
+                                            .selectable_value(&mut letters.ease, ease, ease.label())
+                                            .changed();
+                                    }
+                                });
+                            ui.end_row();
+                        });
+                }
                 ui.horizontal_wrapped(|ui| {
                     for u in [
                         TextUnit::Character,
@@ -563,7 +661,9 @@ pub fn controls(
                         }
                     });
                 }
-                changed |= ui.checkbox(&mut typography.ease, "Ease in/out").changed();
+                if typography.letters.is_none() {
+                    changed |= ui.checkbox(&mut typography.ease, "Ease in/out").changed();
+                }
                 let mut exit = typography.exit.is_some();
                 if ui.checkbox(&mut exit, "Animate out").changed() {
                     typography.exit = exit.then_some((typography.start + 3.0).min(86400.0));
@@ -590,6 +690,7 @@ pub fn controls(
                     typography.stagger = d.stagger;
                     typography.exit = d.exit;
                     typography.ease = d.ease;
+                    typography.letters = d.letters;
                     changed = true;
                 }
                 ui.weak("Timing is in composition seconds. Character animation preserves shaped clusters and ligatures.");

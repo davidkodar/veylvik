@@ -2,8 +2,15 @@ use crate::*;
 use veylvik_document::{Operation, TextAlignment, TextFont, Time};
 /// Resolve editable typography to contours at an exact timeline time.
 pub fn outline(operation: &Operation, time: Time) -> Result<PathMask> {
-    outlined(operation, time).map(|(path, _)| path)
+    outlined(operation, time).map(|(path, ..)| path)
 }
+/// The contours with the pieces a letter animation shows faded: each as its commands in the
+/// outline and its opacity (below 1; pieces at full opacity are not listed).
+pub fn outline_faded(operation: &Operation, time: Time) -> Result<(PathMask, Vec<Faded>)> {
+    outlined(operation, time).map(|(path, _, faded)| (path, faded))
+}
+/// A run of an outline's commands and the opacity it is drawn at.
+pub type Faded = (std::ops::Range<usize>, f32);
 /// The same contours split into the pieces a 3D animation moves one by one
 /// (characters, words, lines or the whole text), in reading order. Pieces without
 /// ink, such as spaces, are left out.
@@ -13,7 +20,7 @@ pub fn outline_units(
     unit: veylvik_document::text::TextUnit,
 ) -> Result<Vec<PathMask>> {
     use veylvik_document::text::TextUnit;
-    let (path, glyphs) = outlined(operation, time)?;
+    let (path, glyphs, _) = outlined(operation, time)?;
     let which = match unit {
         TextUnit::Character => 0,
         TextUnit::Word => 1,
@@ -42,7 +49,7 @@ pub fn outline_units(
 /// One glyph's commands in the outline and the piece it belongs to as a character,
 /// a word, a line and the whole text.
 type GlyphUnits = (std::ops::Range<usize>, [usize; 4]);
-fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUnits>)> {
+fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUnits>, Vec<Faded>)> {
     let Operation::Text(veylvik_document::nodes::Text {
         content,
         font,
@@ -240,19 +247,47 @@ fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUni
         b[2] = b[2].max(glyph.origin[0] + glyph.advance[0]);
         b[3] = b[3].max(glyph.origin[1]);
     }
+    // Pieces counted for the letter animation's order: every index up to the last one.
+    let count = pivots.keys().next_back().map_or(0, |last| last + 1);
+    let mut faded: Vec<Faded> = Vec::new();
     for glyph in &shaped.glyphs {
         let unit = unit_of(glyph);
-        let p = typography.progress(seconds, unit);
+        let (p, look) = match &typography.letters {
+            Some(letters) => {
+                let rank = letters.order.rank(unit, count, letters.seed);
+                let p = typography.eased_progress(seconds, rank);
+                (p, Some(letters.at(p)))
+            }
+            None => (typography.progress(seconds, unit), None),
+        };
         if p >= 1.0 {
             continue;
         }
         use veylvik_document::text::TextMotion;
         let b = pivots[&unit];
         let center = [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
+        if let Some((opacity, ..)) = look
+            && opacity < 1.0
+            && !glyph.commands.is_empty()
+        {
+            match faded.last_mut() {
+                // Glyphs of one piece, drawn one after another, fade as one run.
+                Some((run, alpha)) if run.end == glyph.commands.start && *alpha == opacity => {
+                    run.end = glyph.commands.end
+                }
+                _ => faded.push((glyph.commands.clone(), opacity)),
+            }
+        }
         for command in &mut path.commands[glyph.commands.clone()] {
             map_command(command, |point| {
                 let mut d = [point[0] - center[0], point[1] - center[1]];
+                if let Some((_, offset, scale, degrees)) = look {
+                    let (sin, cos) = degrees.to_radians().sin_cos();
+                    let (x, y) = (d[0] * scale, d[1] * scale);
+                    d = [cos * x - sin * y + offset[0], sin * x + cos * y + offset[1]];
+                }
                 match typography.motion {
+                    _ if look.is_some() => {}
                     TextMotion::Typewriter if p < 1.0 => d = [0.0, 0.0],
                     TextMotion::Rise => {
                         d[0] *= p;
@@ -315,7 +350,7 @@ fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUni
             )
         })
         .collect();
-    Ok((path, glyphs))
+    Ok((path, glyphs, faded))
 }
 // Word wrapping preserves shaping of complete words. An overlong word is kept
 // intact rather than splitting a ligature or a combining sequence.

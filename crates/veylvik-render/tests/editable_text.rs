@@ -159,3 +159,122 @@ fn procedural_text_motion_and_compound_bypass_render_correctly() {
     shadow.nodes.get_mut(&shadow.output).unwrap().bypass = true;
     assert_eq!(frame(&Plan::compile(&shadow).unwrap(), 2), end);
 }
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn letters_fade_and_move_in_one_after_another_and_their_outline_with_them() {
+    use veylvik_document::text::{LetterMove, LetterOrder};
+    let renderer = Renderer::new().unwrap();
+    let (w, h) = (240u32, 100u32);
+    let render = |letters: Option<LetterMove>, seconds: (i64, u32), stroke: f32| {
+        let mut doc = blank(w, h, Time::new(24, 1).unwrap()).unwrap();
+        let mut op: Operation = serde_json::from_value(registry::TEXT.default_operation()).unwrap();
+        if let Operation::Text(text) = &mut op {
+            text.content = "III".into();
+            text.size = 80.0.into();
+            text.x = 120.0.into();
+            text.y = 80.0.into();
+            text.tracking = 40.0.into();
+            text.stroke_width = stroke.into();
+            text.fill = stroke == 0.0;
+            text.typography.letters = letters;
+            text.typography.start = 0.0;
+            text.typography.duration = 1.0;
+            text.typography.stagger = 1.0;
+        }
+        let node = Node::new("Title", op, &[]);
+        doc.output = node.id;
+        doc.nodes = [(node.id, node)].into();
+        doc.groups.clear();
+        doc.validate().unwrap();
+        let frame = renderer
+            .render_gpu_cached(
+                &Plan::compile(&doc).unwrap(),
+                RenderRequest::full(Time::new(seconds.0, seconds.1).unwrap()),
+                &ImageInputs::default(),
+            )
+            .unwrap();
+        renderer.read_frame(&frame).unwrap().pixels
+    };
+    // Where the letters stand at rest: runs of columns with ink, one letter each.
+    let columns = |p: &[[f32; 4]]| -> Vec<f32> {
+        (0..w)
+            .map(|x| {
+                (0..h)
+                    .map(|y| p[(y * w + x) as usize][3])
+                    .fold(0.0, f32::max)
+            })
+            .collect()
+    };
+    let at_rest = columns(&render(None, (0, 1), 0.0));
+    let mut letters: Vec<std::ops::Range<u32>> = Vec::new();
+    for x in 0..w {
+        if at_rest[x as usize] > 0.0 {
+            match letters.last_mut() {
+                Some(run) if run.end == x => run.end = x + 1,
+                _ => letters.push(x..x + 1),
+            }
+        }
+    }
+    assert_eq!(letters.len(), 3, "{letters:?}");
+    // The brightest coverage over each letter's columns.
+    let thirds = |p: &[[f32; 4]]| -> [f32; 3] {
+        let c = columns(p);
+        [0, 1, 2].map(|i| {
+            letters[i]
+                .clone()
+                .map(|x| c[x as usize])
+                .fold(0.0, f32::max)
+        })
+    };
+    let rest = thirds(&render(None, (0, 1), 0.0));
+    assert!(rest.iter().all(|a| *a > 0.99), "{rest:?}");
+    // Fading only, evenly, first to last: half a second in, the first letter is half
+    // there, the others not yet.
+    let fade = LetterMove {
+        opacity: 0.0,
+        offset: [0.0, 0.0],
+        ease: veylvik_document::text::LetterEase::Linear,
+        ..LetterMove::default()
+    };
+    let half = thirds(&render(Some(fade), (1, 2), 0.0));
+    assert!((half[0] - 0.5).abs() < 0.02, "{half:?}");
+    assert_eq!(half[1], 0.0);
+    assert_eq!(half[2], 0.0);
+    // Last to first: the last letter goes first.
+    let back = thirds(&render(
+        Some(LetterMove {
+            order: LetterOrder::Backward,
+            ..fade
+        }),
+        (3, 2),
+        0.0,
+    ));
+    assert!(
+        back[2] > 0.99 && (back[1] - 0.5).abs() < 0.02 && back[0] == 0.0,
+        "{back:?}"
+    );
+    // The outlines fade with their letters.
+    let outlined = thirds(&render(Some(fade), (1, 2), 3.0));
+    assert!(
+        (outlined[0] - 0.5).abs() < 0.02 && outlined[1] == 0.0,
+        "{outlined:?}"
+    );
+    // Moved: a letter that starts 16 px lower is lower until it arrives.
+    let low = |p: &[[f32; 4]]| {
+        p.iter()
+            .enumerate()
+            .filter(|(i, px)| px[3] > 0.5 && letters[0].contains(&(*i as u32 % w)))
+            .map(|(i, _)| i as u32 / w)
+            .max()
+            .unwrap()
+    };
+    let moved = LetterMove {
+        opacity: 1.0,
+        offset: [0.0, 16.0],
+        ..fade
+    };
+    let resting = low(&render(None, (0, 1), 0.0));
+    assert!(low(&render(Some(moved), (1, 4), 0.0)) >= resting + 10);
+    assert_eq!(low(&render(Some(moved), (5, 1), 0.0)), resting);
+}

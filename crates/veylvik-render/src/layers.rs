@@ -33,28 +33,37 @@ pub(crate) fn stroke_at(
     plan: &Plan,
     index: usize,
     time: veylvik_document::Time,
-) -> Result<(veylvik_document::vector::PathMask, crate::outline::Drawing)> {
+) -> Result<(
+    veylvik_document::vector::PathMask,
+    crate::outline::Drawing,
+    Vec<veylvik_text::Faded>,
+)> {
     use veylvik_document::vector::PathMask;
     let node = &plan.nodes[index];
     let named = |e: veylvik_document::Error| error(format!("{}: {}", node.label, e.0));
     let outline = strokes(&node.operation).ok_or_else(|| error("not a stroked layer"))?;
     let at = |s: &veylvik_document::Scalar| s.at(time).map_err(named);
-    let geometry = match &node.operation {
-        Operation::Rectangle(r) => PathMask::rectangle(
-            [at(&r.x)?, at(&r.y)?],
-            [at(&r.width)? * 0.5, at(&r.height)? * 0.5],
-            at(&r.corner)?,
+    let (geometry, faded) = match &node.operation {
+        Operation::Rectangle(r) => (
+            PathMask::rectangle(
+                [at(&r.x)?, at(&r.y)?],
+                [at(&r.width)? * 0.5, at(&r.height)? * 0.5],
+                at(&r.corner)?,
+            ),
+            Vec::new(),
         ),
-        Operation::Ellipse(e) => {
-            PathMask::ellipse([at(&e.x)?, at(&e.y)?], [at(&e.radius_x)?, at(&e.radius_y)?])
-        }
-        op => veylvik_text::outline(op, time).map_err(error)?,
+        Operation::Ellipse(e) => (
+            PathMask::ellipse([at(&e.x)?, at(&e.y)?], [at(&e.radius_x)?, at(&e.radius_y)?]),
+            Vec::new(),
+        ),
+        // A text's outlines fade with its letters.
+        op => veylvik_text::outline_faded(op, time).map_err(error)?,
     };
     let drawing = crate::outline::Drawing {
         fill: false,
         ..crate::outline::Drawing::of_outline(outline, time).map_err(named)?
     };
-    Ok((geometry, drawing))
+    Ok((geometry, drawing, faded))
 }
 /// Tell drawn layers' and sources' passes their boxes, regions and placement.
 pub(crate) fn place(
@@ -202,8 +211,12 @@ pub(crate) fn identity_words(
     words: &mut Vec<u32>,
 ) -> Result<()> {
     if index >= STROKE {
-        let (geometry, drawing) = stroke_at(plan, index - STROKE, time)?;
+        let (geometry, drawing, faded) = stroke_at(plan, index - STROKE, time)?;
         drawing.words(words);
+        words.push(faded.len() as u32);
+        for (run, opacity) in &faded {
+            words.extend([run.start as u32, run.end as u32, opacity.to_bits()]);
+        }
         words.push(6);
         words.extend(stroke_colour(&plan.nodes[index - STROKE].operation).map(f32::to_bits));
         geometry_words(&geometry, words);
@@ -214,7 +227,7 @@ pub(crate) fn identity_words(
         if let veylvik_document::Operation::Text(veylvik_document::nodes::Text {
             typography, ..
         }) = op
-            && typography.motion != veylvik_document::text::TextMotion::None
+            && typography.moves()
         {
             let seconds = time.seconds()?.to_bits();
             words.extend([seconds as u32, (seconds >> 32) as u32]);

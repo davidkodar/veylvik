@@ -135,7 +135,7 @@ impl Editor {
             if let Operation::Text(veylvik_document::nodes::Text { typography, .. }) =
                 &mut reference
             {
-                typography.motion = veylvik_document::text::TextMotion::None;
+                typography.at_rest();
             }
             match veylvik_text::outline(&reference, time) {
                 Ok(path) => {
@@ -381,7 +381,7 @@ pub fn pick(
             Operation::Text(_) => {
                 let mut op = node.operation.clone();
                 if let Operation::Text(t) = &mut op {
-                    t.typography.motion = veylvik_document::text::TextMotion::None;
+                    t.typography.at_rest();
                 }
                 if let Ok(path) = veylvik_text::outline(&op, time) {
                     let b = veylvik_text::bounds(&path);

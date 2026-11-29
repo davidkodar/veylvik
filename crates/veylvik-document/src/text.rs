@@ -194,6 +194,176 @@ pub struct Typography {
     /// Digits after the decimal point of that number (0 to 6).
     #[serde(skip_serializing_if = "is_zero")]
     pub decimals: u8,
+    /// Each piece (`unit`) entering from these values to rest over `duration`, one after
+    /// another by `stagger` and in `order`; it takes the place of `motion`. Not written
+    /// when there is none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub letters: Option<LetterMove>,
+}
+/// How pieces of a text enter (and, with an exit, leave): each starts at these values and
+/// eases to the text as it is set.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LetterMove {
+    /// Opacity a piece starts at (0 to 1).
+    pub opacity: f32,
+    /// How far from its place a piece starts, in pixels (x right, y down).
+    pub offset: [f32; 2],
+    /// Size a piece starts at, about its middle (1 = as set; 0 = from nothing).
+    pub scale: f32,
+    /// Turn a piece starts at, about its middle, in degrees.
+    pub rotation: f32,
+    /// Which pieces go first.
+    pub order: LetterOrder,
+    /// For a random order: which one.
+    pub seed: u32,
+    /// How a piece moves between the two.
+    pub ease: LetterEase,
+}
+impl Default for LetterMove {
+    /// A fade up from below, the common title entrance.
+    fn default() -> Self {
+        Self {
+            opacity: 0.0,
+            offset: [0.0, 40.0],
+            scale: 1.0,
+            rotation: 0.0,
+            order: LetterOrder::Forward,
+            seed: 0,
+            ease: LetterEase::Out,
+        }
+    }
+}
+/// The order pieces of a text go in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LetterOrder {
+    #[default]
+    Forward,
+    Backward,
+    /// From the middle out to both ends.
+    Middle,
+    /// From both ends in to the middle.
+    Edges,
+    Random,
+}
+choices!(LetterOrder {
+    Forward,
+    Backward,
+    Middle,
+    Edges,
+    Random
+});
+/// How a piece moves from where it starts to rest.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LetterEase {
+    Linear,
+    /// Fast, then settling.
+    #[default]
+    Out,
+    /// Slow at both ends.
+    InOut,
+    /// Overshooting a little before it settles.
+    Back,
+}
+choices!(LetterEase {
+    Linear,
+    Out,
+    InOut,
+    Back
+});
+impl LetterOrder {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Forward => "First to last",
+            Self::Backward => "Last to first",
+            Self::Middle => "Middle out",
+            Self::Edges => "Ends in",
+            Self::Random => "Random",
+        }
+    }
+    /// When piece `index` of `count` goes, counted in pieces (`seed` for Random).
+    pub fn rank(self, index: usize, count: usize, seed: u32) -> f64 {
+        let last = count.saturating_sub(1) as f64;
+        let i = index as f64;
+        match self {
+            Self::Forward => i,
+            Self::Backward => last - i,
+            Self::Middle => (i - last * 0.5).abs(),
+            Self::Edges => last * 0.5 - (i - last * 0.5).abs(),
+            Self::Random => {
+                // A shuffle: each piece's place in the order of its hash.
+                let hash = |n: usize| {
+                    let mut v = (n as u32) ^ seed.wrapping_mul(0x9e37_79b9);
+                    v = (v ^ (v >> 16)).wrapping_mul(0x7feb_352d);
+                    v = (v ^ (v >> 15)).wrapping_mul(0x846c_a68b);
+                    v ^ (v >> 16)
+                };
+                let mine = (hash(index), index);
+                (0..count).filter(|&n| (hash(n), n) < mine).count() as f64
+            }
+        }
+    }
+}
+impl LetterEase {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Linear => "Even",
+            Self::Out => "Settle",
+            Self::InOut => "Smooth",
+            Self::Back => "Overshoot",
+        }
+    }
+    /// The share of the way at `p` (0 to 1) of the time.
+    pub fn at(self, p: f32) -> f32 {
+        let p = p.clamp(0.0, 1.0);
+        match self {
+            Self::Linear => p,
+            Self::Out => 1.0 - (1.0 - p).powi(3),
+            Self::InOut => p * p * (3.0 - 2.0 * p),
+            Self::Back => {
+                let (c1, q) = (1.70158, p - 1.0);
+                1.0 + (c1 + 1.0) * q * q * q + c1 * q * q
+            }
+        }
+    }
+}
+impl LetterMove {
+    pub fn validate(&self) -> Result<()> {
+        let finite = [
+            self.opacity,
+            self.scale,
+            self.rotation,
+            self.offset[0],
+            self.offset[1],
+        ]
+        .iter()
+        .all(|v| v.is_finite());
+        if !finite
+            || !(0.0..=1.0).contains(&self.opacity)
+            || !(0.0..=100.0).contains(&self.scale)
+            || self.rotation.abs() > 36000.0
+            || self.offset.iter().any(|v| v.abs() > 100_000.0)
+        {
+            return fail(
+                "Letter animation needs opacity 0..1, scale 0..100, a turn within 36000 degrees and an offset within 100000 pixels",
+            );
+        }
+        Ok(())
+    }
+    /// A piece's look at share `p` of its way (0 = where it starts, 1 = at rest): opacity,
+    /// offset, scale and turn in degrees.
+    pub fn at(&self, p: f32) -> (f32, [f32; 2], f32, f32) {
+        let k = self.ease.at(p);
+        let lerp = |from: f32, to: f32| from + (to - from) * k;
+        (
+            lerp(self.opacity, 1.0).clamp(0.0, 1.0),
+            [lerp(self.offset[0], 0.0), lerp(self.offset[1], 0.0)],
+            lerp(self.scale, 1.0),
+            lerp(self.rotation, 0.0),
+        )
+    }
 }
 fn is_zero(value: &u8) -> bool {
     *value == 0
@@ -227,6 +397,7 @@ impl Default for Typography {
             ease: true,
             number: None,
             decimals: 0,
+            letters: None,
         }
     }
 }
@@ -265,24 +436,42 @@ impl Typography {
         {
             return fail("Invalid text anchor or animation timing");
         }
+        if let Some(letters) = &self.letters {
+            letters.validate()?;
+        }
         Ok(())
     }
-    pub fn progress(&self, seconds: f64, unit: usize) -> f32 {
-        if self.motion == TextMotion::None {
+    /// Whether the text's pieces move: it is drawn anew as time passes.
+    pub fn moves(&self) -> bool {
+        self.motion != TextMotion::None || self.letters.is_some()
+    }
+    /// The same text at rest: no piece moving (to measure or edit it as it is set).
+    pub fn at_rest(&mut self) {
+        self.motion = TextMotion::None;
+        self.letters = None;
+    }
+    /// How far along its way piece `rank` (in the order it goes) is at `seconds`, 0 to 1,
+    /// eased: by the letter animation's own ease when there is one.
+    pub fn eased_progress(&self, seconds: f64, rank: f64) -> f32 {
+        if !self.moves() {
             return 1.0;
         }
-        let delay = unit as f64 * self.stagger as f64;
+        let delay = rank * self.stagger as f64;
         let entrance =
             ((seconds - self.start as f64 - delay) / self.duration as f64).clamp(0.0, 1.0) as f32;
         let exit = self.exit.map_or(1.0, |at| {
             1.0 - ((seconds - at as f64 - delay) / self.duration as f64).clamp(0.0, 1.0) as f32
         });
         let p = entrance.min(exit);
-        if self.ease {
-            p * p * (3.0 - 2.0 * p)
-        } else {
-            p
+        match &self.letters {
+            // The letter animation eases in `LetterMove::at`.
+            Some(_) => p,
+            None if self.ease => p * p * (3.0 - 2.0 * p),
+            None => p,
         }
+    }
+    pub fn progress(&self, seconds: f64, unit: usize) -> f32 {
+        self.eased_progress(seconds, unit as f64)
     }
 }
 pub fn typography_schema() -> serde_json::Value {
@@ -291,7 +480,15 @@ pub fn typography_schema() -> serde_json::Value {
         "vertical":{"enum":["top","middle","center","bottom"],"description":"center is an alias for middle"},"auto_fit":{"type":"boolean"},"linked_scale":{"type":"boolean"},
         "anchor":{"anyOf":[{"type":"null"},{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1}}]},
         "motion":{"enum":["none","typewriter","rise","scale","spin"]},"unit":{"enum":["character","word","line","whole"]},
-        "start":{"type":"number","minimum":-86400,"maximum":86400},"duration":{"type":"number","minimum":0.001,"maximum":3600},"stagger":{"type":"number","minimum":0,"maximum":60},"exit":{"anyOf":[{"type":"null"},{"type":"number","minimum":-86400,"maximum":86400}]},"ease":{"type":"boolean"}
+        "start":{"type":"number","minimum":-86400,"maximum":86400},"duration":{"type":"number","minimum":0.001,"maximum":3600},"stagger":{"type":"number","minimum":0,"maximum":60},"exit":{"anyOf":[{"type":"null"},{"type":"number","minimum":-86400,"maximum":86400}]},"ease":{"type":"boolean"},
+        "letters":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"properties":{
+            "opacity":{"type":"number","minimum":0,"maximum":1},
+            "offset":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":-100000,"maximum":100000}},
+            "scale":{"type":"number","minimum":0,"maximum":100},
+            "rotation":{"type":"number","minimum":-36000,"maximum":36000},
+            "order":{"enum":LetterOrder::ALL},
+            "seed":{"type":"integer","minimum":0,"maximum":4294967295u32},
+            "ease":{"enum":LetterEase::ALL}}}]}
     }})
 }
 
@@ -379,6 +576,49 @@ impl Typography {
 }
 #[cfg(test)]
 mod vertical_tests {
+    #[test]
+    fn letters_go_in_the_order_asked_and_come_to_rest() {
+        use super::{LetterEase, LetterMove, LetterOrder};
+        let ranks =
+            |order: LetterOrder| -> Vec<f64> { (0..5).map(|i| order.rank(i, 5, 7)).collect() };
+        assert_eq!(ranks(LetterOrder::Forward), [0.0, 1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(ranks(LetterOrder::Backward), [4.0, 3.0, 2.0, 1.0, 0.0]);
+        assert_eq!(ranks(LetterOrder::Middle), [2.0, 1.0, 0.0, 1.0, 2.0]);
+        assert_eq!(ranks(LetterOrder::Edges), [0.0, 1.0, 2.0, 1.0, 0.0]);
+        // Random: every piece gets its own place, and another seed shuffles anew.
+        let mut random = ranks(LetterOrder::Random);
+        random.sort_by(f64::total_cmp);
+        assert_eq!(random, [0.0, 1.0, 2.0, 3.0, 4.0]);
+        let other: Vec<f64> = (0..5).map(|i| LetterOrder::Random.rank(i, 5, 8)).collect();
+        assert_ne!(ranks(LetterOrder::Random), other);
+        for ease in LetterEase::ALL {
+            assert_eq!(ease.at(0.0), 0.0, "{ease:?}");
+            assert!((ease.at(1.0) - 1.0).abs() < 1e-6, "{ease:?}");
+        }
+        // Overshoot goes past rest before it settles.
+        assert!(LetterEase::Back.at(0.8) > 1.0);
+        let letters = LetterMove {
+            opacity: 0.2,
+            offset: [10.0, -30.0],
+            scale: 0.5,
+            rotation: 90.0,
+            ..LetterMove::default()
+        };
+        assert_eq!(letters.at(0.0), (0.2, [10.0, -30.0], 0.5, 90.0));
+        assert_eq!(letters.at(1.0), (1.0, [0.0, 0.0], 1.0, 0.0));
+        // Timing: the third piece starts two staggers after the first.
+        let typography = super::Typography {
+            letters: Some(letters),
+            start: 1.0,
+            duration: 1.0,
+            stagger: 0.5,
+            ..Default::default()
+        };
+        assert_eq!(typography.eased_progress(1.5, 0.0), 0.5);
+        assert_eq!(typography.eased_progress(1.5, 2.0), 0.0);
+        assert_eq!(typography.eased_progress(3.5, 2.0), 1.0);
+    }
+
     #[test]
     fn center_reads_as_middle_and_saves_as_middle() {
         let v: super::Vertical = serde_json::from_str("\"center\"").unwrap();
