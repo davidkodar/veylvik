@@ -3900,15 +3900,20 @@ impl Studio {
                         self.channel_choice(ui);
                         self.overlays_menu(ui);
                         ui.checkbox(&mut self.view.fast_filter, "Fast view").on_hover_text("Basic bilinear filtering instead of antialiased downscaling. Off by default; does not change exports.");
-                        ui.add_enabled_ui(!self.view.alpha, |ui| {
-                            ui.label("View exposure");
-                            ui.add(
-                                egui::DragValue::new(&mut self.view.exposure)
-                                    .speed(0.1)
-                                    .range(-16.0..=16.0)
-                                    .suffix(" stops"),
-                            );
-                        });
+                        // Two items of the row, so they move to the next line together
+                        // rather than the label being squeezed into a column of letters.
+                        let exposure = !self.view.alpha;
+                        ui.add_enabled(
+                            exposure,
+                            egui::Label::new("View exposure").wrap_mode(egui::TextWrapMode::Extend),
+                        );
+                        ui.add_enabled(
+                            exposure,
+                            egui::DragValue::new(&mut self.view.exposure)
+                                .speed(0.1)
+                                .range(-16.0..=16.0)
+                                .suffix(" stops"),
+                        );
                         if ui.button("Fit").clicked() {
                             self.navigation.fit();
                             self.comparison.fit();
@@ -4359,10 +4364,13 @@ impl Studio {
                                             }
                                         }
                                         self.draft_dirty |= changed;
+                                        // Whatever the handles shaped (a mask, a Shapes node's
+                                        // points, a warp's mesh) is previewed as it is dragged;
+                                        // a text has its own way below.
                                         if changed
-                                            && matches!(
+                                            && !matches!(
                                                 self.draft.operation,
-                                                Operation::Path(veylvik_document::nodes::Path { .. })
+                                                Operation::Text(veylvik_document::nodes::Text { .. })
                                             )
                                         {
                                             self.draft_preview_deadline.get_or_insert_with(|| {

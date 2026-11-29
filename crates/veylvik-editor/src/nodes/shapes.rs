@@ -110,6 +110,22 @@ impl Inspect for veylvik_document::nodes::Shapes {
 
 impl Inspect for veylvik_document::nodes::Growth {
     fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        // The counts are whole numbers, not animatable settings: shown here, not as rows.
+        ui.horizontal(|ui| {
+            ui.label("Generations");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.generations).range(1..=10))
+                .changed();
+            ui.label("Branches");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.branches).range(1..=4))
+                .on_hover_text("Children at each fork")
+                .changed();
+        });
+        // More tips than can be drawn: fewer branches until it fits.
+        while self.tips() > veylvik_document::nodes::MAX_TIPS && self.branches > 1 {
+            self.branches -= 1;
+        }
         ui.horizontal(|ui| {
             ui.label("Seed");
             cx.dirty |= ui.add(egui::DragValue::new(&mut self.seed)).changed();

@@ -13,6 +13,10 @@ enum Tab {
 pub(super) fn body_id(ui: &egui::Ui) -> u8 {
     tab(ui) as u8
 }
+/// Whether the inspector shows the text's Style tab (where its outline settings sit).
+pub(crate) fn on_style_tab(ui: &egui::Ui) -> bool {
+    tab(ui) == Tab::Style
+}
 fn tab(ui: &egui::Ui) -> Tab {
     ui.ctx().data_mut(|d| {
         d.get_temp(egui::Id::new("text-inspector-tab"))
