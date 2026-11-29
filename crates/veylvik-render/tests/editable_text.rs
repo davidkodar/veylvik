@@ -278,3 +278,69 @@ fn letters_fade_and_move_in_one_after_another_and_their_outline_with_them() {
     assert!(low(&render(Some(moved), (1, 4), 0.0)) >= resting + 10);
     assert_eq!(low(&render(Some(moved), (5, 1), 0.0)), resting);
 }
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn blurred_letters_come_into_focus_smoothly_and_end_sharp_as_plain_text() {
+    use veylvik_document::text::{LetterEase, LetterMove};
+    let renderer = Renderer::new().unwrap();
+    let (w, h) = (200u32, 160u32);
+    let render = |letters: Option<LetterMove>, ticks: i64| {
+        let mut doc = blank(w, h, Time::new(24, 1).unwrap()).unwrap();
+        let mut op: Operation = serde_json::from_value(registry::TEXT.default_operation()).unwrap();
+        if let Operation::Text(text) = &mut op {
+            text.content = "I".into();
+            text.size = 80.0.into();
+            text.x = 100.0.into();
+            text.y = 110.0.into();
+            text.typography.letters = letters;
+            text.typography.start = 0.0;
+            text.typography.duration = 1.0;
+        }
+        let node = Node::new("Title", op, &[]);
+        doc.output = node.id;
+        doc.nodes = [(node.id, node)].into();
+        doc.groups.clear();
+        doc.validate().unwrap();
+        let frame = renderer
+            .render_gpu_cached(
+                &Plan::compile(&doc).unwrap(),
+                RenderRequest::full(Time::new(ticks, 24).unwrap()),
+                &ImageInputs::default(),
+            )
+            .unwrap();
+        renderer.read_frame(&frame).unwrap().pixels
+    };
+    let blur = LetterMove {
+        opacity: 1.0,
+        offset: [0.0, 0.0],
+        blur: 32.0,
+        ease: LetterEase::Linear,
+        ..LetterMove::default()
+    };
+    let plain = render(None, 0);
+    let ink = |p: &[[f32; 4]]| p.iter().map(|p| p[3]).sum::<f32>();
+    let spread = |p: &[[f32; 4]]| p.iter().filter(|p| p[3] > 0.01).count();
+    // Blur 32, 24, 16, 12, 8, 4 px on the way in: the softer, the wider it spreads, never
+    // with a step back, and the light it holds stays that of the letter.
+    let steps: Vec<Vec<[f32; 4]>> = [0, 6, 12, 15, 18, 21].map(|t| render(Some(blur), t)).into();
+    for pair in steps.windows(2) {
+        assert!(
+            spread(&pair[0]) > spread(&pair[1]),
+            "{} {}",
+            spread(&pair[0]),
+            spread(&pair[1])
+        );
+    }
+    for step in &steps {
+        assert!(
+            (ink(step) / ink(&plain) - 1.0).abs() < 0.05,
+            "{} {}",
+            ink(step),
+            ink(&plain)
+        );
+    }
+    assert!(spread(&steps[0]) > spread(&plain) * 2);
+    // Arrived, it is the plain text, pixel for pixel.
+    assert_eq!(render(Some(blur), 24), plain);
+}

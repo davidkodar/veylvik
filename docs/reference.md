@@ -1628,11 +1628,15 @@ stored in the document and work in headless rendering too. Parameter diamonds
 show keyed state; reset-at-frame and remove-animation are separate actions.
 **Letters** (`typography.letters`) takes the place of those motions: each piece (character,
 word, line or the whole text) starts at its own **Opacity**, **Moved** offset in pixels,
-**Size** and **Turned** angle about its middle, and comes to rest over the duration, the
+**Size**, **Turned** angle about its middle and **Blurred** softness in pixels (up to 256), and comes to rest over the duration, the
 pieces one after another by the stagger in the **Order** chosen (first to last, last to
 first, middle out, ends in, or random by a seed), with a **Movement** of even, settle,
 smooth or overshoot. With an exit they leave the same way. A fading piece is drawn at its
 own opacity, and a stroked text's outlines fade with their letters.
+A blurring text is drawn at four blur levels, each half the one before, and a piece between
+two is shared between them, so it comes into focus without a step; this costs 16 more passes
+over the frame, only for a text whose letters start blurred. Its stroke fades but does not
+blur.
 Selected character ranges support relative size and optional font overrides;
 the inspector offers bundled Sans styles for selections. Ranges follow text edits.
 The text source remains one mask, so a material/effect applies across the whole title.

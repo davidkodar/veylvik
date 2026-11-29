@@ -51,6 +51,7 @@ kernels! {
     FromAcescg => "from_acescg", Area, program;
     Text => "text_image", Area, program;
     StrokeOver => "stroke_over", Area, program;
+    TextLevelAdd => "text_level_add", Area, program;
     Solid => "solid", Area, program;
     Noise => "noise", Area, program;
     FractalNoise => "fractal_noise", Area, program;
@@ -982,6 +983,39 @@ impl Plan {
                 output: value,
                 cards,
             });
+            // A text whose letters start blurred: each blur level's coverage is placed in the
+            // frame, blurred across and down, and added to the sharp text.
+            if crate::layers::blurs(&node.operation).is_some() {
+                for level in 0..crate::layers::LEVELS {
+                    let sum = value;
+                    // Placed from the drawing, then each step reading the one before.
+                    let mut input = Input::Vector(crate::layers::level_key(index, level));
+                    for kernel in [Kernel::Image, Kernel::BlurHorizontal, Kernel::BlurVertical] {
+                        let output = passes.len();
+                        passes.push(Pass {
+                            node: index,
+                            kernel,
+                            inputs: [input, Input::Empty, Input::Empty, Input::Empty],
+                            output,
+                            cards: Vec::new(),
+                        });
+                        input = Input::Value(output);
+                    }
+                    value = passes.len();
+                    passes.push(Pass {
+                        node: index,
+                        kernel: Kernel::TextLevelAdd,
+                        inputs: [
+                            Input::Value(sum),
+                            Input::Value(value - 1),
+                            Input::Empty,
+                            Input::Empty,
+                        ],
+                        output: value,
+                        cards: Vec::new(),
+                    });
+                }
+            }
             // A Rectangle's, Ellipse's or Text's stroke is laid over what it fills.
             if crate::layers::strokes(&node.operation).is_some() {
                 if composition.width > crate::MAX_VECTOR_DIMENSION
@@ -1361,6 +1395,12 @@ impl Plan {
             .iter()
             .filter(|n| crate::layers::strokes(&n.operation).is_some())
             .count();
+        let levels = self
+            .nodes
+            .iter()
+            .filter(|n| crate::layers::blurs(&n.operation).is_some())
+            .count()
+            * crate::layers::LEVELS;
         (self
             .nodes
             .iter()
@@ -1372,7 +1412,8 @@ impl Plan {
                 )
             })
             .count()
-            + strokes) as u64
+            + strokes
+            + levels) as u64
             * u64::from(self.width)
             * u64::from(self.height)
             * 16

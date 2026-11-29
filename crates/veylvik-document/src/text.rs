@@ -213,6 +213,8 @@ pub struct LetterMove {
     pub scale: f32,
     /// Turn a piece starts at, about its middle, in degrees.
     pub rotation: f32,
+    /// How blurred a piece starts, in pixels (0 to 256): it comes into focus as it arrives.
+    pub blur: f32,
     /// Which pieces go first.
     pub order: LetterOrder,
     /// For a random order: which one.
@@ -228,11 +230,25 @@ impl Default for LetterMove {
             offset: [0.0, 40.0],
             scale: 1.0,
             rotation: 0.0,
+            blur: 0.0,
             order: LetterOrder::Forward,
             seed: 0,
             ease: LetterEase::Out,
         }
     }
+}
+/// The most a letter animation blurs a piece, in pixels.
+pub const MAX_LETTER_BLUR: f32 = 256.0;
+/// A piece of a text at one moment of its letter animation.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LetterLook {
+    pub opacity: f32,
+    pub offset: [f32; 2],
+    pub scale: f32,
+    /// Degrees.
+    pub rotation: f32,
+    /// Pixels.
+    pub blur: f32,
 }
 /// The order pieces of a text go in.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -335,6 +351,7 @@ impl LetterMove {
             self.opacity,
             self.scale,
             self.rotation,
+            self.blur,
             self.offset[0],
             self.offset[1],
         ]
@@ -345,24 +362,26 @@ impl LetterMove {
             || !(0.0..=100.0).contains(&self.scale)
             || self.rotation.abs() > 36000.0
             || self.offset.iter().any(|v| v.abs() > 100_000.0)
+            || !(0.0..=MAX_LETTER_BLUR).contains(&self.blur)
         {
             return fail(
-                "Letter animation needs opacity 0..1, scale 0..100, a turn within 36000 degrees and an offset within 100000 pixels",
+                "Letter animation needs opacity 0..1, scale 0..100, a turn within 36000 degrees, an offset within 100000 pixels and a blur of 0..256 pixels",
             );
         }
         Ok(())
     }
-    /// A piece's look at share `p` of its way (0 = where it starts, 1 = at rest): opacity,
-    /// offset, scale and turn in degrees.
-    pub fn at(&self, p: f32) -> (f32, [f32; 2], f32, f32) {
+    /// A piece's look at share `p` of its way (0 = where it starts, 1 = at rest).
+    pub fn at(&self, p: f32) -> LetterLook {
         let k = self.ease.at(p);
         let lerp = |from: f32, to: f32| from + (to - from) * k;
-        (
-            lerp(self.opacity, 1.0).clamp(0.0, 1.0),
-            [lerp(self.offset[0], 0.0), lerp(self.offset[1], 0.0)],
-            lerp(self.scale, 1.0),
-            lerp(self.rotation, 0.0),
-        )
+        LetterLook {
+            opacity: lerp(self.opacity, 1.0).clamp(0.0, 1.0),
+            offset: [lerp(self.offset[0], 0.0), lerp(self.offset[1], 0.0)],
+            scale: lerp(self.scale, 1.0),
+            rotation: lerp(self.rotation, 0.0),
+            // An overshoot does not blur past sharp.
+            blur: lerp(self.blur, 0.0).clamp(0.0, self.blur),
+        }
     }
 }
 fn is_zero(value: &u8) -> bool {
@@ -486,6 +505,7 @@ pub fn typography_schema() -> serde_json::Value {
             "offset":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":-100000,"maximum":100000}},
             "scale":{"type":"number","minimum":0,"maximum":100},
             "rotation":{"type":"number","minimum":-36000,"maximum":36000},
+            "blur":{"type":"number","minimum":0,"maximum":256},
             "order":{"enum":LetterOrder::ALL},
             "seed":{"type":"integer","minimum":0,"maximum":4294967295u32},
             "ease":{"enum":LetterEase::ALL}}}]}
@@ -604,8 +624,22 @@ mod vertical_tests {
             rotation: 90.0,
             ..LetterMove::default()
         };
-        assert_eq!(letters.at(0.0), (0.2, [10.0, -30.0], 0.5, 90.0));
-        assert_eq!(letters.at(1.0), (1.0, [0.0, 0.0], 1.0, 0.0));
+        let look = |opacity, offset, scale, rotation, blur| super::LetterLook {
+            opacity,
+            offset,
+            scale,
+            rotation,
+            blur,
+        };
+        assert_eq!(letters.at(0.0), look(0.2, [10.0, -30.0], 0.5, 90.0, 0.0));
+        assert_eq!(letters.at(1.0), look(1.0, [0.0, 0.0], 1.0, 0.0, 0.0));
+        let blurred = LetterMove {
+            blur: 40.0,
+            ease: LetterEase::Back,
+            ..letters
+        };
+        assert_eq!(blurred.at(0.0).blur, 40.0);
+        assert_eq!(blurred.at(0.9).blur, 0.0);
         // Timing: the third piece starts two staggers after the first.
         let typography = super::Typography {
             letters: Some(letters),

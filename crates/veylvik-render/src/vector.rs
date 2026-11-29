@@ -69,6 +69,19 @@ impl Renderer {
         width: u32,
         height: u32,
     ) -> Result<GpuFrame> {
+        self.render_runs(path, drawing, faded, 1.0, width, height)
+    }
+    /// The runs at their opacity, and every command outside them at `rest` (0 draws only
+    /// the runs: a blur level of a text holds only the letters blurred that much).
+    fn render_runs(
+        &self,
+        path: &PathMask,
+        drawing: &crate::outline::Drawing,
+        faded: &[veylvik_text::Faded],
+        rest: f32,
+        width: u32,
+        height: u32,
+    ) -> Result<GpuFrame> {
         path.validate()?;
         if width == 0
             || height == 0
@@ -111,7 +124,7 @@ impl Renderer {
                 .enumerate()
                 .filter(|(i, _)| !in_run(*i))
                 .map(|(_, c)| c)),
-            1.0_f32,
+            rest,
         )];
         for (run, opacity) in faded {
             if let Some(commands) = path.commands.get(run.clone()) {
@@ -270,8 +283,12 @@ pub(crate) type Drawn = std::collections::BTreeMap<usize, (std::sync::Arc<GpuFra
 pub(crate) struct Key {
     geometry: PathMask,
     drawing: crate::outline::Drawing,
-    /// Runs of the geometry drawn at their own opacity (a text's letters fading).
+    /// Runs of the geometry drawn at their own opacity (a text's letters fading), and the
+    /// opacity of the rest.
     faded: Vec<veylvik_text::Faded>,
+    rest: f32,
+    /// How far beyond the drawing its box reaches, in pixels (room for a blur).
+    pad: f32,
     width: u32,
     height: u32,
 }
@@ -350,6 +367,8 @@ impl Renderer {
                         geometry,
                         drawing,
                         faded,
+                        rest: 1.0,
+                        pad: 0.0,
                         width: plan.width,
                         height: plan.height,
                     },
@@ -363,10 +382,49 @@ impl Renderer {
                     Vec::new(),
                 ),
                 veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) => {
-                    let (geometry, faded) =
-                        veylvik_text::outline_faded(&node.operation, request.time)
-                            .map_err(error)?;
-                    (geometry, crate::outline::Drawing::FILLED, faded)
+                    match crate::layers::blurs(&node.operation) {
+                        Some(most) => {
+                            // Blurred letters: each level holds its share of every piece
+                            // blurred near it; the sharp text holds the rest.
+                            let (geometry, pieces) =
+                                veylvik_text::outline_pieces(&node.operation, request.time)
+                                    .map_err(error)?;
+                            let share = |at: usize| -> Vec<veylvik_text::Faded> {
+                                pieces
+                                    .iter()
+                                    .map(|piece| {
+                                        let w = crate::layers::level_weights(piece.blur, most);
+                                        (piece.commands.clone(), piece.opacity * w[at])
+                                    })
+                                    .collect()
+                            };
+                            for level in 0..crate::layers::LEVELS {
+                                keys.push((
+                                    crate::layers::level_key(index, level),
+                                    Key {
+                                        geometry: geometry.clone(),
+                                        drawing: crate::outline::Drawing::FILLED,
+                                        faded: share(level),
+                                        rest: 0.0,
+                                        pad: crate::layers::level_radius(most, level).ceil() + 1.0,
+                                        width: plan.width,
+                                        height: plan.height,
+                                    },
+                                ));
+                            }
+                            (
+                                geometry,
+                                crate::outline::Drawing::FILLED,
+                                share(crate::layers::LEVELS),
+                            )
+                        }
+                        None => {
+                            let (geometry, faded) =
+                                veylvik_text::outline_faded(&node.operation, request.time)
+                                    .map_err(error)?;
+                            (geometry, crate::outline::Drawing::FILLED, faded)
+                        }
+                    }
                 }
                 _ => continue,
             };
@@ -376,6 +434,8 @@ impl Renderer {
                     geometry,
                     drawing,
                     faded,
+                    rest: 1.0,
+                    pad: 0.0,
                     width: plan.width,
                     height: plan.height,
                 },
@@ -420,7 +480,12 @@ impl Renderer {
             // covers a thousandth of a 4K frame, a title a few percent. Moved to its box,
             // a curve is flattened with other rounding, so an edge pixel may come out one
             // step of 255 apart from drawing it over the whole frame.
-            let area = bounds(&key.geometry, key.drawing.reach(), key.width, key.height);
+            let area = bounds(
+                &key.geometry,
+                key.drawing.reach() + key.pad,
+                key.width,
+                key.height,
+            );
             if let Some((_, frame)) = prepared.iter().find(|(candidate, _)| candidate == &key) {
                 frames.insert(index, (frame.clone(), [area[0], area[1]]));
                 continue;
@@ -429,16 +494,17 @@ impl Renderer {
                 frame
             } else {
                 let frame = std::sync::Arc::new(if area == [0, 0, key.width, key.height] {
-                    self.render_drawing_faded(
+                    self.render_runs(
                         &key.geometry,
                         &key.drawing,
                         &key.faded,
+                        key.rest,
                         key.width,
                         key.height,
                     )?
                 } else {
                     let moved = moved(&key.geometry, area);
-                    self.render_drawing_faded(&moved, &key.drawing, &key.faded, area[2], area[3])?
+                    self.render_runs(&moved, &key.drawing, &key.faded, key.rest, area[2], area[3])?
                 });
                 cache.insert(key.clone(), frame.clone(), limit);
                 frame

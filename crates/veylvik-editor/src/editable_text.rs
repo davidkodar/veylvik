@@ -588,6 +588,16 @@ pub fn controls(
                                 )
                                 .changed();
                             ui.end_row();
+                            ui.label("Blurred · px");
+                            changed |= ui
+                                .add(
+                                    egui::DragValue::new(&mut letters.blur)
+                                        .speed(0.5)
+                                        .range(0.0..=veylvik_document::text::MAX_LETTER_BLUR),
+                                )
+                                .on_hover_text("Each piece starts this soft and comes into focus as it arrives")
+                                .changed();
+                            ui.end_row();
                             ui.label("Order");
                             egui::ComboBox::from_id_salt("text-letters-order")
                                 .selected_text(letters.order.label())

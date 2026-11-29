@@ -1377,18 +1377,8 @@ impl Renderer {
                 continue;
             }
             let node = &plan.nodes[scheduled.node];
-            let stroke;
-            let p = if scheduled.kernel == Kernel::StrokeOver {
-                stroke = layers::stroke_params(
-                    &evaluated[scheduled.node],
-                    plan,
-                    scheduled.node,
-                    vectors,
-                );
-                &stroke
-            } else {
-                &evaluated[scheduled.node]
-            };
+            let own = layers::own_params(plan, at_pass, evaluated, vectors);
+            let p = own.as_ref().unwrap_or(&evaluated[scheduled.node]);
             // Only a custom shader reads the eight values past the first 48 bytes.
             let size = if scheduled.kernel == Kernel::Custom {
                 std::mem::size_of::<Params>()

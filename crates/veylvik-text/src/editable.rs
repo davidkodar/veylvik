@@ -7,10 +7,30 @@ pub fn outline(operation: &Operation, time: Time) -> Result<PathMask> {
 /// The contours with the pieces a letter animation shows faded: each as its commands in the
 /// outline and its opacity (below 1; pieces at full opacity are not listed).
 pub fn outline_faded(operation: &Operation, time: Time) -> Result<(PathMask, Vec<Faded>)> {
-    outlined(operation, time).map(|(path, _, faded)| (path, faded))
+    outlined(operation, time).map(|(path, _, pieces)| {
+        let faded = pieces
+            .into_iter()
+            .filter(|piece| piece.opacity < 1.0)
+            .map(|piece| (piece.commands, piece.opacity))
+            .collect();
+        (path, faded)
+    })
+}
+/// The contours with the pieces a letter animation shows faded or blurred (pieces sharp
+/// and at full opacity are not listed).
+pub fn outline_pieces(operation: &Operation, time: Time) -> Result<(PathMask, Vec<Piece>)> {
+    outlined(operation, time).map(|(path, _, pieces)| (path, pieces))
 }
 /// A run of an outline's commands and the opacity it is drawn at.
 pub type Faded = (std::ops::Range<usize>, f32);
+/// A run of an outline's commands as a letter animation shows it at one moment.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Piece {
+    pub commands: std::ops::Range<usize>,
+    pub opacity: f32,
+    /// Pixels.
+    pub blur: f32,
+}
 /// The same contours split into the pieces a 3D animation moves one by one
 /// (characters, words, lines or the whole text), in reading order. Pieces without
 /// ink, such as spaces, are left out.
@@ -49,7 +69,7 @@ pub fn outline_units(
 /// One glyph's commands in the outline and the piece it belongs to as a character,
 /// a word, a line and the whole text.
 type GlyphUnits = (std::ops::Range<usize>, [usize; 4]);
-fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUnits>, Vec<Faded>)> {
+fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUnits>, Vec<Piece>)> {
     let Operation::Text(veylvik_document::nodes::Text {
         content,
         font,
@@ -249,7 +269,7 @@ fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUni
     }
     // Pieces counted for the letter animation's order: every index up to the last one.
     let count = pivots.keys().next_back().map_or(0, |last| last + 1);
-    let mut faded: Vec<Faded> = Vec::new();
+    let mut faded: Vec<Piece> = Vec::new();
     for glyph in &shaped.glyphs {
         let unit = unit_of(glyph);
         let (p, look) = match &typography.letters {
@@ -266,25 +286,36 @@ fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUni
         use veylvik_document::text::TextMotion;
         let b = pivots[&unit];
         let center = [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5];
-        if let Some((opacity, ..)) = look
-            && opacity < 1.0
+        if let Some(look) = look
+            && (look.opacity < 1.0 || look.blur > 0.0)
             && !glyph.commands.is_empty()
         {
             match faded.last_mut() {
                 // Glyphs of one piece, drawn one after another, fade as one run.
-                Some((run, alpha)) if run.end == glyph.commands.start && *alpha == opacity => {
-                    run.end = glyph.commands.end
+                Some(run)
+                    if run.commands.end == glyph.commands.start
+                        && run.opacity == look.opacity
+                        && run.blur == look.blur =>
+                {
+                    run.commands.end = glyph.commands.end
                 }
-                _ => faded.push((glyph.commands.clone(), opacity)),
+                _ => faded.push(Piece {
+                    commands: glyph.commands.clone(),
+                    opacity: look.opacity,
+                    blur: look.blur,
+                }),
             }
         }
         for command in &mut path.commands[glyph.commands.clone()] {
             map_command(command, |point| {
                 let mut d = [point[0] - center[0], point[1] - center[1]];
-                if let Some((_, offset, scale, degrees)) = look {
-                    let (sin, cos) = degrees.to_radians().sin_cos();
-                    let (x, y) = (d[0] * scale, d[1] * scale);
-                    d = [cos * x - sin * y + offset[0], sin * x + cos * y + offset[1]];
+                if let Some(look) = look {
+                    let (sin, cos) = look.rotation.to_radians().sin_cos();
+                    let (x, y) = (d[0] * look.scale, d[1] * look.scale);
+                    d = [
+                        cos * x - sin * y + look.offset[0],
+                        sin * x + cos * y + look.offset[1],
+                    ];
                 }
                 match typography.motion {
                     _ if look.is_some() => {}

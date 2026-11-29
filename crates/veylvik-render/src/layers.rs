@@ -65,6 +65,106 @@ pub(crate) fn stroke_at(
     };
     Ok((geometry, drawing, faded))
 }
+/// Added to a node's index (with `LEVEL` times the level), the key of a blurring text's
+/// coverage at one of its blur levels.
+pub(crate) const BLUR: usize = 1 << 28;
+const LEVEL: usize = 1 << 26;
+/// How many blur levels a blurring text is drawn at, each half the one before.
+pub(crate) const LEVELS: usize = 4;
+pub(crate) fn level_key(index: usize, level: usize) -> usize {
+    index + BLUR + level * LEVEL
+}
+/// The node and level a blur level's key belongs to.
+fn level_of(key: usize) -> Option<(usize, usize)> {
+    (BLUR..STROKE)
+        .contains(&key)
+        .then(|| ((key - BLUR) % LEVEL, (key - BLUR) / LEVEL))
+}
+/// A text whose letters start blurred: the most they blur, in pixels.
+pub(crate) fn blurs(op: &Operation) -> Option<f32> {
+    match op {
+        Operation::Text(text) => text
+            .typography
+            .letters
+            .map(|letters| letters.blur)
+            .filter(|blur| *blur > 0.0),
+        _ => None,
+    }
+}
+/// The blur of level `level` for a text that blurs up to `most` pixels.
+pub(crate) fn level_radius(most: f32, level: usize) -> f32 {
+    most / (1u32 << level) as f32
+}
+/// How much of a piece blurred `blur` pixels is drawn at each level (and, last, sharp):
+/// split between the two levels either side of it, so it softens without a step.
+pub(crate) fn level_weights(blur: f32, most: f32) -> [f32; LEVELS + 1] {
+    let mut weights = [0.0; LEVELS + 1];
+    let radius = |level: usize| {
+        if level < LEVELS {
+            level_radius(most, level)
+        } else {
+            0.0
+        }
+    };
+    if blur >= most {
+        weights[0] = 1.0;
+        return weights;
+    }
+    for level in 0..LEVELS {
+        let (high, low) = (radius(level), radius(level + 1));
+        if blur <= high && blur > low {
+            let share = (blur - low) / (high - low);
+            weights[level] = share;
+            weights[level + 1] = 1.0 - share;
+            return weights;
+        }
+    }
+    weights[LEVELS] = 1.0;
+    weights
+}
+/// A pass's own parameters where they are not its node's: a stroke laid over its fill, and
+/// a blurring text's levels (each placed in the frame, blurred and added to the text).
+pub(crate) fn own_params(
+    plan: &Plan,
+    at: usize,
+    evaluated: &[Params],
+    vectors: &BTreeMap<usize, (Arc<GpuFrame>, [u32; 2])>,
+) -> Option<Params> {
+    let pass = &plan.passes[at];
+    let index = pass.node;
+    let p = &evaluated[index];
+    if pass.kernel == crate::Kernel::StrokeOver {
+        return Some(stroke_params(p, plan, index, vectors));
+    }
+    let most = blurs(&plan.nodes[index].operation)?;
+    // The node's passes: the text, then four (place, across, down, add) for each level.
+    let first = (0..=at)
+        .rev()
+        .take_while(|i| plan.passes[*i].node == index)
+        .last()?;
+    let step = at.checked_sub(first + 1)?;
+    let (level, part) = (step / 4, step % 4);
+    if level >= LEVELS {
+        return None;
+    }
+    let mut own = *p;
+    match part {
+        0 => {
+            let (frame, corner) = vectors.get(&level_key(index, level))?;
+            own.values = [
+                frame.width() as f32,
+                frame.height() as f32,
+                corner[0] as f32,
+                corner[1] as f32,
+            ];
+            own.extra = [frame.width() as f32, 0.0, 0.0, 0.0];
+            own.size_op[3] = 0;
+        }
+        1 | 2 => own.values = [level_radius(most, level).round(), 1.0, 0.0, 0.0],
+        _ => own.extra = p.values,
+    }
+    Some(own)
+}
 /// Tell drawn layers' and sources' passes their boxes, regions and placement.
 pub(crate) fn place(
     evaluated: &mut [Params],
@@ -74,8 +174,9 @@ pub(crate) fn place(
 ) {
     // A drawn shape is kept over its own box: its pass is told the box.
     for (index, (frame, corner)) in vectors {
-        // A stroke's pass is told its box as it runs (see `stroke_params`).
-        if *index >= STROKE {
+        // A stroke's and a blur level's passes are told their boxes as they run (see
+        // `own_params`).
+        if *index >= BLUR {
             continue;
         }
         if matches!(plan.nodes[*index].operation, Operation::Path(_)) {
@@ -154,12 +255,17 @@ pub(crate) fn extent(
             (*y + frame.height()) as i32,
         ])
     };
-    let fill = area(vectors.get(&index)?);
-    // A stroke reaches beyond the fill: the layer is both.
-    Some(match vectors.get(&(index + STROKE)) {
-        Some(stroke) => fill.union(area(stroke)),
-        None => fill,
-    })
+    // A stroke and blurred letters reach beyond the fill: the layer is all of them.
+    let mut whole = area(vectors.get(&index)?);
+    let reaching = (0..LEVELS)
+        .map(|level| level_key(index, level))
+        .chain([index + STROKE]);
+    for key in reaching {
+        if let Some(part) = vectors.get(&key) {
+            whole = whole.union(area(part));
+        }
+    }
+    Some(whole)
 }
 /// A stroke's pass parameters: its coverage's box (values = width, height, left, top) and
 /// its colour (extra).
@@ -210,6 +316,10 @@ pub(crate) fn identity_words(
     time: veylvik_document::Time,
     words: &mut Vec<u32>,
 ) -> Result<()> {
+    if let Some((node, level)) = level_of(index) {
+        words.extend([7, level as u32]);
+        return identity_words(plan, node, time, words);
+    }
     if index >= STROKE {
         let (geometry, drawing, faded) = stroke_at(plan, index - STROKE, time)?;
         drawing.words(words);
@@ -286,6 +396,35 @@ fn geometry_words(geometry: &veylvik_document::vector::PathMask, words: &mut Vec
                 words.extend(to.map(f32::to_bits));
             }
             Close {} => words.push(4),
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_blur_is_shared_between_the_levels_either_side_and_changes_without_a_step() {
+        let most = 32.0;
+        let mut before = level_weights(most, most);
+        assert_eq!(before, [1.0, 0.0, 0.0, 0.0, 0.0]);
+        assert_eq!(level_weights(0.0, most), [0.0, 0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(level_weights(8.0, most), [0.0, 0.0, 1.0, 0.0, 0.0]);
+        let mut blur = most;
+        while blur > 0.0 {
+            blur -= 0.01;
+            let now = level_weights(blur.max(0.0), most);
+            assert!(
+                (now.iter().sum::<f32>() - 1.0).abs() < 1e-5,
+                "{blur} {now:?}"
+            );
+            assert!(now.iter().filter(|w| **w > 0.0).count() <= 2);
+            for (a, b) in now.iter().zip(before) {
+                assert!(
+                    (a - b).abs() < 0.01,
+                    "a step at {blur}: {before:?} -> {now:?}"
+                );
+            }
+            before = now;
         }
     }
 }

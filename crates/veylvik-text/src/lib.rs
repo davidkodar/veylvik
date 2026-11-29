@@ -7,7 +7,8 @@ mod installed;
 mod layout;
 mod rich;
 pub use editable::{
-    Faded, bounds, font_data, mapped_bounds, outline, outline_faded, outline_units,
+    Faded, Piece, bounds, font_data, mapped_bounds, outline, outline_faded, outline_pieces,
+    outline_units,
 };
 pub use layout::{Alignment, MAX_LINES, ShapedText, TextOptions};
 use std::{collections::BTreeMap, sync::Arc};
