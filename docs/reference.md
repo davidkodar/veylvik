@@ -1974,7 +1974,15 @@ and `colour`.
   the number of cores). Bodies that stay still a moment while touching something rest
   until something moving reaches them. At most 2048 bodies and 300 seconds of
   simulation. Image cards, models and splats are left where their scene puts
-  them.
+  them. **Bake** (in the inspector; the project must be saved) works the motion out
+  over the whole composition and writes it beside the project as
+  `PROJECT.NODE.veyrigid` (the motion of every piece sixty times a second, with where
+  each piece set off); the node then reads it instead of simulating, so an approved
+  break stays exactly as it is in later versions of Veylvik. The bake is used only
+  while it fits: as many pieces, each setting off where it did. Change what is
+  broken or how, and it is set aside (the inspector says so) and the pieces are
+  simulated until baked again; a bake that cannot be read is simulated too.
+  **Simulate again** stops reading it and leaves the file where it is.
 - **Light**: point, spot (cone and softness), sun or **area**, pointing along −z
   before rotation (a sun is parallel light: where it stands changes nothing, only its
   rotation or its Aim at, so an unturned sun lights everything from the camera's side), or at its **Aim at** object, marker or 3D transform from wherever it is placed (a row

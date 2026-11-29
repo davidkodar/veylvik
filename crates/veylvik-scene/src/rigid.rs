@@ -274,12 +274,19 @@ fn setup_key(doc: &Graph<'_>, id: NodeId) -> u64 {
     }
     seen.sort();
     let mut text = format!("{}x{}", doc.width, doc.height);
-    for id in seen {
-        if let Some(n) = (doc.node)(id) {
-            text.push_str(&format!(
-                "|{id:?}{:?}{:?}{}",
-                n.operation, n.inputs, n.bypass
-            ));
+    for at in seen {
+        if let Some(n) = (doc.node)(at) {
+            // Baking the motion does not change it.
+            let operation = match &n.operation {
+                Operation::RigidBodies3d(r) if at == id => {
+                    Operation::RigidBodies3d(RigidBodies3d {
+                        bake: String::new(),
+                        ..r.clone()
+                    })
+                }
+                other => other.clone(),
+            };
+            text.push_str(&format!("|{at:?}{operation:?}{:?}{}", n.inputs, n.bypass));
         }
     }
     fnv(&text)
@@ -309,45 +316,205 @@ pub(crate) fn simulate(
         merge(&mut scene, shared_colliders(time)?);
         return Ok(scene);
     }
+    let since = ((now - start) as f32).min(MOST_SECONDS);
+    // What the scene holds now, but its solids from the bake or the simulation.
+    scene.objects.retain(|o| !solid(o));
+    let mut place = |bodies: &[Object], pose: &dyn Fn(usize) -> math::Mat4| {
+        for (i, body) in bodies.iter().enumerate() {
+            let mut moved = body.clone();
+            moved.world = mul(&pose(i), &body.world);
+            moved.aim = None;
+            scene.objects.push(moved);
+        }
+    };
+    // A bake that still fits these pieces is read instead of simulated.
+    let bake = (!r.bake.is_empty()).then(|| baked(&r.bake)).flatten();
+    match bake {
+        Some(bake) if fits(&bake, &bodies_at(doc, child, start, depth)?) => {
+            let bodies = bodies_at(doc, child, start, depth)?;
+            place(&bodies, &|i| bake.pose(i, since));
+        }
+        _ => {
+            let sim = shared(doc, id, r, child, colliders, start, depth)?;
+            let mut sim = sim
+                .lock()
+                .map_err(|_| Error("a rigid body simulation failed earlier".into()))?;
+            let mut placed = |seconds: f32| -> Vec<math::Mat4> {
+                seconds_to_time(start + f64::from(seconds))
+                    .and_then(&shared_colliders)
+                    .map(|s| colliders_of(&s).into_iter().map(|c| c.world).collect())
+                    .unwrap_or_default()
+            };
+            sim.world.advance(since, &mut placed);
+            let sim = &*sim;
+            place(&sim.bodies, &|i| sim.world.pose(i, since));
+        }
+    }
+    merge(&mut scene, shared_colliders(time)?);
+    Ok(scene)
+}
+/// The simulation for this setup: the one kept, or a new one.
+fn shared(
+    doc: &Graph<'_>,
+    id: NodeId,
+    r: &RigidBodies3d,
+    child: NodeId,
+    colliders: Option<NodeId>,
+    start: f64,
+    depth: usize,
+) -> Result<Shared> {
     let key = setup_key(doc, id);
     let found = SIMS
         .lock()
         .ok()
         .and_then(|sims| sims.iter().find(|s| s.0 == key).map(|s| s.1.clone()));
-    let sim = match found {
-        Some(sim) => sim,
-        None => {
-            let made = Arc::new(Mutex::new(begin(doc, r, child, colliders, start, depth)?));
-            if let Ok(mut kept) = SIMS.lock() {
-                kept.retain(|s| s.0 != key);
-                kept.push((key, made.clone()));
-                let over = kept.len().saturating_sub(KEPT_SIMS);
-                kept.drain(..over);
-            }
-            made
-        }
+    if let Some(sim) = found {
+        return Ok(sim);
+    }
+    let made = Arc::new(Mutex::new(begin(doc, r, child, colliders, start, depth)?));
+    if let Ok(mut kept) = SIMS.lock() {
+        kept.retain(|s| s.0 != key);
+        kept.push((key, made.clone()));
+        let over = kept.len().saturating_sub(KEPT_SIMS);
+        kept.drain(..over);
+    }
+    Ok(made)
+}
+/// The solids that are bodies, as they are when the simulation starts.
+fn bodies_at(doc: &Graph<'_>, child: NodeId, start: f64, depth: usize) -> Result<Vec<Object>> {
+    Ok(node(doc, child, seconds_to_time(start)?, depth + 1)?
+        .objects
+        .into_iter()
+        .filter(solid)
+        .collect())
+}
+/// Where each body sat as it set off: what a bake recognises its bodies by.
+fn marks(bodies: &[Object]) -> Vec<[f32; 3]> {
+    bodies
+        .iter()
+        .map(|b| [b.world[0][3], b.world[1][3], b.world[2][3]])
+        .collect()
+}
+/// Whether a bake was made for these bodies: as many, each where it was.
+fn fits(bake: &veylvik_rigid::Recording, bodies: &[Object]) -> bool {
+    bake.marks.len() == bodies.len()
+        && bake
+            .marks
+            .iter()
+            .zip(marks(bodies))
+            .all(|(a, b)| (0..3).all(|k| (a[k] - b[k]).abs() < 0.5))
+}
+/// Bakes read from their files, by the name the node gives them.
+type Bakes = Vec<(String, Arc<veylvik_rigid::Recording>)>;
+static BAKES: Mutex<Bakes> = Mutex::new(Vec::new());
+/// Bakes kept at once.
+const KEPT_BAKES: usize = 16;
+/// Keeps a bake read from the file `name` (as a Rigid bodies node names it), for the
+/// node to read instead of simulating.
+pub fn keep_bake(name: &str, bake: Arc<veylvik_rigid::Recording>) {
+    if let Ok(mut kept) = BAKES.lock() {
+        kept.retain(|b| b.0 != name);
+        kept.push((name.to_owned(), bake));
+        let over = kept.len().saturating_sub(KEPT_BAKES);
+        kept.drain(..over);
+    }
+}
+/// Whether the bake `name` has been read.
+pub fn has_bake(name: &str) -> bool {
+    baked(name).is_some()
+}
+fn baked(name: &str) -> Option<Arc<veylvik_rigid::Recording>> {
+    BAKES
+        .lock()
+        .ok()?
+        .iter()
+        .find(|b| b.0 == name)
+        .map(|b| b.1.clone())
+}
+/// The Rigid bodies node `id` of `doc`, its scene and colliders.
+fn rigid_node(doc: &Composition, id: NodeId) -> Result<(RigidBodies3d, NodeId, Option<NodeId>)> {
+    let n = doc
+        .nodes
+        .get(&id)
+        .ok_or_else(|| Error("the Rigid bodies node is missing".into()))?;
+    let Operation::RigidBodies3d(r) = &n.operation else {
+        return fail(format!("{} is not a Rigid bodies node", n.label));
     };
+    let child = n
+        .inputs
+        .get("scene")
+        .copied()
+        .ok_or_else(|| Error(format!("{}: Rigid bodies needs a scene", n.label)))?;
+    Ok((r.clone(), child, n.inputs.get("colliders").copied()))
+}
+/// The motion of Rigid bodies node `id` worked out to `seconds` into the composition,
+/// to keep in a file.
+pub fn bake(doc: &Composition, id: NodeId, seconds: f64) -> Result<veylvik_rigid::Recording> {
+    let (r, child, colliders) = rigid_node(doc, id)?;
+    let lookup = |id: NodeId| doc.nodes.get(&id);
+    let graph = Graph {
+        width: doc.width,
+        height: doc.height,
+        node: &lookup,
+    };
+    let start = f64::from(r.start.at(Time::new(0, 1)?)?);
+    let sim = shared(&graph, id, &r, child, colliders, start, 0)?;
     let mut sim = sim
         .lock()
         .map_err(|_| Error("a rigid body simulation failed earlier".into()))?;
-    let since = ((now - start) as f32).min(MOST_SECONDS);
-    let mut placed = |seconds: f32| -> Vec<math::Mat4> {
-        seconds_to_time(start + f64::from(seconds))
-            .and_then(&shared_colliders)
+    let placed_at = |at: Time| -> Result<Scene> {
+        match colliders {
+            Some(c) => node(&graph, c, at, 1),
+            None => Ok(Scene::default()),
+        }
+    };
+    let mut placed = |s: f32| -> Vec<math::Mat4> {
+        seconds_to_time(start + f64::from(s))
+            .and_then(&placed_at)
             .map(|s| colliders_of(&s).into_iter().map(|c| c.world).collect())
             .unwrap_or_default()
     };
-    sim.world.advance(since, &mut placed);
-    // What the scene holds now, but its solids from the simulation.
-    scene.objects.retain(|o| !solid(o));
-    for (i, body) in sim.bodies.iter().enumerate() {
-        let mut moved = body.clone();
-        moved.world = mul(&sim.world.pose(i, since), &body.world);
-        moved.aim = None;
-        scene.objects.push(moved);
+    sim.world.advance(
+        ((seconds - start).max(0.0) as f32).min(MOST_SECONDS),
+        &mut placed,
+    );
+    let mut recording = sim.world.recording();
+    recording.marks = marks(&sim.bodies);
+    Ok(recording)
+}
+/// What a Rigid bodies node's bake is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BakeState {
+    /// It has none: simulated.
+    Simulated,
+    /// Its file has not been read (missing, damaged or refused): simulated.
+    Unread,
+    /// Made for other pieces (the scene before it changed): simulated.
+    Stale,
+    /// Read from its file, which covers so many seconds from Start.
+    Baked(f32),
+}
+/// The state of Rigid bodies node `id`'s bake in `doc`.
+pub fn bake_state(doc: &Composition, id: NodeId) -> Result<BakeState> {
+    let (r, child, _) = rigid_node(doc, id)?;
+    if r.bake.is_empty() {
+        return Ok(BakeState::Simulated);
     }
-    merge(&mut scene, shared_colliders(time)?);
-    Ok(scene)
+    let Some(bake) = baked(&r.bake) else {
+        return Ok(BakeState::Unread);
+    };
+    let lookup = |id: NodeId| doc.nodes.get(&id);
+    let graph = Graph {
+        width: doc.width,
+        height: doc.height,
+        node: &lookup,
+    };
+    let start = f64::from(r.start.at(Time::new(0, 1)?)?);
+    Ok(if fits(&bake, &bodies_at(&graph, child, start, 0)?) {
+        BakeState::Baked(bake.seconds())
+    } else {
+        BakeState::Stale
+    })
 }
 fn merge(scene: &mut Scene, part: Scene) {
     scene.objects.extend(part.objects);
@@ -423,11 +590,7 @@ fn begin(
 ) -> Result<Sim> {
     let at = seconds_to_time(start)?;
     let before = seconds_to_time(start - 1.0 / 120.0)?;
-    let bodies: Vec<Object> = node(doc, child, at, depth + 1)?
-        .objects
-        .into_iter()
-        .filter(solid)
-        .collect();
+    let bodies = bodies_at(doc, child, start, depth)?;
     if bodies.len() > MOST_BODIES {
         return fail(format!(
             "Rigid bodies can move at most {MOST_BODIES} pieces at once ({} given)",

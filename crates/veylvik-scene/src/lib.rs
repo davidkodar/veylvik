@@ -11,7 +11,9 @@ mod shot;
 mod view;
 pub use flutter::{Flutter, flutter};
 use math::{Mat4, mul, rotate, scale, translate};
-pub use rigid::Piece;
+pub use rigid::{
+    BakeState, Piece, bake as bake_rigid, bake_state as rigid_bake_state, has_bake, keep_bake,
+};
 pub use shot::{ShotMatch, match_shot, shining, source_in_frame};
 use veylvik_document::{
     Composition, Error, NodeId, Operation, Time,

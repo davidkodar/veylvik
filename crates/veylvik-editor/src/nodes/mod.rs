@@ -34,6 +34,7 @@ pub(crate) struct InspectCx<'a> {
     /// What the controls asked the editor to do, in the order asked.
     pub requests: Vec<Request>,
     /// A flock's bake, in a line (None: not a flock).
+    /// What a flock's or a Rigid bodies node's bake is, in a line.
     pub flock_bake: Option<&'a str>,
     /// The colour field this node is currently sampling with the eyedropper, if any.
     pub picking: Option<&'static str>,
@@ -77,6 +78,7 @@ pub(crate) enum Request {
     ChooseModel,
     /// Bake the flock (true) or go back to simulating it (false).
     BakeFlock(bool),
+    BakeRigid(bool),
     /// Start (or cancel) the eyedropper for this colour field.
     Pick(&'static str),
     /// Pick the object in focus in the viewer.

@@ -5,9 +5,11 @@
 mod body;
 mod contact;
 mod fracture;
+mod recording;
 mod shape;
 mod world;
 pub use fracture::{Cut, MAX_PIECES, fracture};
+pub use recording::Recording;
 pub use shape::{Proxy, proxy};
 pub use world::{Collider, ColliderShape, Settings, Start, World};
 

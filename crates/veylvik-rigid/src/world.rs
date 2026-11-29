@@ -188,25 +188,14 @@ impl World {
     /// Body `index` moved from where it started to where it is `seconds` from the start
     /// (between records, eased linearly): a rigid motion.
     pub fn pose(&self, index: usize, seconds: f32) -> Mat4 {
-        let at = (seconds.max(0.0) * RECORDS).min((self.records.len() - 1) as f32);
-        let first = at.floor() as usize;
-        let second = (first + 1).min(self.records.len() - 1);
-        let t = at - first as f32;
-        let (a, b) = (self.records[first][index], self.records[second][index]);
-        let x: V3 = std::array::from_fn(|k| a.x[k] + (b.x[k] - a.x[k]) * t);
-        let flip = if dot4(a.q, b.q) < 0.0 { -1.0 } else { 1.0 };
-        let q = normal4(std::array::from_fn(|k| {
-            a.q[k] + (b.q[k] * flip - a.q[k]) * t
-        }));
-        let r = rotation(q);
-        let rest = self.bodies[index].rest;
-        let moved = sub(x, apply(&r, rest));
-        [
-            [r[0][0], r[0][1], r[0][2], moved[0]],
-            [r[1][0], r[1][1], r[1][2], moved[1]],
-            [r[2][0], r[2][1], r[2][2], moved[2]],
-            [0.0, 0.0, 0.0, 1.0],
-        ]
+        crate::recording::pose_at(&self.records, index, self.bodies[index].rest, seconds)
+    }
+    /// What has been worked out so far, to keep.
+    pub fn recording(&self) -> crate::Recording {
+        crate::Recording::new(
+            self.bodies.iter().map(|b| b.rest).collect(),
+            self.records.clone(),
+        )
     }
     /// How many bodies are resting now.
     pub fn resting(&self) -> usize {
@@ -650,5 +639,30 @@ mod tests {
                 })
         };
         assert_eq!(run(1), run(4));
+    }
+    #[test]
+    fn a_recording_reads_back_as_the_world_moved() {
+        let mut world = World::new(
+            settings(),
+            vec![
+                start(cube_proxy(60.0, [0.0, 600.0, 0.0])),
+                start(cube_proxy(40.0, [100.0, 500.0, 0.0])),
+            ],
+            vec![],
+        );
+        world.advance(1.0, &mut |_| vec![]);
+        let mut kept = world.recording();
+        kept.marks = vec![[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]];
+        let again = crate::Recording::from_bytes(&kept.to_bytes()).unwrap();
+        assert_eq!(again.marks, kept.marks);
+        for t in [0.0, 0.33, 0.9, 1.0, 2.0] {
+            for i in 0..2 {
+                assert_eq!(again.pose(i, t), world.pose(i, t));
+            }
+        }
+        // Damaged files are refused.
+        let bytes = kept.to_bytes();
+        assert!(crate::Recording::from_bytes(&bytes[..bytes.len() - 1]).is_err());
+        assert!(crate::Recording::from_bytes(b"VEYFLOCK").is_err());
     }
 }

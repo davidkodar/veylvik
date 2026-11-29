@@ -238,6 +238,7 @@ impl Project {
                 Wanted::Model(_) => self.inputs.model(name).is_some(),
                 Wanted::Splats(_) => self.inputs.splats(name).is_some(),
                 Wanted::Flock(_) => self.inputs.flock(name).is_some(),
+                Wanted::Rigid(_) => veylvik_scene::has_bake(name),
             };
             if have || self.asset_errors.contains_key(name) {
                 continue;
@@ -268,7 +269,7 @@ impl Project {
                     remaining = remaining.saturating_sub(loaded.byte_size());
                     loaded.insert(&mut self.inputs, name);
                 }
-                // A baked flock that cannot be read is simulated instead.
+                // A baked flock or rigid bodies that cannot be read are simulated instead.
                 Ok(None) => {}
                 Err(error) => {
                     self.asset_errors.insert(name.to_owned(), error.to_string());

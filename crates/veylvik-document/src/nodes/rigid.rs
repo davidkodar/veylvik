@@ -104,13 +104,17 @@ pub struct RigidBodies3d {
     /// Which random turns.
     #[serde(default)]
     pub seed: u32,
+    /// The motion baked to this file (relative to the project): read from it instead
+    /// of simulated while it still fits the pieces. Empty: simulated.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub bake: String,
 }
 
 pub static RIGID_BODIES_3D: NodeType = NodeType {
     type_id: "rigid_bodies_3d",
     version: 1,
     label: "Rigid bodies",
-    description: "Lets every shape, 3D text, figure and piece on its Scene input fall, collide, slide, bounce and pile up as solid bodies, from Start seconds on: before it they move as their scene says (key them flying in, for instance), and at Start each sets off with the speed and turn it had. Put a Fracture before it to break things first. Gravity pulls down at so many pixels a second, every second; Bounce is the share of speed a piece keeps when it hits something; Friction how hard pieces grip what they slide over; Drag what the air takes. Floor adds an endless floor Floor offset pixels below the frame's bottom edge. The shapes on the optional Colliders input are hit but never moved (they may move as their own keys say, and push the pieces as they do): planes and boxes exactly, everything else closely; they are drawn as part of the scene too. Burst throws the pieces away from the point burst_x, burst_y, burst_z (pixels from the frame's middle at depth 0) at up to Burst pixels a second at Start, half that Burst reach pixels away; Spin sets each piece turning at up to that many degrees a second. Detail is the most collision balls standing in for one piece. The settings are read once, at Start; keys on them are not followed. The same setup always moves the same way, and is worked out once and kept, so the first look at a late moment takes longest. Image cards, models and splats are left where their scene puts them. Outputs a scene.",
+    description: "Lets every shape, 3D text, figure and piece on its Scene input fall, collide, slide, bounce and pile up as solid bodies, from Start seconds on: before it they move as their scene says (key them flying in, for instance), and at Start each sets off with the speed and turn it had. Put a Fracture before it to break things first. Gravity pulls down at so many pixels a second, every second; Bounce is the share of speed a piece keeps when it hits something; Friction how hard pieces grip what they slide over; Drag what the air takes. Floor adds an endless floor Floor offset pixels below the frame's bottom edge. The shapes on the optional Colliders input are hit but never moved (they may move as their own keys say, and push the pieces as they do): planes and boxes exactly, everything else closely; they are drawn as part of the scene too. Burst throws the pieces away from the point burst_x, burst_y, burst_z (pixels from the frame's middle at depth 0) at up to Burst pixels a second at Start, half that Burst reach pixels away; Spin sets each piece turning at up to that many degrees a second. Detail is the most collision balls standing in for one piece. The settings are read once, at Start; keys on them are not followed. The same setup always moves the same way, and is worked out once and kept, so the first look at a late moment takes longest. Image cards, models and splats are left where their scene puts them. Bake writes the motion to a file beside the project and reads it from then on, so an approved simulation stays exactly as it is; a bake made for other pieces (the scene before it changed) is set aside and the pieces are simulated again. Outputs a scene.",
     inputs: &["scene", "colliders"],
     optional: &["colliders"],
     output: PortKind::Scene,

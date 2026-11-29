@@ -203,3 +203,41 @@ fn pieces_land_on_a_collider_and_the_collider_is_drawn() {
     // Resting on the shelf's top (540 + 300 - 20), nowhere near the floor at 1080.
     assert!(lowest < 820.0 && lowest > 700.0, "{lowest}");
 }
+
+#[test]
+fn a_bake_is_read_back_as_simulated_and_set_aside_when_the_pieces_change() {
+    use std::sync::Arc;
+    use veylvik_scene::BakeState;
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let (_, broken) = broken_cube(&mut doc, 160.0, 10);
+    let mut rigid = op(&RIGID_BODIES_3D);
+    if let Operation::RigidBodies3d(r) = &mut rigid {
+        r.start = 0.25.into();
+        r.burst = 600.0.into();
+    }
+    let falling = add(&mut doc, "falling", rigid, &[("scene", broken)]);
+    let simulated = evaluate(&doc, falling, seconds(2.0)).unwrap();
+    assert_eq!(veylvik_scene::rigid_bake_state(&doc, falling).unwrap(), BakeState::Simulated);
+    // Baked over three seconds, written and read back as from a file.
+    let bake = veylvik_scene::bake_rigid(&doc, falling, 3.0).unwrap();
+    assert!((bake.seconds() - 2.75).abs() < 0.02, "{}", bake.seconds());
+    let read = veylvik_rigid::Recording::from_bytes(&bake.to_bytes()).unwrap();
+    let name = "a-bake-test.veyrigid";
+    veylvik_scene::keep_bake(name, Arc::new(read));
+    if let Operation::RigidBodies3d(r) = &mut doc.nodes.get_mut(&falling).unwrap().operation {
+        r.bake = name.into();
+    }
+    assert!(matches!(
+        veylvik_scene::rigid_bake_state(&doc, falling).unwrap(),
+        BakeState::Baked(_)
+    ));
+    let worlds = |s: &veylvik_scene::Scene| s.objects.iter().map(|o| o.world).collect::<Vec<_>>();
+    assert_eq!(worlds(&evaluate(&doc, falling, seconds(2.0)).unwrap()), worlds(&simulated));
+    // Broken another way, the bake no longer fits: set aside and simulated.
+    if let Operation::Fracture3d(f) = &mut doc.nodes.get_mut(&broken).unwrap().operation {
+        f.seed = 99;
+    }
+    assert_eq!(veylvik_scene::rigid_bake_state(&doc, falling).unwrap(), BakeState::Stale);
+    let again = evaluate(&doc, falling, seconds(2.0)).unwrap();
+    assert_ne!(worlds(&again), worlds(&simulated));
+}

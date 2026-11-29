@@ -446,6 +446,26 @@ impl Inspect for veylvik_document::nodes::RigidBodies3d {
                 .on_hover_text("Which random turns Spin gives")
                 .changed();
         });
+        if let Some(status) = cx.flock_bake {
+            ui.weak(status);
+            ui.horizontal(|ui| {
+                if ui
+                    .button(if self.bake.is_empty() { "Bake" } else { "Bake again" })
+                    .on_hover_text("Works the motion out over the whole composition once and writes it to a file beside the project; it is read from there from now on, exactly as it is")
+                    .clicked()
+                {
+                    cx.ask(super::Request::BakeRigid(true));
+                }
+                if !self.bake.is_empty()
+                    && ui
+                        .button("Simulate again")
+                        .on_hover_text("Stops reading the bake (the file stays) and simulates")
+                        .clicked()
+                {
+                    cx.ask(super::Request::BakeRigid(false));
+                }
+            });
+        }
     }
 }
 impl Inspect for MergeScenes {

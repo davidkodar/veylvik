@@ -1326,6 +1326,17 @@ impl Plan {
             })
             .collect()
     }
+    /// The bake files the plan's Rigid bodies nodes read.
+    pub fn required_rigid_bakes(&self) -> BTreeSet<&str> {
+        self.nodes
+            .iter()
+            .chain(&self.light_data)
+            .filter_map(|n| match &n.operation {
+                Operation::RigidBodies3d(r) if !r.bake.is_empty() => Some(r.bake.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
     /// The model files the plan's 3D models read.
     pub fn required_models(&self) -> BTreeSet<&str> {
         self.nodes

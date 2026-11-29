@@ -1,4 +1,4 @@
-//! Reading one file a composition renders from: footage (by its source key, with the file named beside a host's key as a fallback), a 3D model, Gaussian splats or a baked flock, always through file confinement (`veylvik_document::access`) and within a byte budget. The editor's and the headless loaders both read through here, so they confine and fall back alike.
+//! Reading one file a composition renders from: footage (by its source key, with the file named beside a host's key as a fallback), a 3D model, Gaussian splats, a baked flock or baked rigid bodies, always through file confinement (`veylvik_document::access`) and within a byte budget. The editor's and the headless loaders both read through here, so they confine and fall back alike.
 use crate::{Result, flock, footage, media_error, model};
 use std::path::Path;
 use std::sync::Arc;
@@ -18,13 +18,15 @@ pub enum Wanted {
     Splats(String),
     /// A baked flock: one that cannot be read is simulated instead.
     Flock(String),
+    /// Baked rigid bodies: likewise simulated when they cannot be read.
+    Rigid(String),
 }
 impl Wanted {
     /// The name the inputs keep it under.
     pub fn name(&self) -> &str {
         match self {
             Self::Media { key, .. } => key,
-            Self::Model(name) | Self::Splats(name) | Self::Flock(name) => name,
+            Self::Model(name) | Self::Splats(name) | Self::Flock(name) | Self::Rigid(name) => name,
         }
     }
 }
@@ -34,6 +36,7 @@ pub enum Loaded {
     Model(Arc<veylvik_scene::Model>),
     Splats(Arc<veylvik_splat::Splats>),
     Flock(Arc<flock::Bake>),
+    Rigid(Arc<veylvik_rigid::Recording>),
 }
 impl Loaded {
     /// Bytes it holds against the source budget.
@@ -49,6 +52,8 @@ impl Loaded {
             Self::Model(model) => inputs.insert_model(name, model),
             Self::Splats(splats) => inputs.insert_splats(name, splats),
             Self::Flock(bake) => inputs.insert_flock(name, bake),
+            // Read by the scene itself, which keeps it by name.
+            Self::Rigid(bake) => veylvik_scene::keep_bake(name, bake),
         }
     }
 }
@@ -77,6 +82,11 @@ pub fn wanted_by(plan: &veylvik_render::Plan) -> Vec<Wanted> {
             .into_iter()
             .map(|f| Wanted::Flock(f.into())),
     );
+    out.extend(
+        plan.required_rigid_bakes()
+            .into_iter()
+            .map(|r| Wanted::Rigid(r.into())),
+    );
     out
 }
 /// Every file the nodes of `composition` render from, whatever is shown now.
@@ -103,6 +113,9 @@ pub fn wanted(composition: &veylvik_document::Composition) -> Vec<Wanted> {
             Operation::Particles(p) if !p.bake.is_empty() => {
                 out.push(Wanted::Flock(p.bake.clone()))
             }
+            Operation::RigidBodies3d(r) if !r.bake.is_empty() => {
+                out.push(Wanted::Rigid(r.bake.clone()))
+            }
             Operation::Model3d(m) if !m.model.is_empty() => {
                 out.push(Wanted::Model(m.model.clone()))
             }
@@ -114,7 +127,7 @@ pub fn wanted(composition: &veylvik_document::Composition) -> Vec<Wanted> {
 /// Reads `wanted` for a composition in `base`, only from where `reach` lets it, using
 /// at most `budget` bytes. Footage whose key cannot be read (refused, missing or a key
 /// only a host knows) is read from its fallback file when that may be read. A flock
-/// bake that cannot be read is `Ok(None)`: it is simulated instead.
+/// or rigid body bake that cannot be read is `Ok(None)`: it is simulated instead.
 pub fn load(wanted: &Wanted, base: &Path, reach: &Reach, budget: u64) -> Result<Option<Loaded>> {
     let named = |name: &str| access::resolve(base, name, reach);
     Ok(Some(match wanted {
@@ -153,6 +166,14 @@ pub fn load(wanted: &Wanted, base: &Path, reach: &Reach, budget: u64) -> Result<
             .and_then(|path| flock::Bake::open(&path).ok())
         {
             Some(bake) => Loaded::Flock(Arc::new(bake)),
+            None => return Ok(None),
+        },
+        Wanted::Rigid(name) => match named(name)
+            .ok()
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| veylvik_rigid::Recording::from_bytes(&bytes).ok())
+        {
+            Some(bake) => Loaded::Rigid(Arc::new(bake)),
             None => return Ok(None),
         },
     }))
