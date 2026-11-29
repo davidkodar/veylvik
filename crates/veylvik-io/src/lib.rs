@@ -23,6 +23,7 @@ pub mod sounds;
 pub mod svg;
 pub mod video;
 pub mod video_export;
+mod video_parts;
 pub use export::{FrameFormat, save_frame};
 pub use import::{
     Layer, exr_layers, is_exr, load_exr, load_exr_layer, load_image, load_image_layer,

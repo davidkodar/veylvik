@@ -1265,6 +1265,14 @@ the digits after the point. The words are laid out afresh on every frame, so a c
 label stays centred as it counts. This is set in the project file or through MCP; the
 inspector has no control for it yet.
 
+A video is encoded in parts of 240 frames, each a file of its own in a hidden folder beside
+the output (`.NAME.veylvik-parts`), with a record of the parts finished; the parts are
+joined at the end without encoding again, then labelled, given their sound and published
+as one file, and the folder is removed. If Veylvik or the machine stops during an export,
+the folder stays: exporting again to the same file with the same composition, settings and
+build keeps the finished parts and goes on from the first one missing, so a crash costs at
+most one part. Parts made for another export (a changed composition or setting, another
+encoder, another build) are thrown away rather than joined in. Cancelling removes them.
 `render_video` takes `timecode` (`HH:MM:SS:FF`), written into the file as its start so
 an editor can place the shot; with it the export uses the staged encoder. A video whose
 frames are unevenly spaced says so when imported: each frame is shown at its own time,

@@ -221,7 +221,7 @@ fn gpu_planes_and_nvenc_mp4_are_correct_and_cancellation_is_atomic() {
     assert!(!output.exists());
     assert_eq!(std::fs::read_dir(&dir.0).unwrap().count(), before);
     let cancelled = video_export::render(&renderer, &doc, &inputs, &output, &settings, |p| {
-        p.phase != "Finalizing MP4"
+        p.phase != "Joining the parts"
     })
     .unwrap();
     assert!(cancelled.cancelled);
@@ -779,4 +779,55 @@ fn hdr_footage_goes_back_out_as_it_came_in() {
     assert_eq!(a.len(), b.len());
     let worst = a.iter().zip(&b).map(|(x, y)| x.abs_diff(*y)).max().unwrap();
     assert!(worst <= 2, "codes differ by up to {worst}");
+}
+
+#[test]
+#[ignore = "requires Vulkan, a video encoder and FFmpeg"]
+fn an_export_cut_short_goes_on_from_its_last_finished_part() {
+    let dir = Scratch::new();
+    let renderer = Renderer::new().unwrap();
+    let mut doc = veylvik_document::blank(320, 180, Time::new(24, 1).unwrap()).unwrap();
+    doc.frame_count = 300;
+    let inputs = ImageInputs::default();
+    let settings = Settings::for_document(&doc);
+    let output = dir.0.join("long.mp4");
+    let parts = dir.0.join(".long.mp4.veylvik-parts");
+    let rendering = |p: &video_export::Progress| p.phase.contains("rendering");
+    // Cut short in its second part, as a crash would: the first part (240 frames) stays.
+    let crashed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        video_export::render(&renderer, &doc, &inputs, &output, &settings, |p| {
+            if rendering(&p) && p.completed >= 260 {
+                panic!("the program stopped");
+            }
+            true
+        })
+    }));
+    assert!(crashed.is_err());
+    assert!(!output.exists());
+    assert!(parts.join("parts.json").exists());
+    // Started again, it renders from the second part on and finishes the whole video.
+    let mut first_rendered = None;
+    let done = video_export::render(&renderer, &doc, &inputs, &output, &settings, |p| {
+        if rendering(&p) && first_rendered.is_none() {
+            first_rendered = Some(p.completed);
+        }
+        true
+    })
+    .unwrap();
+    assert!(!done.cancelled && done.frames == 300);
+    assert_eq!(
+        first_rendered,
+        Some(240),
+        "it rendered the first part again"
+    );
+    let probe = Command::new("ffprobe")
+        .args(["-v", "error", "-count_frames", "-select_streams", "v:0"])
+        .args(["-show_entries", "stream=nb_read_frames", "-of", "csv=p=0"])
+        .arg(&output)
+        .output()
+        .unwrap();
+    assert!(probe.status.success());
+    assert_eq!(String::from_utf8_lossy(&probe.stdout).trim(), "300");
+    // Published, its parts are gone.
+    assert!(!parts.exists());
 }

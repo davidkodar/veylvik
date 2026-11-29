@@ -1,5 +1,6 @@
 //! Hardware-first video export with GPU colour preparation and atomic publication.
 use crate::Result;
+use crate::video_parts::{self, Parts};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -759,15 +760,16 @@ pub fn render(
         match direct {
             Ok(()) => {
                 fs::remove_file(&trial)?;
+                drop(temporary);
                 return render_direct(
                     renderer,
+                    doc,
                     &plan,
                     inputs,
                     &target,
                     settings,
                     &times,
                     frame,
-                    temporary,
                     native,
                     &backend,
                     &soundtrack,
@@ -844,34 +846,89 @@ pub fn render(
     }
     let backend = selected.ok_or_else(|| format!("No usable encoder. {}", failures.join("; ")))?;
     let hardware = !matches!(backend, Backend::Software);
-    let output = temporary
-        .0
-        .join(format!("video.{}", settings.codec.extension()));
-    let mut encoder = Encoder::start(&mut backend.command(settings, Some(&output)))?;
+    drop(temporary);
+    // Encoded in parts, so a crash costs one part: the same export started again keeps the
+    // parts finished and goes on from the first one missing.
+    let mut parts = Parts::open(
+        &target,
+        export_key(doc, settings, &format!("staged {}", backend.label()))?,
+        settings.codec.extension(),
+    )?;
+    // The parts carry no timecode; the joined file does.
+    let part_settings = Settings {
+        timecode: None,
+        ..settings.clone()
+    };
+    let ranges = video_parts::ranges(times.len());
     let mut first = Some(first);
-    for (n, time) in times.iter().enumerate() {
-        if !notify(
-            n as u32,
-            backend.label(),
-            "RAM-staged rendering and encoding",
-        ) {
-            return Ok(cancelled(backend.label(), hardware, n as u32));
+    let mut light = None::<veylvik_render::Light>;
+    let mut add_light = |more: Option<[f32; 2]>| {
+        if let Some([brightest, average]) = more {
+            let all = light.unwrap_or_default();
+            light = Some(veylvik_render::Light {
+                brightest: all.brightest.max(brightest),
+                average: all.average.max(average),
+            });
         }
-        let bytes = if let Some(first) = first.take() {
-            first
-        } else {
-            let frame = renderer.render_gpu_export(&plan, RenderRequest::full(*time), inputs)?;
-            planes(&frame)?
-        };
-        if !encoder.push(bytes, &mut || notify(n as u32, backend.label(), "Encoding"))? {
-            return Ok(cancelled(backend.label(), hardware, n as u32));
+    };
+    for (index, range) in ranges.iter().enumerate() {
+        if let Some(done) = parts.finished(index) {
+            add_light(done.light);
+            first = None;
+            continue;
         }
+        measured.set(None);
+        let mut encoder =
+            Encoder::start(&mut backend.command(&part_settings, Some(&parts.file(index))))?;
+        for n in range.clone() {
+            if !notify(
+                n as u32,
+                backend.label(),
+                "RAM-staged rendering and encoding",
+            ) {
+                drop(encoder);
+                parts.remove();
+                return Ok(cancelled(backend.label(), hardware, n as u32));
+            }
+            let bytes = match first.take() {
+                Some(first) if n == 0 => first,
+                _ => {
+                    let frame =
+                        renderer.render_gpu_export(&plan, RenderRequest::full(times[n]), inputs)?;
+                    planes(&frame)?
+                }
+            };
+            if !encoder.push(bytes, &mut || notify(n as u32, backend.label(), "Encoding"))? {
+                drop(encoder);
+                parts.remove();
+                return Ok(cancelled(backend.label(), hardware, n as u32));
+            }
+        }
+        let end = range.end as u32;
+        if !encoder.finish(&mut || notify(end, backend.label(), "Finishing a part"))? {
+            drop(encoder);
+            parts.remove();
+            return Ok(cancelled(backend.label(), hardware, end));
+        }
+        drop(encoder);
+        let part_light = measured.get().map(|l| [l.brightest, l.average]);
+        parts.finish(video_parts::Done {
+            index,
+            frames: range.len() as u32,
+            light: part_light,
+        })?;
+        add_light(part_light);
     }
-    if !encoder.finish(&mut || notify(total, backend.label(), "Finalizing MP4"))? {
+    if !notify(total, backend.label(), "Joining the parts") {
+        parts.remove();
         return Ok(cancelled(backend.label(), hardware, total));
     }
-    drop(encoder);
-    let output = match measured.get() {
+    let output = parts.join(
+        ranges.len(),
+        settings.timecode.as_deref(),
+        settings.codec.ten_bit(),
+    )?;
+    let output = match light {
         Some(light) if settings.hdr == Hdr::Pq && ffmpeg_takes_mastering() => {
             label_light(&output, settings, light)?
         }
@@ -880,14 +937,17 @@ pub fn render(
     let Some(output) =
         soundtrack.apply(&output, || notify(total, backend.label(), "Mixing audio"))?
     else {
+        parts.remove();
         return Ok(cancelled(backend.label(), hardware, total));
     };
     if !notify(total, backend.label(), "Publishing") {
+        parts.remove();
         return Ok(cancelled(backend.label(), hardware, total));
     }
     fs::File::open(&output)?.sync_all()?;
     publish(&output, &target, settings.replace)?;
     fs::File::open(&parent)?.sync_all()?;
+    parts.remove();
     Ok(Outcome {
         audio: soundtrack.sources(),
         path: Some(target),
@@ -903,6 +963,19 @@ pub fn render(
     })
 }
 
+/// What names this export for its parts (see `video_parts::key`): the composition, the
+/// settings but for whether a file may be replaced, and the encoder.
+fn export_key(doc: &Composition, settings: &Settings, encoder: &str) -> Result<String> {
+    let mut named = serde_json::to_value(settings)?;
+    if let Some(fields) = named.as_object_mut() {
+        fields.remove("replace");
+    }
+    Ok(video_parts::key(
+        &serde_json::to_vec(doc)?,
+        &serde_json::to_vec(&named)?,
+        encoder,
+    ))
+}
 /// The export's audio, worked out before encoding so a bad music path fails early.
 struct Soundtrack {
     clips: Vec<crate::export_audio::Clip>,
@@ -1084,13 +1157,13 @@ fn native_settings(s: &Settings) -> veylvik_decode::encode::Settings {
 #[allow(clippy::too_many_arguments)]
 fn render_direct(
     renderer: &Renderer,
+    doc: &Composition,
     plan: &Plan,
     inputs: &ImageInputs,
     target: &Path,
     settings: &Settings,
     times: &[Time],
     first: std::sync::Arc<veylvik_render::GpuFrame>,
-    temporary: Temporary,
     native: veylvik_decode::encode::Settings,
     backend: &Backend,
     soundtrack: &Soundtrack,
@@ -1113,44 +1186,71 @@ fn render_direct(
     if !notify(0, backend.label(), "Preparing GPU export") {
         return Ok(cancelled(0));
     }
-    let output = temporary.0.join("video.mp4");
-    let mut encoder =
-        veylvik_decode::encode::Encoder::open_on(&output, native, backend.device_kind()?)?;
+    // In parts, as the staged path is (see `video_parts`).
+    let mut parts = Parts::open(
+        target,
+        export_key(doc, settings, &format!("direct {}", backend.label()))?,
+        "mp4",
+    )?;
+    let ranges = video_parts::ranges(times.len());
     let mut first = Some(first);
-    for (n, time) in times.iter().enumerate() {
-        if !notify(
-            n as u32,
-            backend.label(),
-            if matches!(backend, Backend::Vaapi(_)) {
-                "GPU encoding · experimental DMA-BUF"
-            } else {
-                "GPU rendering and encoding"
-            },
-        ) {
-            return Ok(cancelled(n as u32));
+    for (index, range) in ranges.iter().enumerate() {
+        if parts.finished(index).is_some() {
+            first = None;
+            continue;
         }
-        let source = match first.take() {
-            Some(frame) => frame,
-            None => renderer.render_gpu_export(plan, RenderRequest::full(*time), inputs)?,
-        };
-        let frame = prepare_native_frame(renderer, &encoder, backend, &source, settings)?;
-        encoder.send(frame)?;
+        let mut encoder = veylvik_decode::encode::Encoder::open_on(
+            &parts.file(index),
+            native,
+            backend.device_kind()?,
+        )?;
+        for n in range.clone() {
+            if !notify(
+                n as u32,
+                backend.label(),
+                if matches!(backend, Backend::Vaapi(_)) {
+                    "GPU encoding · experimental DMA-BUF"
+                } else {
+                    "GPU rendering and encoding"
+                },
+            ) {
+                drop(encoder);
+                parts.remove();
+                return Ok(cancelled(n as u32));
+            }
+            let source = match first.take() {
+                Some(frame) if n == 0 => frame,
+                _ => renderer.render_gpu_export(plan, RenderRequest::full(times[n]), inputs)?,
+            };
+            let frame = prepare_native_frame(renderer, &encoder, backend, &source, settings)?;
+            encoder.send(frame)?;
+        }
+        encoder.finish()?;
+        parts.finish(video_parts::Done {
+            index,
+            frames: range.len() as u32,
+            light: None,
+        })?;
     }
-    if !notify(total, backend.label(), "Finalizing MP4") {
+    if !notify(total, backend.label(), "Joining the parts") {
+        parts.remove();
         return Ok(cancelled(total));
     }
-    encoder.finish()?;
+    let output = parts.join(ranges.len(), None, settings.codec.ten_bit())?;
     let Some(output) =
         soundtrack.apply(&output, || notify(total, backend.label(), "Mixing audio"))?
     else {
+        parts.remove();
         return Ok(cancelled(total));
     };
     if !notify(total, backend.label(), "Publishing") {
+        parts.remove();
         return Ok(cancelled(total));
     }
     fs::File::open(&output)?.sync_all()?;
     publish(&output, target, settings.replace)?;
     fs::File::open(target.parent().ok_or("Missing output parent")?)?.sync_all()?;
+    parts.remove();
     Ok(Outcome {
         audio: soundtrack.sources(),
         path: Some(target.to_owned()),
