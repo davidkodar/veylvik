@@ -168,6 +168,7 @@ macro_rules! each_node {
             $crate::Operation::ChannelMask($node) => $body,
             $crate::Operation::Path($node) => $body,
             $crate::Operation::Shapes($node) => $body,
+            $crate::Operation::Growth($node) => $body,
         }
     };
 }
@@ -273,6 +274,7 @@ pub enum Operation {
     ChannelMask(nodes::ChannelMask),
     Path(nodes::Path),
     Shapes(nodes::Shapes),
+    Growth(nodes::Growth),
 }
 impl Operation {
     pub fn asset(&self) -> Option<&str> {

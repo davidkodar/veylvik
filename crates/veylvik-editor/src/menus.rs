@@ -163,6 +163,7 @@ pub(crate) const ADD_MENU: [(&str, &[&registry::NodeType]); 10] = [
             &registry::RECTANGLE,
             &registry::PATH,
             &veylvik_document::nodes::SHAPES,
+            &veylvik_document::nodes::GROWTH,
             &veylvik_document::nodes::PAINT,
             &registry::CHANNEL_MASK,
             &registry::MORPHOLOGY,

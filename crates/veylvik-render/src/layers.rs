@@ -89,6 +89,30 @@ pub(crate) fn shape_parts(
     time: veylvik_document::Time,
 ) -> Result<Vec<ShapePart>> {
     let node = &plan.nodes[index];
+    // A Growth: each generation one round-capped line of its own width, laid on its own
+    // (generations meet only at their forks).
+    if let Operation::Growth(growth) = &node.operation {
+        let named = |e: veylvik_document::Error| error(format!("{}: {}", node.label, e.0));
+        return Ok(growth
+            .at(time)
+            .map_err(named)?
+            .into_iter()
+            .filter(|g| g.width > 0.0 && growth.color[3] > 0.0)
+            .map(|g| ShapePart {
+                geometry: g.lines,
+                drawing: crate::outline::Drawing {
+                    fill: false,
+                    stroke: g.width,
+                    caps: veylvik_document::vector::LineCap::Round,
+                    joins: veylvik_document::vector::LineJoin::Round,
+                    ..crate::outline::Drawing::FILLED
+                },
+                colour: growth.color,
+                opacity: 1.0,
+                last: true,
+            })
+            .collect());
+    }
     let Operation::Shapes(shapes) = &node.operation else {
         return Err(error("not a Shapes node"));
     };
@@ -384,7 +408,12 @@ pub(crate) fn identity_words(
     time: veylvik_document::Time,
     words: &mut Vec<u32>,
 ) -> Result<()> {
-    if index < plan.nodes.len() && matches!(plan.nodes[index].operation, Operation::Shapes(_)) {
+    if index < plan.nodes.len()
+        && matches!(
+            plan.nodes[index].operation,
+            Operation::Shapes(_) | Operation::Growth(_)
+        )
+    {
         for part in shape_parts(plan, index, time)? {
             part.drawing.words(words);
             words.extend([8, part.opacity.to_bits(), u32::from(part.last)]);

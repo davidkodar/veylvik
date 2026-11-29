@@ -1345,6 +1345,7 @@ includes retained history statistics. Supported operations:
 | Mask | image, mask | Multiply premultiplied image by mask alpha; ignore mask RGB |
 | Path | none | Vector contours (closed outlines or open lines), fill rule, fill, stroke, dashes and trim |
 | Shapes | none | Up to 64 shapes in one node, each with fill and stroke colours (HDR), trim and opacity, laid first to last |
+| Growth | none | Branching lines that grow over time: generations, branches, spread, jitter, bend, taper, a keyable Growth |
 | Blend | background, foreground | Blend mode and animated opacity |
 
 Scalar parameters accept constants or `linear`, `step`, `smooth`, and `monotone` keyframes.
@@ -1497,6 +1498,16 @@ from 0); they are keyed in the inspector and do not yet show on the timeline. **
 the viewer** on a shape gives that shape's points handles, as a Path's have. An imported
 SVG drawing of plain colours becomes one Shapes node; one with gradients or clip paths is
 still imported as a node graph. 3D text extrudes a Shapes node's outlines together.
+
+A **Growth** node draws lines that branch as they grow: a root from x, y heading **Angle**
+degrees, **Length** pixels long, forking at its tip into **Branches** children **Spread**
+degrees apart (each turned up to **Jitter** degrees at random by the **Seed**), each
+**Shrink** times as long and **Taper** times as thin as its parent, for **Generations**
+generations (at most 2000 tips); **Bend** bows each branch. **Growth**, 0 to 1, is how much
+has grown: the generations grow one after another, each branch out from its fork, so keyed
+from 0 to 1 it grows a tree, lightning, veins or circuitry. It is drawn as round-capped lines
+in its colour (brighter than white allowed), one part for each generation, the way a Shapes
+node's shapes are.
 
 An **Affine transform** can follow a drawn path and move with another transform. With a Path
 or Shapes node (its first shape) on its **path** input, the pivot rides the path: **Along** is

@@ -361,7 +361,9 @@ impl Renderer {
                 continue;
             }
             // A Shapes node's parts are drawn apart, then put in one picture with their table.
-            if let veylvik_document::Operation::Shapes(_) = &node.operation {
+            if let veylvik_document::Operation::Shapes(_) | veylvik_document::Operation::Growth(_) =
+                &node.operation
+            {
                 let parts = crate::layers::shape_parts(plan, index, request.time)?;
                 let mut colours = Vec::with_capacity(parts.len());
                 for (at, part) in parts.into_iter().enumerate() {

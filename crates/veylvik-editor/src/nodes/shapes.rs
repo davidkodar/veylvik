@@ -107,3 +107,26 @@ impl Inspect for veylvik_document::nodes::Shapes {
         }
     }
 }
+
+impl Inspect for veylvik_document::nodes::Growth {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        ui.horizontal(|ui| {
+            ui.label("Seed");
+            cx.dirty |= ui.add(egui::DragValue::new(&mut self.seed)).changed();
+            if ui
+                .button("Another")
+                .on_hover_text("Branch another way")
+                .clicked()
+            {
+                self.seed = self.seed.wrapping_add(1);
+                cx.dirty = true;
+            }
+        });
+        ui.label("Colour (linear RGB and opacity)");
+        cx.dirty |= animation::color(ui, &mut self.color);
+        ui.weak(format!(
+            "{} tips. Key Growth from 0 to 1 to grow it: the generations grow one after another.",
+            self.tips()
+        ));
+    }
+}

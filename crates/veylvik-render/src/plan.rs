@@ -901,7 +901,7 @@ impl Plan {
                             Kernel::Image
                         }
                     }
-                    Operation::Shapes(_) => {
+                    Operation::Shapes(_) | Operation::Growth(_) => {
                         if composition.width > crate::MAX_VECTOR_DIMENSION
                             || composition.height > crate::MAX_VECTOR_DIMENSION
                         {
@@ -1441,7 +1441,7 @@ impl Plan {
             + 2 * self
                 .nodes
                 .iter()
-                .filter(|n| matches!(n.operation, Operation::Shapes(_)))
+                .filter(|n| matches!(n.operation, Operation::Shapes(_) | Operation::Growth(_)))
                 .count()
             + strokes
             + levels) as u64

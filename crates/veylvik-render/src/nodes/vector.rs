@@ -32,3 +32,5 @@ impl RenderNode for veylvik_document::nodes::Path {
 /// Drawn apart (see `vector`), each shape's coverage in one picture with a table of where
 /// each lies and its colour, which one pass lays together.
 impl RenderNode for veylvik_document::nodes::Shapes {}
+/// Drawn as a Shapes node's parts are, one for each generation (see `layers::shape_parts`).
+impl RenderNode for veylvik_document::nodes::Growth {}
