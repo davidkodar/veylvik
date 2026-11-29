@@ -1368,9 +1368,12 @@ A scalar can instead follow an **expression** (`{"kind": "expression",
 `+ - * / %`, `^` (power, right-associative; unary minus binds looser, so `-2^2`
 is −4), parentheses, and the functions `sin cos tan asin acos atan atan2 sqrt abs
 floor ceil round fract sign exp ln log10 pow min max clamp mix step smoothstep mod
-noise random radians degrees`. `noise(x)` is smooth gradient noise in −1..1, zero at
+noise random radians degrees wiggle`. `noise(x)` is smooth gradient noise in −1..1, zero at
 whole numbers; `random(x)` is a repeatable value in 0..1 that changes at whole
-numbers (`random(frame)` flickers per frame). A link `[Node].parameter` reads
+numbers (`random(frame)` flickers per frame). `wiggle(frequency, amount, seed)` is a smooth
+wandering shake over time, about `frequency` turns a second and never more than `amount`
+either way, another wander for another seed: `100 + wiggle(2, 30, 1)` on a position drifts
+it round 100, and different seeds on x and y keep them from moving together. A link `[Node].parameter` reads
 another node's animatable parameter at the same time, after its own keys or
 expression; it may name the node by a unique label, and is stored by node id, so
 renaming keeps it. Up to 16 links per expression and chains up to 16 deep;

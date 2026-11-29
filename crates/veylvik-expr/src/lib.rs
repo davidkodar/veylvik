@@ -70,11 +70,12 @@ functions! {
     Round "round" 1, Fract "fract" 1, Sign "sign" 1, Exp "exp" 1, Ln "ln" 1,
     Log10 "log10" 1, Pow "pow" 2, Min "min" 2, Max "max" 2, Clamp "clamp" 3, Mix "mix" 3,
     Step "step" 2, Smoothstep "smoothstep" 3, Mod "mod" 2, Noise "noise" 1,
-    Random "random" 1, Radians "radians" 1, Degrees "degrees" 1,
+    Random "random" 1, Radians "radians" 1, Degrees "degrees" 1, Wiggle "wiggle" 3,
 }
 impl Function {
-    fn apply(self, a: &[f64]) -> f64 {
+    fn apply(self, a: &[f64], time: f64) -> f64 {
         match self {
+            Self::Wiggle => wiggle(time, a[0], a[1], a[2]),
             Self::Sin => a[0].sin(),
             Self::Cos => a[0].cos(),
             Self::Tan => a[0].tan(),
@@ -139,6 +140,18 @@ fn noise(x: f64) -> f64 {
     (2.0 * (g0 * f * (1.0 - s) + g1 * (f - 1.0) * s)).clamp(-1.0, 1.0)
 }
 
+/// A smooth, wandering shake over `time`: about `frequency` turns a second, never more
+/// than `amount` either way, and another wander for another `seed`.
+fn wiggle(time: f64, frequency: f64, amount: f64, seed: f64) -> f64 {
+    let x = time * frequency;
+    // Three octaves, each half as strong, offset by the seed so none rests at zero on the
+    // same whole numbers.
+    let shift = |octave: f64| unit(lattice((seed * 3.0 + octave).floor())) * 1000.0 + 0.5;
+    let sum = noise(x + shift(0.0))
+        + 0.5 * noise(2.0 * x + shift(1.0))
+        + 0.25 * noise(4.0 * x + shift(2.0));
+    amount * sum / 1.75
+}
 #[derive(Debug, Clone, PartialEq)]
 enum Token {
     Number(f64),
@@ -461,7 +474,7 @@ impl Program {
                 Op::Call(f) => {
                     let n = f.arity();
                     let at = stack.len() - n;
-                    let value = f.apply(&stack[at..]);
+                    let value = f.apply(&stack[at..], time);
                     stack.truncate(at);
                     value
                 }
@@ -527,6 +540,26 @@ mod tests {
         assert!((value("sin(pi / 2)") - 1.0).abs() < 1e-12);
         assert_eq!(value("[Title].size * 2 + [Title].size"), 30.0);
         assert_eq!(value("mod(-1, 3)"), 2.0);
+    }
+    #[test]
+    fn wiggle_wanders_smoothly_within_its_amount_and_differs_by_seed() {
+        let at = |t: f64, seed: f64| wiggle(t, 2.0, 30.0, seed);
+        let mut previous = at(0.0, 1.0);
+        let mut most = 0.0f64;
+        for i in 1..4000 {
+            let t = f64::from(i) / 240.0;
+            let now = at(t, 1.0);
+            assert!(now.abs() <= 30.0);
+            assert!((now - previous).abs() < 2.0, "smooth at {t}");
+            most = most.max(now.abs());
+            previous = now;
+            assert_eq!(now, at(t, 1.0), "repeatable");
+        }
+        assert!(most > 10.0, "it moves: {most}");
+        assert_ne!(at(0.37, 1.0), at(0.37, 2.0));
+        let program = parse("100 + wiggle(2, 30, 1)").unwrap();
+        let value = program.eval(0.37, 0.0, &mut |_| Ok(0.0)).unwrap();
+        assert!((value - (100.0 + at(0.37, 1.0))).abs() < 1e-9);
     }
     #[test]
     fn noise_is_smooth_bounded_and_repeatable() {
