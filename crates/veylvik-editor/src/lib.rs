@@ -31,6 +31,7 @@ mod graph;
 mod graph_layout;
 mod handles;
 mod inspector_requests;
+mod port_choices;
 mod readiness;
 mod transport;
 mod viewer_source;
@@ -806,6 +807,7 @@ impl Studio {
             key_timeline: key_timeline::Keys::default(),
             animation_editor: animation_editor::Editor::default(),
             status: String::new(),
+            notice_until: None,
             last_render_ms: None,
             error: false,
             transport: Default::default(),
@@ -958,6 +960,8 @@ struct Studio {
     key_timeline: key_timeline::Keys,
     animation_editor: animation_editor::Editor,
     status: String,
+    /// Until when a message told to the person stays, before "Ready" may replace it.
+    notice_until: Option<std::time::Instant>,
     last_render_ms: Option<f64>,
     error: bool,
     transport: transport::Transport,
@@ -1184,9 +1188,15 @@ impl Studio {
         self.error = true;
     }
     /// Say `message` on the status line, as news, not as an error.
+    /// Whether a message told to the person is still showing.
+    fn holds_notice(&self) -> bool {
+        self.notice_until
+            .is_some_and(|until| std::time::Instant::now() < until)
+    }
     pub(crate) fn tell(&mut self, message: impl Into<String>) {
         self.status = message.into();
         self.error = false;
+        self.notice_until = Some(std::time::Instant::now() + std::time::Duration::from_secs(8));
     }
     fn refresh_draft(&mut self) {
         self.path_transform.reset_gesture();
@@ -1311,9 +1321,22 @@ impl Studio {
                     self.project.add_at(operation, Some(position))
                 };
                 match added {
-                    Ok(_) => {
+                    Ok(id) => {
                         self.refresh_draft();
                         self.request_preview();
+                        // A 3D part shows only once a Render scene films it: say so.
+                        let doc = self.project.document.snapshot();
+                        if doc.nodes[&id].operation.descriptor().output
+                            == veylvik_document::registry::PortKind::Scene
+                            && !doc
+                                .nodes
+                                .values()
+                                .any(|n| matches!(n.operation, Operation::RenderScene(_)))
+                        {
+                            self.tell(
+                                "Added to the 3D scene. It shows once a Render scene films it: Add > 3D > Render scene with this node selected.",
+                            );
+                        }
                         // A new LUT starts by choosing its .cube file.
                         if matches!(self.draft.operation, Operation::Lut(_)) {
                             self.replace_image();
@@ -1336,8 +1359,23 @@ impl Studio {
         let now = self.project.selected;
         if before != Some(now) {
             ctx.data_mut(|d| d.insert_temp(memory, now));
+            // A node with no picture of its own (a 3D part, lights) cannot be viewed alone.
+            let pictured = self
+                .project
+                .document
+                .snapshot()
+                .nodes
+                .get(&now)
+                .is_some_and(|n| {
+                    matches!(
+                        n.operation.descriptor().output,
+                        veylvik_document::registry::PortKind::Image
+                            | veylvik_document::registry::PortKind::Picture
+                    )
+                });
             if let Some(before) = before
                 && self.project.preview == Some(before)
+                && pictured
             {
                 self.project.preview = Some(now);
                 self.request_preview();
@@ -2580,7 +2618,7 @@ impl Studio {
                 .to_owned();
             let before = current;
             let named = crate::ofx_inspector::port_name(&self.draft.operation, port)
-                .unwrap_or_else(|| (*port).to_owned());
+                .unwrap_or_else(|| graph::port_label(port));
             egui::ComboBox::from_id_salt(("port", port))
                 .selected_text(format!(
                     "{named}{}: {label}",
@@ -2590,10 +2628,16 @@ impl Studio {
                     if optional {
                         ui.selectable_value(&mut current, None, "None");
                     }
-                    for node in self.project.document.snapshot().nodes.values() {
-                        if node.id != self.draft.id {
+                    let fitting =
+                        port_choices::fitting(ui.ctx(), &self.project.document, &self.draft, port);
+                    let doc = self.project.document.snapshot();
+                    for id in &fitting {
+                        if let Some(node) = doc.nodes.get(id) {
                             ui.selectable_value(&mut current, Some(node.id), &node.label);
                         }
+                    }
+                    if fitting.is_empty() {
+                        ui.weak("No node here fits this input.");
                     }
                 });
             if current != before {
@@ -3561,6 +3605,8 @@ impl Studio {
                             self.displayed_time = Some(result.request.time);
                             if !self.error && !self.files.busy() {
                                 self.last_render_ms = Some(result.elapsed.as_secs_f64() * 1000.);
+                            }
+                            if !self.error && !self.files.busy() && !self.holds_notice() {
                                 self.status = if let Some(report) = flow_report {
                                     if report.scene_cut {
                                         "Flow: cut detected, using source frame".into()
@@ -3667,7 +3713,7 @@ impl Studio {
             }
             if finished && !self.preview_pending {
                 self.transport.pause();
-                if !self.error {
+                if !self.error && !self.holds_notice() {
                     self.status = "Ready".into();
                 }
             }
@@ -3977,22 +4023,22 @@ impl Studio {
                             .pointer_hover_pos()
                             .is_some_and(|pos| ctx.layer_id_at(pos) == Some(response.layer_id));
                         // Nothing over the picture when it is shown alone.
-                        if viewer_on_top
+                        let hint = (viewer_on_top
+                            && response.hovered()
                             && !self.viewer_fullscreen
-                            && !matches!(self.draft.operation, Operation::Text(_))
-                        {
-                            // At the pointer: below the viewer it would cover the transport.
+                            && !matches!(self.draft.operation, Operation::Text(_)))
+                        .then(|| {
                             let pan = if self.navigation.primary_draws {
                                 "drag to paint · middle-drag to pan"
                             } else {
                                 "drag to pan"
                             };
-                            response.on_hover_text_at_pointer(format!(
+                            format!(
                                 "{:.0}% · scroll to zoom · {pan} · double-click to fit",
                                 self.navigation.scale(canvas, image, ctx.pixels_per_point())
                                     * 100.0
-                            ));
-                        }
+                            )
+                        });
                         if frame.settings != self.effective_view() || frame.transform != transform {
                             self.displayed = Some(self.display.frame_as(
                                 &self.renderer,
@@ -4013,6 +4059,9 @@ impl Studio {
                         if !self.viewer_fullscreen {
                             let pointer = ctx.pointer_hover_pos().filter(|pos| viewer_on_top && canvas.contains(*pos));
                             self.viewer_overlays(ui, canvas, transform, image, &frame.frame, pointer);
+                        }
+                        if let (Some(hint), Some(at)) = (hint, ctx.pointer_hover_pos()) {
+                            viewer_hint(&ctx, canvas, at, &hint);
                         }
                         // Nothing made yet: say where to begin, on the empty picture itself.
                         if self.project.is_empty() {
@@ -4429,4 +4478,36 @@ impl Studio {
             timeout: Some(Duration::from_secs(30)),
         });
     }
+}
+
+/// The viewer's hint beside the pointer, kept inside the viewer (a tooltip would spill over the
+/// panels beside it or the transport below).
+fn viewer_hint(ctx: &egui::Context, canvas: egui::Rect, at: egui::Pos2, text: &str) {
+    let painter = ctx
+        .layer_painter(egui::LayerId::new(
+            egui::Order::Tooltip,
+            egui::Id::new("viewer-hint"),
+        ))
+        .with_clip_rect(canvas);
+    let galley = painter.layout_no_wrap(
+        text.to_owned(),
+        egui::FontId::proportional(12.0),
+        ctx.global_style().visuals.text_color(),
+    );
+    let pad = egui::vec2(6.0, 4.0);
+    let size = galley.size() + pad * 2.0;
+    let mut min = at + egui::vec2(14.0, 18.0);
+    if min.x + size.x > canvas.max.x {
+        min.x = (at.x - 14.0 - size.x).max(canvas.min.x);
+    }
+    if min.y + size.y > canvas.max.y {
+        min.y = (at.y - 10.0 - size.y).max(canvas.min.y);
+    }
+    let rect = egui::Rect::from_min_size(min, size);
+    painter.rect_filled(rect, 4.0, ctx.global_style().visuals.window_fill);
+    painter.galley(
+        rect.min + pad,
+        galley,
+        ctx.global_style().visuals.text_color(),
+    );
 }

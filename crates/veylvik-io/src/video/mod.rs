@@ -7,6 +7,8 @@ mod sessions;
 use crate::Result;
 use hardware::Backend;
 pub use hardware::DecodePolicy;
+/// In a video's description: the file is tagged HDR (PQ or HLG).
+pub const HDR_TAGGED: &str = " · HDR (";
 use serde_json::Value;
 use session::{Decoded, Session};
 use std::{
@@ -362,9 +364,9 @@ impl Video {
                     "colour-managed to linear Rec.709"
                 },
                 match transfer {
-                    16 => " · HDR (PQ), reference white (203 nits) at 1.0",
-                    18 => " · HDR (HLG), reference white at 1.0",
-                    _ => "",
+                    16 => format!("{HDR_TAGGED}PQ), reference white (203 nits) at 1.0"),
+                    18 => format!("{HDR_TAGGED}HLG), reference white at 1.0"),
+                    _ => String::new(),
                 }
             ),
         };

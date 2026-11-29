@@ -485,7 +485,9 @@ impl Project {
         };
         // A node with one input goes in line after the selected node: whatever read the
         // selection now reads the new node, so it shows in the picture at once. Where
-        // that cannot be done (inside an effect group, say) it is added beside it.
+        // that cannot be done (inside an effect group, say) it is added beside it. A planar
+        // track keeps reading the plate as it is: tracking a painted or graded picture
+        // would follow the paint, not the shot.
         let source = self.selected;
         let doc = self.document.snapshot();
         let in_line: Vec<Command> = if ports.len() == 1
@@ -494,6 +496,7 @@ impl Project {
             let mut commands: Vec<Command> = doc
                 .nodes
                 .values()
+                .filter(|consumer| !matches!(consumer.operation, Operation::PlanarTrack(_)))
                 .flat_map(|consumer| {
                     consumer
                         .inputs
@@ -520,12 +523,22 @@ impl Project {
             self.apply(&[put])?;
         }
         self.selected = id;
-        // In the picture: keep looking at the composition. Beside it: look at the node.
-        self.preview = if spliced && self.feeds_output(id) {
-            None
-        } else {
-            Some(id)
-        };
+        // In the picture: keep looking at the composition. Beside it: look at the node,
+        // unless it has no picture of its own (a 3D part, lights, forces, sound): those are
+        // seen through what films or uses them, so the viewer stays where it was.
+        let pictured = matches!(
+            self.document.snapshot().nodes[&id]
+                .operation
+                .descriptor()
+                .output,
+            veylvik_document::registry::PortKind::Image
+                | veylvik_document::registry::PortKind::Picture
+        );
+        if spliced && self.feeds_output(id) {
+            self.preview = None;
+        } else if pictured {
+            self.preview = Some(id);
+        }
         Ok(id)
     }
     /// Whether `id` is the composition's output or somewhere upstream of it.
@@ -1357,6 +1370,61 @@ mod tests {
         project.undo(true).unwrap();
         assert!(project.document.snapshot().nodes.contains_key(&added));
         assert_eq!(project.document.snapshot().output, added);
+    }
+}
+
+#[cfg(test)]
+mod splice_tests {
+    use super::*;
+    #[test]
+    fn a_planar_track_keeps_reading_the_plate_and_a_3d_part_leaves_the_viewer_alone() {
+        use veylvik_document::planar::{Sample, Track};
+        let mut project = Project::open(None).unwrap();
+        let plate = project.document.snapshot().output;
+        let zero = Time::new(0, 1).unwrap();
+        let quad = [[0.25, 0.25], [0.5, 0.25], [0.5, 0.5], [0.25, 0.5]];
+        let track = Node::new(
+            "Track",
+            Operation::PlanarTrack(veylvik_document::nodes::PlanarTrack {
+                data: Box::new(Track {
+                    reference_time: zero,
+                    reference: quad,
+                    region: None,
+                    samples: vec![Sample {
+                        time: zero,
+                        corners: quad,
+                        features: Vec::new(),
+                        rms_pixels: 0.0,
+                        motion: None,
+                    }],
+                }),
+            }),
+            &[("image", plate)],
+        );
+        let track_id = track.id;
+        project
+            .apply(&[Command::Put {
+                node: Box::new(track),
+            }])
+            .unwrap();
+        project.selected = plate;
+        let graded = project
+            .add(Operation::Exposure(veylvik_document::nodes::Exposure {
+                stops: 1.0.into(),
+            }))
+            .unwrap();
+        let doc = project.document.snapshot();
+        assert_eq!(doc.output, graded);
+        assert_eq!(doc.nodes[&track_id].inputs["image"], plate);
+        // A 3D part has no picture alone: the viewer stays where it was.
+        project.preview = None;
+        project
+            .add(
+                serde_json::from_value(veylvik_document::nodes::VOLUME_3D.default_operation())
+                    .unwrap(),
+            )
+            .unwrap();
+        assert_eq!(project.preview, None);
     }
 }
 

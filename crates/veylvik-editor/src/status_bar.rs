@@ -61,9 +61,17 @@ impl Studio {
                 let message=if self.files.busy(){"File operation in progress…"}else if let Some(r)=&rendering{r}else{&self.status};
                 // The line shows the latest message; a click opens the ones before it.
                 let unseen = self.log.unseen;
-                let shown = if unseen > 0 && !self.error { format!("{message}  ·  {unseen} earlier error(s)") } else { message.to_owned() };
-                let colour = if self.error || unseen > 0 { egui::Color32::LIGHT_RED } else { ui.visuals().weak_text_color() };
-                if ui.add_sized([ui.available_width().max(0.),22.],egui::Label::new(egui::RichText::new(shown).color(colour)).truncate().sense(egui::Sense::click())).on_hover_text(format!("{message}\nClick to see earlier messages")).clicked() {
+                // Red only for what is wrong: a current error, or the count of earlier ones
+                // beside an ordinary message.
+                let font = egui::TextStyle::Body.resolve(ui.style());
+                let plain = ui.visuals().weak_text_color();
+                let mut shown = egui::text::LayoutJob::default();
+                shown.append(message, 0.0, egui::TextFormat::simple(font.clone(), if self.error { egui::Color32::LIGHT_RED } else { plain }));
+                if unseen > 0 && !self.error {
+                    let earlier = if unseen == 1 { "  ·  1 earlier error".to_owned() } else { format!("  ·  {unseen} earlier errors") };
+                    shown.append(&earlier, 0.0, egui::TextFormat::simple(font, egui::Color32::LIGHT_RED));
+                }
+                if ui.add_sized([ui.available_width().max(0.),22.],egui::Label::new(shown).truncate().sense(egui::Sense::click())).on_hover_text(format!("{message}\nClick to see earlier messages")).clicked() {
                     self.log.messages = true;
                 }
             });

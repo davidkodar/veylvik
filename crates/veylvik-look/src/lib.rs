@@ -216,8 +216,9 @@ pub struct Look {
     pub brightness: [f32; 4],
     /// Share of the region that is lit, brighter than a dark background.
     pub coverage: f32,
-    /// The background's brightness on the screen (mean of the dark pixels).
-    pub background: f32,
+    /// The background's brightness on the screen (mean of the dark pixels); None when no
+    /// pixel is dark enough to be background.
+    pub background: Option<f32>,
     /// Lit pixels by hue band, the bands with any share.
     pub hues: Vec<Hue>,
     /// Share of the lit pixels that are grey (in no hue).
@@ -423,11 +424,7 @@ pub fn look(picture: Picture<'_>, area: &Area) -> Look {
         fine_contrast: fine,
         brightness: [at(0.10), at(0.50), at(0.90), at(0.995)],
         coverage: lit as f32 / n,
-        background: if dark > 0 {
-            dark_sum / dark as f32
-        } else {
-            0.0
-        },
+        background: (dark > 0).then(|| dark_sum / dark as f32),
         hues,
         grey: grey as f32 / lit.max(1) as f32,
         streaks: streaked.0,

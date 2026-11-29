@@ -79,17 +79,17 @@ pub fn advise(reference: &Look, ours: &Look) -> Vec<String> {
             }
         ));
     }
-    if apart(ours.background, reference.background, 1.6, 0.01).is_some() {
+    // Only where both have a background: a picture lit everywhere has none to compare.
+    if let (Some(ours_bg), Some(reference_bg)) = (ours.background, reference.background)
+        && apart(ours_bg, reference_bg, 1.6, 0.01).is_some()
+    {
+        let darker = ours_bg < reference_bg;
         out.push(format!(
             "background {} ({:.3} against {:.3}): {}",
-            if ours.background < reference.background {
-                "darker"
-            } else {
-                "lighter"
-            },
-            ours.background,
-            reference.background,
-            if ours.background < reference.background {
+            if darker { "darker" } else { "lighter" },
+            ours_bg,
+            reference_bg,
+            if darker {
                 "a little haze or a soft glow behind"
             } else {
                 "less haze or glow behind"

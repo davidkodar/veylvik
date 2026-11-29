@@ -19,6 +19,16 @@ pub fn setting(name: &str, unit: &str) -> String {
     // Units that say something are kept short; "amount" and "factor" say nothing.
     let short = match unit {
         "" | "amount" | "factor" | "gain" | "contrast" | "offset" | "index" | "count" => "",
+        // Counts and shares whose name already says what they are; scene distances are
+        // in the scene's own units, which a unit word would not make clearer.
+        "layers" | "samples" | "cycles" | "share" | "share of life" | "times" | "segments"
+        | "particles" | "grains" | "cells" | "luminance" | "linear luminance" | "units"
+        | "scene units" | "depth units" | "f-number" => "",
+        "light index (0 = all)" => "0 = all",
+        "pixels a second" => "px/s",
+        "per 100 pixels" => "/100 px",
+        "cells per second" => "cells/s",
+        "std" => "σ",
         "pixels" => "px",
         "degrees" => "°",
         "seconds" => "s",
@@ -48,5 +58,7 @@ mod tests {
         assert_eq!(setting("rotation", "degrees"), "Rotation (°)");
         assert_eq!(setting("x", "pixels"), "X (px)");
         assert_eq!(setting("exposure", "stops"), "Exposure (stops)");
+        assert_eq!(setting("drift_x", "pixels a second"), "Drift x (px/s)");
+        assert_eq!(setting("softness", "scene units"), "Softness");
     }
 }

@@ -33,7 +33,12 @@ fn merged(
     softness: f32,
     holdout: bool,
 ) -> Vec<[f32; 4]> {
-    let names = ["image", "depth", "other", "other_depth"];
+    // An empty list of pixels leaves that input unwired.
+    let (names, pictures): (Vec<&str>, Vec<Pixels>) = ["image", "depth", "other", "other_depth"]
+        .into_iter()
+        .zip(pictures)
+        .filter(|(_, p)| !p.is_empty())
+        .unzip();
     let sources: Vec<Node> = names
         .iter()
         .map(|name| {
@@ -180,4 +185,12 @@ fn the_nearer_layer_goes_in_front_and_a_holdout_cuts_where_the_other_stands_befo
         true,
     );
     assert!(near(at(&out, 1, 1), RED));
+    // A depth left unwired is infinitely far: the other layer goes in front of it.
+    let out = merged(
+        &renderer,
+        [flat(RED), Vec::new(), flat(GREEN), flat(depth(3.0))],
+        0.0,
+        false,
+    );
+    assert!(near(at(&out, 3, 1), GREEN), "{:?}", at(&out, 3, 1));
 }

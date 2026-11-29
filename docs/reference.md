@@ -148,7 +148,8 @@ foreground-over-background behavior.
 **Depth merge** puts two layers together by their depth pictures: **Image** with its
 **Depth**, and **Other** with its **Other depth**. A depth picture's red is the distance
 from the camera in scene units, as a Render scene with **Depth** on gives it; where a depth
-picture is empty, that layer is infinitely far. At each pixel the nearer layer goes over the
+picture is empty or not wired, that layer is infinitely far. A new Depth merge wires only
+its Image: connect the depths. At each pixel the nearer layer goes over the
 other (premultiplied), so two 3D renders, or 3D and footage, interleave without one standing
 wholly in front. A flat layer (footage, a title, a matte painting) takes a **Solid** as its
 depth: its red is the layer's distance. A Render scene's depth has hard edges while its

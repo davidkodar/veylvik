@@ -157,9 +157,9 @@ pub static DEPTH_MERGE: NodeType = NodeType {
     type_id: "depth_merge",
     version: 1,
     label: "Depth merge",
-    description: "Put two layers together by their depth pictures (red = distance from the camera in scene units, as a Render scene's Depth output gives; where a depth picture is empty that layer is infinitely far): at each pixel the nearer layer goes over the other, premultiplied. A depth picture's hard edge is widened by one pixel, so a layer's soft rim keeps the depth of the object next to it. Softness (scene units) crossfades which layer is in front where their distances are that close, hiding the seam where two surfaces cross. Holdout keeps only Image and cuts it wherever Other depth is in front (the Other picture is not read): a 3D object cut by what stands before it, to merge later. A flat layer such as footage or a title takes a Solid as its depth, red = its distance.",
+    description: "Put two layers together by their depth pictures (red = distance from the camera in scene units, as a Render scene's Depth output gives; where a depth picture is empty or not wired, that layer is infinitely far): at each pixel the nearer layer goes over the other, premultiplied. A depth picture's hard edge is widened by one pixel, so a layer's soft rim keeps the depth of the object next to it. Softness (scene units) crossfades which layer is in front where their distances are that close, hiding the seam where two surfaces cross. Holdout keeps only Image and cuts it wherever Other depth is in front (the Other picture is not read): a 3D object cut by what stands before it, to merge later. A flat layer such as footage or a title takes a Solid as its depth, red = its distance.",
     inputs: &["image", "depth", "other", "other_depth"],
-    optional: &["other"],
+    optional: &["depth", "other", "other_depth"],
     output: PortKind::Image,
     parameters: &[
         scalar("softness", "scene units", 0.0, 1.0e6, 0.0),

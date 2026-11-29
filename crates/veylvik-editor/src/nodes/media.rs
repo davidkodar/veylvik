@@ -47,7 +47,11 @@ impl Inspect for veylvik_document::nodes::Footage {
                 media_controls::edit(ui, timing, placement, cx.inputs.info(&key), cx.frame_rate);
             cx.dirty |= changed;
             cx.text_changed |= changed;
-            if input_colour(ui, colour) {
+            let tagged_hdr = cx
+                .inputs
+                .info(&key)
+                .is_some_and(|i| i.description.contains(veylvik_io::video::HDR_TAGGED));
+            if input_colour(ui, colour, tagged_hdr) {
                 cx.dirty = true;
                 cx.text_changed = true;
             }
@@ -63,7 +67,11 @@ impl Inspect for veylvik_document::nodes::Footage {
 
 /// Input colour for video footage: the file's tags by default, or an explicit camera curve and
 /// gamut. Picking a curve also picks its usual gamut. Returns true when changed.
-fn input_colour(ui: &mut egui::Ui, colour: &mut veylvik_document::media::InputColour) -> bool {
+fn input_colour(
+    ui: &mut egui::Ui,
+    colour: &mut veylvik_document::media::InputColour,
+    tagged_hdr: bool,
+) -> bool {
     use veylvik_document::media::{Curve, Gamut};
     let mut changed = false;
     egui::Grid::new("footage-input-colour")
@@ -97,7 +105,7 @@ fn input_colour(ui: &mut egui::Ui, colour: &mut veylvik_document::media::InputCo
                     }
                 });
             ui.end_row();
-            if !colour.hdr_white.is_standard() {
+            if shows_hdr_white(colour, tagged_hdr) {
                 changed |= older_hdr_white(ui, colour);
                 ui.end_row();
             }
@@ -263,6 +271,19 @@ impl Inspect for veylvik_document::nodes::Sound {
     }
 }
 
+/// The reference white row matters only for HDR light: a PQ or HLG curve, picked or tagged.
+pub(crate) fn shows_hdr_white(
+    colour: &veylvik_document::media::InputColour,
+    tagged_hdr: bool,
+) -> bool {
+    use veylvik_document::media::Curve;
+    !colour.hdr_white.is_standard()
+        && match colour.curve {
+            Curve::Pq | Curve::Hlg => true,
+            Curve::Auto => tagged_hdr,
+            _ => false,
+        }
+}
 /// A clip or LUT side saved before 0.2 keeps HDR reference white at 2.03; says so, with a way
 /// to the standard (1.0). Shows nothing for the standard. True when changed.
 pub(crate) fn older_hdr_white(
@@ -274,7 +295,7 @@ pub(crate) fn older_hdr_white(
     }
     ui.label("HDR white");
     let changed = ui
-        .button("2.03, as before 0.2: use 1.0")
+        .button("2.03 (older project): use 1.0")
         .on_hover_text(
             "Saved by an older Veylvik, this keeps HDR (PQ, HLG) reference white at 2.03 so the \
              project looks as it did. Since 0.2 reference white is 1.0, like SDR white, and HDR \

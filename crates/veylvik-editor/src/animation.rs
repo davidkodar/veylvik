@@ -243,7 +243,19 @@ pub fn scalar_with_default(
                 }
                 None => egui::RichText::new(label),
             };
-            ui.add_sized([88., 28.], egui::Label::new(name).truncate())
+            // Wide enough for the name where the row has room; the slider takes the rest.
+            let wanted = ui
+                .painter()
+                .layout_no_wrap(
+                    label.to_owned(),
+                    egui::TextStyle::Body.resolve(ui.style()),
+                    egui::Color32::WHITE,
+                )
+                .size()
+                .x
+                + 6.;
+            let width = wanted.clamp(88., (ui.available_width() * 0.38).clamp(88., 140.));
+            ui.add_sized([width, 28.], egui::Label::new(name).truncate())
                 .on_hover_text(match scalar.keys().map(<[_]>::len) {
                     Some(count) => format!("{label}\nAnimated: {count} keyframe(s)"),
                     None => label.to_owned(),

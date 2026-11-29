@@ -137,7 +137,10 @@ impl Inspect for veylvik_document::nodes::Paint {
         }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label(format!("{} strokes", self.strokes.len()));
+            ui.label(match self.strokes.len() {
+                1 => "1 stroke".to_owned(),
+                n => format!("{n} strokes"),
+            });
             if ui
                 .add_enabled(
                     !self.strokes.is_empty(),

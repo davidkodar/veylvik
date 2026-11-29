@@ -79,13 +79,14 @@ impl Controls {
     }
 }
 
-/// A ready-made delivery: name, detail line, size, format, quality and what it is for.
+/// A ready-made delivery: name, detail line, size, format, quality, light and what it is for.
 type Delivery = (
     &'static str,
     String,
     (u32, u32),
     Codec,
     Quality,
+    Hdr,
     &'static str,
 );
 /// Even dimensions, as video needs.
@@ -107,13 +108,14 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
     let half = (even(doc.width / 2), even(doc.height / 2));
     // Ready-made deliveries: one click sets the format, quality and size.
     heading(ui, "DELIVERY");
-    let deliveries: [Delivery; 7] = [
+    let deliveries: [Delivery; 9] = [
         (
             "Composition",
             format!("{} × {}", own.0, own.1),
             own,
             Codec::H264,
             Quality::High,
+            Hdr::Sdr,
             "The composition's own size in H.264, for most uses",
         ),
         (
@@ -122,6 +124,7 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
             (1920, 1080),
             Codec::H264,
             Quality::High,
+            Hdr::Sdr,
             "Full HD for video sites",
         ),
         (
@@ -130,6 +133,7 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
             (3840, 2160),
             Codec::H264,
             Quality::High,
+            Hdr::Sdr,
             "Ultra HD for video sites",
         ),
         (
@@ -138,6 +142,7 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
             (1080, 1920),
             Codec::H264,
             Quality::High,
+            Hdr::Sdr,
             "Upright video for phones",
         ),
         (
@@ -146,6 +151,7 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
             (1080, 1080),
             Codec::H264,
             Quality::High,
+            Hdr::Sdr,
             "Square video for feeds",
         ),
         (
@@ -154,6 +160,7 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
             own,
             Codec::Hevc10,
             Quality::Master,
+            Hdr::Sdr,
             "The best quality at the composition's size, for archiving or further editing; large files",
         ),
         (
@@ -162,16 +169,38 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
             half,
             Codec::H264,
             Quality::Draft,
+            Hdr::Sdr,
             "Half size and fast, to check timing",
+        ),
+        (
+            "HDR10",
+            "HEVC 10-bit · PQ".into(),
+            own,
+            Codec::Hevc10,
+            Quality::Master,
+            Hdr::Pq,
+            "HDR for HDR screens and streaming platforms at the composition's size: Rec.2020 on the PQ curve, mastered at 1000 nits",
+        ),
+        (
+            "Edit master",
+            "DNxHR HQX".into(),
+            own,
+            Codec::DnxHrHqx,
+            Quality::Master,
+            Hdr::Sdr,
+            "A 10-bit editing codec in a .mov, for handing the film to an editor: every frame a key frame, very large files",
         ),
     ];
     ui.horizontal_wrapped(|ui| {
         // Only the first card that matches is lit: when the composition is itself Full
         // HD, "Composition" and "Web 1080p" are the same delivery.
         let mut lit = false;
-        for (name, detail, size, codec, quality, hint) in deliveries {
-            let chosen =
-                !lit && (s.width, s.height) == size && s.codec == codec && s.quality == quality;
+        for (name, detail, size, codec, quality, hdr, hint) in deliveries {
+            let chosen = !lit
+                && (s.width, s.height) == size
+                && s.codec == codec
+                && s.quality == quality
+                && s.hdr == hdr;
             lit |= chosen;
             if format_card(
                 ui,
@@ -186,6 +215,10 @@ fn delivery_cards(ui: &mut egui::Ui, s: &mut Settings, doc: &Composition) {
                 (s.width, s.height) = size;
                 s.codec = codec;
                 s.quality = quality;
+                s.hdr = hdr;
+                if hdr == Hdr::Pq {
+                    s.peak_nits = 1000;
+                }
                 set_flag(ui, "video-custom-size", false);
             }
         }

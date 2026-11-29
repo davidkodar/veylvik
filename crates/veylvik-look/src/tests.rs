@@ -224,3 +224,19 @@ fn streaks_are_told_from_loose_grains_and_their_direction_is_found() {
     let advice = crate::advise(&look(pic(&lines(30.0, 9.0)), &Area::WHOLE), &loose).join(" ");
     assert!(advice.contains("streaks"), "{advice}");
 }
+#[test]
+fn a_picture_lit_everywhere_has_no_background_to_compare() {
+    // A mid-grey plate: no pixel is dark enough to be background.
+    let lit = vec![[0.2, 0.2, 0.2, 1.0]; (W * H) as usize];
+    let lit = look(pic(&lit), &Area::WHOLE);
+    assert_eq!(lit.background, None);
+    // A dark picture has one, and comparing the two says nothing about the background.
+    let dark = grains(12, 1.5, [1.0, 1.0, 1.0], 1.0);
+    let dark = look(pic(&dark), &Area::WHOLE);
+    assert!(dark.background.is_some());
+    assert!(
+        !advise(&lit, &dark).iter().any(|a| a.contains("background")),
+        "{:?}",
+        advise(&lit, &dark)
+    );
+}

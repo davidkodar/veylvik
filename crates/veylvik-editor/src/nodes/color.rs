@@ -94,7 +94,7 @@ fn space(ui: &mut egui::Ui, id: &str, colour: &mut veylvik_document::media::Inpu
                     .changed();
             }
         });
-    if !colour.hdr_white.is_standard() {
+    if super::media::shows_hdr_white(colour, false) {
         ui.horizontal(|ui| changed |= super::media::older_hdr_white(ui, colour));
     }
     changed
