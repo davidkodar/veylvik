@@ -32,6 +32,25 @@ pub fn object_at(
     let [id, share, ..] = frame.pixels.first().copied().unwrap_or_default();
     Ok((share > 0.0).then(|| id.to_bits()))
 }
+/// A Render scene that films the same scene as the objects pass `objects` as a picture:
+/// what to show while picking, so there is something to click.
+pub fn picture_for(document: &Composition, objects: Option<NodeId>) -> Option<NodeId> {
+    let scene = document
+        .nodes
+        .get(&objects?)?
+        .inputs
+        .get("scene")
+        .copied()?;
+    document
+        .nodes
+        .values()
+        .find(|n| {
+            n.inputs.get("scene") == Some(&scene)
+                && matches!(&n.operation, Operation::RenderScene(r)
+                    if r.pass == veylvik_document::nodes::ScenePass::Picture && !r.depth)
+        })
+        .map(|n| n.id)
+}
 /// How the matte names the object with `id`: the label of a node of the composition
 /// whose name gives that id, else `#` and the id.
 pub fn name_of(document: &Composition, id: u32) -> String {
@@ -117,6 +136,35 @@ mod tests {
         let id = veylvik_document::nodes::cryptomatte_id("Red ball");
         assert!(!toggle(&mut objects, format!("#{id:08x}")));
         assert!(objects.is_empty());
+    }
+    #[test]
+    fn picking_shows_the_render_scene_that_films_the_same_scene_as_a_picture() {
+        use veylvik_document::{Node, nodes::*, registry};
+        let op = |kind: &registry::NodeType| -> Operation {
+            serde_json::from_value(kind.default_operation()).unwrap()
+        };
+        let mut doc = veylvik_document::blank(160, 90, Time::new(24, 1).unwrap()).unwrap();
+        let shape = Node::new("Ball", op(&SHAPE_3D), &[]);
+        let mut objects_op = op(&RENDER_SCENE);
+        if let Operation::RenderScene(r) = &mut objects_op {
+            r.pass = ScenePass::Objects;
+        }
+        let objects = Node::new("Objects", objects_op, &[("scene", shape.id)]);
+        let mut depth_op = op(&RENDER_SCENE);
+        if let Operation::RenderScene(r) = &mut depth_op {
+            r.depth = true;
+        }
+        let depth = Node::new("Depth", depth_op, &[("scene", shape.id)]);
+        let picture = Node::new("Picture", op(&RENDER_SCENE), &[("scene", shape.id)]);
+        let picture_id = picture.id;
+        for node in [shape, objects.clone(), depth] {
+            doc.nodes.insert(node.id, node);
+        }
+        // No picture of that scene yet: nothing to switch to.
+        assert_eq!(picture_for(&doc, Some(objects.id)), None);
+        doc.nodes.insert(picture_id, picture);
+        assert_eq!(picture_for(&doc, Some(objects.id)), Some(picture_id));
+        assert_eq!(picture_for(&doc, None), None);
     }
     #[test]
     #[ignore = "requires Vulkan"]

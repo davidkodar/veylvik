@@ -83,6 +83,19 @@ impl Studio {
                     .as_ref()
                     .is_some_and(|p| p.node == self.draft.id && p.field == field);
                 self.picking = (!active).then(|| eyedropper::Picking::new(self.draft.id, field));
+                // The matte itself shows nothing until something is picked: while picking,
+                // the viewer shows the scene's picture, so there is something to click.
+                if !active
+                    && field == "objects"
+                    && let Some(picture) = crate::crypto_pick::picture_for(
+                        self.project.document.snapshot(),
+                        self.draft.inputs.get("objects").copied(),
+                    )
+                {
+                    self.view_before_picking.get_or_insert(self.project.preview);
+                    self.project.preview = Some(picture);
+                    self.request_preview();
+                }
                 self.tell(match (active, field) {
                     (true, _) => "Picking cancelled",
                     (false, "objects") => {

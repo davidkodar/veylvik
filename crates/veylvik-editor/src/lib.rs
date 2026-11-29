@@ -765,6 +765,7 @@ impl Studio {
             control,
             control_error,
             picking: None,
+            view_before_picking: None,
             preview_images: None,
             recovery,
             project,
@@ -914,6 +915,9 @@ struct Studio {
     control_error: Option<String>,
     /// Eyedropper waiting for a click or drag in the viewer.
     picking: Option<eyedropper::Picking>,
+    /// What the viewer showed before picking Cryptomatte objects switched it to the
+    /// scene's picture; put back when picking ends.
+    view_before_picking: Option<Option<veylvik_document::NodeId>>,
     preview_images: Option<preview_images::Worker>,
     project: Project,
     renderer: Arc<Renderer>,
@@ -4111,6 +4115,12 @@ impl Studio {
                                     "Showing previous frame · rendering"
                                 },
                             );
+                        }
+                        if self.picking.is_none()
+                            && let Some(before) = self.view_before_picking.take()
+                        {
+                            self.project.preview = before;
+                            self.request_preview();
                         }
                         if ui.input(|i| i.key_pressed(egui::Key::Escape)) && self.picking.take().is_some() {
                             self.status = "Eyedropper cancelled".into();
