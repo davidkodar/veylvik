@@ -408,12 +408,44 @@ impl Inspect for veylvik_document::nodes::Fracture3d {
                 (LettersThenPieces, "Letters, then shards"),
             ],
         );
+        // Whole numbers, not animatable settings: shown here, not as rows.
+        ui.horizontal(|ui| {
+            ui.add_enabled_ui(self.split != Letters, |ui| {
+                ui.label("Pieces");
+                cx.dirty |= ui
+                    .add(egui::DragValue::new(&mut self.pieces).range(2..=512))
+                    .on_hover_text("About how many shards each solid or letter breaks into")
+                    .changed();
+            });
+            ui.label("Seed");
+            cx.dirty |= ui.add(egui::DragValue::new(&mut self.seed)).changed();
+            if ui
+                .button("Another")
+                .on_hover_text("Break it another way")
+                .clicked()
+            {
+                self.seed = self.seed.wrapping_add(1);
+                cx.dirty = true;
+            }
+        });
     }
 }
 impl Inspect for veylvik_document::nodes::RigidBodies3d {
     fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
         ui.weak("From Start on, the solids on its Scene input fall, collide and pile up; before it they move as their scene says. Shapes on Colliders are hit but never moved. Settings are read once, at Start.");
-        cx.dirty |= ui.checkbox(&mut self.floor, "Floor").changed();
+        ui.horizontal(|ui| {
+            cx.dirty |= ui.checkbox(&mut self.floor, "Floor").changed();
+            ui.label("Detail");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.detail).range(4..=256))
+                .on_hover_text("The most collision balls standing in for one piece: more follow its shape more closely and cost more")
+                .changed();
+            ui.label("Seed");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.seed))
+                .on_hover_text("Which random turns Spin gives")
+                .changed();
+        });
     }
 }
 impl Inspect for MergeScenes {

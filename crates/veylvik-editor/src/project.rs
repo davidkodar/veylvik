@@ -490,33 +490,44 @@ impl Project {
         // would follow the paint, not the shot.
         let source = self.selected;
         let doc = self.document.snapshot();
-        let in_line: Vec<Command> = if ports.len() == 1
-            && operation.descriptor().output == veylvik_document::registry::PortKind::Image
-        {
-            let mut commands: Vec<Command> = doc
+        // The same for a 3D scene node that takes one scene and gives one back (Flutter,
+        // Fracture, Rigid bodies, a 3D transform) after a scene part.
+        use veylvik_document::registry::PortKind;
+        let descriptor = operation.descriptor();
+        let scene_filter = descriptor.output == PortKind::Scene
+            && ports
+                .first()
+                .is_some_and(|(port, _)| descriptor.port_kind(port) == PortKind::Scene)
+            && doc
                 .nodes
-                .values()
-                .filter(|consumer| !matches!(consumer.operation, Operation::PlanarTrack(_)))
-                .flat_map(|consumer| {
-                    consumer
-                        .inputs
-                        .iter()
-                        .filter(|(_, from)| **from == source)
-                        .map(|(port, _)| Command::Connect {
-                            id: consumer.id,
-                            input: port.clone(),
-                            source: Some(id),
-                        })
-                        .collect::<Vec<_>>()
-                })
-                .collect();
-            if doc.output == source {
-                commands.push(Command::Output { id });
-            }
-            commands
-        } else {
-            Vec::new()
-        };
+                .get(&source)
+                .is_some_and(|n| n.operation.descriptor().output == PortKind::Scene);
+        let in_line: Vec<Command> =
+            if ports.len() == 1 && (descriptor.output == PortKind::Image || scene_filter) {
+                let mut commands: Vec<Command> = doc
+                    .nodes
+                    .values()
+                    .filter(|consumer| !matches!(consumer.operation, Operation::PlanarTrack(_)))
+                    .flat_map(|consumer| {
+                        consumer
+                            .inputs
+                            .iter()
+                            .filter(|(_, from)| **from == source)
+                            .map(|(port, _)| Command::Connect {
+                                id: consumer.id,
+                                input: port.clone(),
+                                source: Some(id),
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .collect();
+                if doc.output == source {
+                    commands.push(Command::Output { id });
+                }
+                commands
+            } else {
+                Vec::new()
+            };
         let spliced =
             !in_line.is_empty() && self.apply(&[vec![put.clone()], in_line].concat()).is_ok();
         if !spliced {
@@ -1425,6 +1436,31 @@ mod splice_tests {
             )
             .unwrap();
         assert_eq!(project.preview, None);
+    }
+    #[test]
+    fn a_scene_filter_goes_in_line_after_the_scene_part_it_is_added_to() {
+        let mut project = Project::open(None).unwrap();
+        let part = |kind: &veylvik_document::registry::NodeType| -> Operation {
+            serde_json::from_value(kind.default_operation()).unwrap()
+        };
+        let shape = project
+            .add(part(&veylvik_document::nodes::SHAPE_3D))
+            .unwrap();
+        project.selected = shape;
+        let merged = project
+            .add(part(&veylvik_document::nodes::MERGE_SCENES))
+            .unwrap();
+        assert_eq!(
+            project.document.snapshot().nodes[&merged].inputs["scene"],
+            shape
+        );
+        project.selected = shape;
+        let broken = project
+            .add(part(&veylvik_document::nodes::FRACTURE_3D))
+            .unwrap();
+        let doc = project.document.snapshot();
+        assert_eq!(doc.nodes[&broken].inputs["scene"], shape);
+        assert_eq!(doc.nodes[&merged].inputs["scene"], broken);
     }
 }
 

@@ -160,3 +160,46 @@ fn a_3d_text_breaks_into_its_letters_with_their_holes() {
     let (a, b) = (area(&whole), area(&apart));
     assert!((a - b).abs() < a * 0.01, "{a} vs {b}");
 }
+
+#[test]
+fn pieces_land_on_a_collider_and_the_collider_is_drawn() {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let (_, broken) = broken_cube(&mut doc, 120.0, 8);
+    // A wide shelf 300 pixels below the frame's middle, well above the floor.
+    let mut shelf = op(&registry::SHAPE_3D);
+    if let Operation::Shape3d(s) = &mut shelf {
+        s.kind = ShapeKind::Cube;
+        s.size_x = 1000.0.into();
+        s.size_y = 40.0.into();
+        s.size_z = 1000.0.into();
+        s.placement.position = [0.0, 300.0, 0.0].into();
+    }
+    let shelf = add(&mut doc, "shelf", shelf, &[]);
+    let mut rigid = op(&RIGID_BODIES_3D);
+    if let Operation::RigidBodies3d(r) = &mut rigid {
+        r.start = 0.0.into();
+    }
+    let falling = add(
+        &mut doc,
+        "falling",
+        rigid,
+        &[("scene", broken), ("colliders", shelf)],
+    );
+    doc.validate().unwrap();
+    let late = evaluate(&doc, falling, seconds(3.0)).unwrap();
+    // The pieces and the shelf.
+    let pieces = late
+        .objects
+        .iter()
+        .filter(|o| matches!(o.geometry, Geometry::Piece(_)))
+        .count();
+    assert_eq!(late.objects.len(), pieces + 1);
+    let lowest = late
+        .objects
+        .iter()
+        .filter(|o| matches!(o.geometry, Geometry::Piece(_)))
+        .map(|o| o.world[1][3])
+        .fold(f32::NEG_INFINITY, f32::max);
+    // Resting on the shelf's top (540 + 300 - 20), nowhere near the floor at 1080.
+    assert!(lowest < 820.0 && lowest > 700.0, "{lowest}");
+}
