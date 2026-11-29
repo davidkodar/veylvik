@@ -1,0 +1,162 @@
+//! Fracture breaks solids into pieces that together are the whole, and Rigid bodies lets them fall from Start on onto the floor, the same way every time it is asked.
+use veylvik_document::{nodes::*, *};
+use veylvik_scene::{Geometry, evaluate, math};
+
+const W: u32 = 1920;
+const H: u32 = 1080;
+fn seconds(s: f64) -> Time {
+    Time::new((s * 24.0).round() as i64, 24).unwrap()
+}
+fn op(kind: &registry::NodeType) -> Operation {
+    serde_json::from_value(kind.default_operation()).unwrap()
+}
+fn add(doc: &mut Composition, label: &str, op: Operation, inputs: &[(&str, NodeId)]) -> NodeId {
+    let node = Node::new(label, op, inputs);
+    let id = node.id;
+    doc.nodes.insert(id, node);
+    id
+}
+/// A cube `side` pixels across in the frame's middle, broken into `pieces`.
+fn broken_cube(doc: &mut Composition, side: f32, pieces: u32) -> (NodeId, NodeId) {
+    let mut cube = op(&registry::SHAPE_3D);
+    if let Operation::Shape3d(s) = &mut cube {
+        s.kind = ShapeKind::Cube;
+        s.size_x = side.into();
+        s.size_y = side.into();
+        s.size_z = side.into();
+    }
+    let cube = add(doc, "cube", cube, &[]);
+    let mut fracture = op(&FRACTURE_3D);
+    if let Operation::Fracture3d(f) = &mut fracture {
+        f.pieces = pieces;
+        f.seed = 4;
+    }
+    let broken = add(doc, "broken", fracture, &[("scene", cube)]);
+    (cube, broken)
+}
+/// The box round every object of a scene, in the world.
+fn reach(scene: &veylvik_scene::Scene) -> ([f32; 3], [f32; 3]) {
+    let (mut lo, mut hi) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
+    for o in &scene.objects {
+        let mesh = veylvik_scene::mesh(o).unwrap();
+        for v in &mesh.vertices {
+            let p = math::point(&o.world, v.position);
+            for k in 0..3 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+            }
+        }
+    }
+    (lo, hi)
+}
+
+#[test]
+fn a_broken_cube_is_its_pieces_and_they_fall_onto_the_floor_from_start_on() {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let (cube, broken) = broken_cube(&mut doc, 200.0, 16);
+    let whole = evaluate(&doc, cube, seconds(0.0)).unwrap();
+    let pieces = evaluate(&doc, broken, seconds(0.0)).unwrap();
+    assert!(pieces.objects.len() >= 12, "{}", pieces.objects.len());
+    assert!(
+        pieces
+            .objects
+            .iter()
+            .all(|o| matches!(o.geometry, Geometry::Piece(_)))
+    );
+    // Together they fill the cube's box exactly.
+    let (a, b) = (reach(&whole), reach(&pieces));
+    for k in 0..3 {
+        assert!(
+            (a.0[k] - b.0[k]).abs() < 0.01 && (a.1[k] - b.1[k]).abs() < 0.01,
+            "{a:?} {b:?}"
+        );
+    }
+    let mut rigid = op(&RIGID_BODIES_3D);
+    if let Operation::RigidBodies3d(r) = &mut rigid {
+        r.start = 0.5.into();
+    }
+    let falling = add(&mut doc, "falling", rigid, &[("scene", broken)]);
+    // Before Start, as they were.
+    let early = evaluate(&doc, falling, seconds(0.25)).unwrap();
+    let worlds = |s: &veylvik_scene::Scene| s.objects.iter().map(|o| o.world).collect::<Vec<_>>();
+    assert_eq!(worlds(&early), worlds(&pieces));
+    // Later, down on the floor at the frame's bottom edge and spread over it.
+    let late = evaluate(&doc, falling, seconds(4.0)).unwrap();
+    assert_eq!(late.objects.len(), pieces.objects.len());
+    let (lo, hi) = reach(&late);
+    assert!(
+        hi[1] < H as f32 + 3.0 && hi[1] > H as f32 - 10.0,
+        "{lo:?} {hi:?}"
+    );
+    assert!(
+        lo[1] > a.0[1] + 50.0,
+        "the pile is lower than the cube was: {lo:?}"
+    );
+    // Asked again, out of order, the same moments are the same.
+    let middle = evaluate(&doc, falling, seconds(1.5)).unwrap();
+    assert_eq!(
+        worlds(&evaluate(&doc, falling, seconds(4.0)).unwrap()),
+        worlds(&late)
+    );
+    assert_eq!(
+        worlds(&evaluate(&doc, falling, seconds(1.5)).unwrap()),
+        worlds(&middle)
+    );
+    // A burst throws them out sideways.
+    if let Operation::RigidBodies3d(r) = &mut doc.nodes.get_mut(&falling).unwrap().operation {
+        r.burst = 1500.0.into();
+        r.burst_y = 120.0.into();
+    }
+    let thrown = evaluate(&doc, falling, seconds(4.0)).unwrap();
+    let (tlo, thi) = reach(&thrown);
+    assert!(
+        thi[0] - tlo[0] > (hi[0] - lo[0]) * 1.5,
+        "{tlo:?} {thi:?} vs {lo:?} {hi:?}"
+    );
+}
+
+#[test]
+fn a_3d_text_breaks_into_its_letters_with_their_holes() {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let mut text = op(&registry::TEXT);
+    if let Operation::Text(t) = &mut text {
+        t.content = "Bi".into();
+    }
+    let text = add(&mut doc, "words", text, &[]);
+    let solid = add(
+        &mut doc,
+        "solid",
+        op(&registry::TEXT_3D),
+        &[("outline", text)],
+    );
+    let mut split = op(&FRACTURE_3D);
+    if let Operation::Fracture3d(f) = &mut split {
+        f.split = FractureSplit::Letters;
+    }
+    let letters = add(&mut doc, "letters", split, &[("scene", solid)]);
+    let whole = evaluate(&doc, solid, seconds(0.0)).unwrap();
+    let apart = evaluate(&doc, letters, seconds(0.0)).unwrap();
+    // B (with its two holes), the stem of the i and its dot.
+    assert_eq!(apart.objects.len(), 3);
+    let area = |s: &veylvik_scene::Scene| -> f32 {
+        s.objects
+            .iter()
+            .map(|o| {
+                let m = veylvik_scene::mesh(o).unwrap();
+                m.indices[..m.cap_indices]
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| {
+                        let p = |i: u32| m.vertices[i as usize].position;
+                        let (a, b, c) = (p(t[0]), p(t[1]), p(t[2]));
+                        ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs() * 0.5
+                    })
+                    .sum::<f32>()
+            })
+            .sum()
+    };
+    // The letters' faces cover what the word's did (the B's holes stay open).
+    let (a, b) = (area(&whole), area(&apart));
+    assert!((a - b).abs() < a * 0.01, "{a} vs {b}");
+}

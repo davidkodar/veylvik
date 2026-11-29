@@ -4575,6 +4575,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "veylvik-rigid"
+version = "0.1.0"
+dependencies = [
+ "lyon_tessellation",
+ "veylvik-mesh",
+]
+
+[[package]]
 name = "veylvik-scene"
 version = "0.1.0"
 dependencies = [
@@ -4583,6 +4591,7 @@ dependencies = [
  "veylvik-document",
  "veylvik-figure",
  "veylvik-mesh",
+ "veylvik-rigid",
  "veylvik-text",
 ]
 

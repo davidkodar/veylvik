@@ -66,6 +66,7 @@ pub enum ParameterKind {
     LightKind,
     /// What a Volume fills: box, sphere or ground mist.
     VolumeShape,
+    FractureSplit,
     ForceKind,
     SpritePlay,
     Look,
@@ -166,6 +167,7 @@ impl Parameter {
             ParameterKind::ScenePass => json!(crate::nodes::ScenePass::default()),
             ParameterKind::LightKind => json!(crate::nodes::LightKind::default()),
             ParameterKind::VolumeShape => json!(crate::nodes::VolumeShape::default()),
+            ParameterKind::FractureSplit => json!(crate::nodes::FractureSplit::default()),
             ParameterKind::ForceKind => json!(crate::nodes::ForceKind::default()),
             ParameterKind::SpritePlay => json!(crate::nodes::SpritePlay::default()),
             ParameterKind::Look | ParameterKind::NodeRef => json!(null),
@@ -222,6 +224,9 @@ impl Parameter {
             }
             ParameterKind::VolumeShape => {
                 json!({"type":"string","enum":crate::nodes::VolumeShape::ALL})
+            }
+            ParameterKind::FractureSplit => {
+                json!({"type":"string","enum":crate::nodes::FractureSplit::ALL})
             }
             ParameterKind::ForceKind => {
                 json!({"type":"string","enum":crate::nodes::ForceKind::ALL})
@@ -422,7 +427,11 @@ impl NodeType {
             PortKind::Lights
         } else if port == "forces" {
             PortKind::Forces
-        } else if port == "scene" || port.starts_with("scene_") || port == "camera" {
+        } else if port == "scene"
+            || port.starts_with("scene_")
+            || port == "camera"
+            || port == "colliders"
+        {
             PortKind::Scene
         } else {
             PortKind::Image
@@ -511,6 +520,8 @@ pub static TYPES: &[&NodeType] = &[
     &crate::nodes::CRYPTOMATTE,
     &crate::nodes::VOLUME_3D,
     &crate::nodes::FLUTTER_3D,
+    &crate::nodes::FRACTURE_3D,
+    &crate::nodes::RIGID_BODIES_3D,
     &crate::nodes::OFX_EFFECT,
     &crate::nodes::PAINT,
     &crate::nodes::DEPTH_MERGE,

@@ -6,10 +6,12 @@
 mod flutter;
 pub mod math;
 pub mod pick;
+mod rigid;
 mod shot;
 mod view;
 pub use flutter::{Flutter, flutter};
 use math::{Mat4, mul, rotate, scale, translate};
+pub use rigid::Piece;
 pub use shot::{ShotMatch, match_shot, shining, source_in_frame};
 use veylvik_document::{
     Composition, Error, NodeId, Operation, Time,
@@ -70,6 +72,8 @@ pub enum Geometry {
         /// whether it loops; the renderer moves each part by it.
         play: Option<(usize, f32, bool)>,
     },
+    /// A piece cut from a solid by a Fracture node.
+    Piece(std::sync::Arc<Piece>),
 }
 #[derive(Debug, Clone)]
 pub struct Surface {
@@ -425,6 +429,7 @@ pub fn local_bounds(geometry: &Geometry) -> ([f32; 3], [f32; 3]) {
             [-0.5 * height, -0.5 * height, -0.2 * height],
             [0.5 * height, 0.5 * height, 0.2 * height],
         ),
+        Geometry::Piece(piece) => piece.bounds,
     }
 }
 impl Camera {
@@ -929,6 +934,17 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 object.flutter.get_or_insert(waves);
             }
         }
+        Operation::Fracture3d(f) => {
+            let child = input("scene")
+                .ok_or_else(|| Error(format!("{}: Fracture needs a scene", n.label)))?;
+            scene = node(doc, child, time, depth + 1)?;
+            rigid::fracture(&mut scene, f, time)?;
+        }
+        Operation::RigidBodies3d(r) => {
+            let child = input("scene")
+                .ok_or_else(|| Error(format!("{}: Rigid bodies needs a scene", n.label)))?;
+            scene = rigid::simulate(doc, id, r, child, input("colliders"), time, depth)?;
+        }
         Operation::Transform3d(t) => {
             let child = input("scene").ok_or_else(|| Error("3D transform needs a scene".into()))?;
             let m = mul(
@@ -1269,6 +1285,7 @@ fn built(object: &Object) -> Result<Mesh> {
         }
         // Model meshes come from the loaded file, which the renderer holds.
         // Models are split into parts, splats drawn by their own renderer.
+        Geometry::Piece(piece) => Ok(piece.mesh.clone()),
         Geometry::Model { .. } | Geometry::Splats { .. } => Ok(Mesh::default()),
     }
 }

@@ -136,6 +136,9 @@ fn the_same_identity_is_the_same_picture_for_every_node_type() {
         "volume_3d",
         // Waves through a scene: a scene part, keyed through the Render scene that films it.
         "flutter_3d",
+        // Breaking and simulating a scene: scene parts, keyed through the Render scene.
+        "fracture_3d",
+        "rigid_bodies_3d",
         // Need a file, a model, a scene or a configuration that this test does not have.
         "lut",
         "render_scene",

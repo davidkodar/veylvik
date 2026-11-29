@@ -121,6 +121,8 @@ macro_rules! each_node {
             $crate::Operation::Cryptomatte($node) => $body,
             $crate::Operation::Volume3d($node) => $body,
             $crate::Operation::Flutter3d($node) => $body,
+            $crate::Operation::Fracture3d($node) => $body,
+            $crate::Operation::RigidBodies3d($node) => $body,
             $crate::Operation::OfxEffect($node) => $body,
             $crate::Operation::Sound($node) => $body,
             $crate::Operation::Blur($node) => $body,
@@ -220,6 +222,10 @@ pub enum Operation {
     Volume3d(nodes::Volume3d),
     #[serde(rename = "flutter_3d")]
     Flutter3d(nodes::Flutter3d),
+    #[serde(rename = "fracture_3d")]
+    Fracture3d(nodes::Fracture3d),
+    #[serde(rename = "rigid_bodies_3d")]
+    RigidBodies3d(nodes::RigidBodies3d),
     OfxEffect(nodes::OfxEffect),
     Sound(nodes::Sound),
     Blur(nodes::Blur),

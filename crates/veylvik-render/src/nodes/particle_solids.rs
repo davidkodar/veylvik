@@ -180,6 +180,15 @@ fn measure(object: &Object, grid: usize) -> (Kind, [f32; 3], Option<std::sync::A
         }
         Geometry::Card { size, .. } => (Kind::Box, [size[0] * 0.5, size[1] * 0.5, 1.0], None),
         Geometry::Model { size, extent, .. } => (Kind::Box, extent.map(|e| e * size * 0.5), None),
+        // A piece about its own middle, as the box round it.
+        Geometry::Piece(piece) => {
+            let (lo, hi) = piece.bounds;
+            (
+                Kind::Box,
+                std::array::from_fn(|k| lo[k].abs().max(hi[k].abs())),
+                None,
+            )
+        }
         // Not solid (left out of the solids above).
         Geometry::Splats { .. } | Geometry::Figure { .. } => (Kind::Box, [0.0; 3], None),
         Geometry::Text { depth, .. } => match text_map(object, grid) {

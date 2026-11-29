@@ -1,0 +1,12 @@
+[package]
+name = "veylvik-rigid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Rigid bodies for Veylvik 3D scenes: meshes broken into capped pieces, and a deterministic simulation of solids falling, colliding and piling up."
+[dependencies]
+veylvik-mesh.workspace = true
+lyon_tessellation = "=1.0.20"
+[lints]
+workspace = true

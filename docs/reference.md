@@ -1930,6 +1930,49 @@ and `colour`.
   folds. A plane or image card that flutters is cut into a fine grid to bend
   (a plane by its Detail, at least 24); other shapes bend at their own vertices.
   A Flutter inside another keeps its own waves.
+- **Fracture**: breaks every shape, 3D text, figure and earlier piece on its Scene
+  input into closed pieces, shaded like what they were cut from, the cut faces
+  too. **Split** *pieces* cuts each solid into about **Pieces** (2 to 512)
+  irregular shards: Voronoi cells round points scattered inside it by **Seed**,
+  each clipped out of the solid plane by plane and its cuts capped. *Letters*
+  breaks a 3D text into its letters: every outline that stands alone with the
+  holes inside it (the dot of an i is a letter of its own). *Letters then
+  pieces* does both. **Impact** x, y, z (pixels from the solid's middle, in its
+  own frame) and **Focus** (0 to 1) gather the cracks: small shards near the
+  impact, large ones away from it. The pieces stay where they were, so the
+  solid looks whole until a Rigid bodies node moves them; the same solid cut the
+  same way is cut once and kept. Image cards, models, splats and shadow catchers
+  pass through whole. A solid that is not closed stays whole.
+- **Rigid bodies**: from **Start** seconds on, the shapes, 3D texts, figures and
+  pieces on its Scene input move as solid bodies: they fall under **Gravity**
+  (pixels a second, every second, downwards), collide with each other, slide,
+  bounce and come to rest in piles. Before Start they move as their scene says
+  (key a title flying in); at Start each sets off with the speed and turn it had
+  just before. **Bounce** is about the share of its speed a body keeps when it
+  hits something, **Friction** how hard bodies grip what they slide over (0 is
+  ice), **Drag** the share of their speed the air takes each second. **Floor**
+  adds an endless floor **Floor offset** pixels below the frame's bottom edge.
+  The scene on the optional **Colliders** input is drawn as part of the scene and
+  hit but never moved: planes, image cards and boxes are met exactly, an even
+  sphere as a ball, a model as its box, anything else as balls inside it; keyed
+  colliders move and push bodies as they go. **Burst** throws bodies away from
+  burst x, y, z (pixels from the frame's middle at depth 0) at up to that many
+  pixels a second at Start, half of it **Burst reach** pixels away; **Spin** sets
+  each turning at up to that many degrees a second (**Seed** picks the
+  directions). Each body touches things through up to **Detail** balls (4 to
+  256) filling it, with one at each of its outer corners; more follow its shape
+  more closely and cost more. The settings are read once, at Start; keys on them
+  are not followed. The simulation is worked out on the CPU in fixed steps
+  (position-based rigid bodies: at least 960 small steps a second, more when
+  things move fast), recorded 60 times a second and read back between records,
+  so the same setup always moves the same way, at any frame and in any order;
+  it is worked out once and kept (eight setups at a time), and any change to a
+  node that feeds it starts it again. The first look at a late moment takes the
+  longest: about 200 pieces cost roughly two seconds of work for each second
+  simulated. Bodies that stay still a moment while touching something rest
+  until something moving reaches them. At most 2048 bodies and 300 seconds of
+  simulation. Image cards, models and splats are left where their scene puts
+  them.
 - **Light**: point, spot (cone and softness), sun or **area**, pointing along −z
   before rotation (a sun is parallel light: where it stands changes nothing, only its
   rotation or its Aim at, so an unturned sun lights everything from the camera's side), or at its **Aim at** object, marker or 3D transform from wherever it is placed (a row

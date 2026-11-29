@@ -394,6 +394,28 @@ impl Inspect for veylvik_document::nodes::Flutter3d {
         ui.weak("Waves through everything on its Scene input, like a banner in wind. Give flat shapes enough Detail to bend smoothly; particles born on them ride the waves.");
     }
 }
+impl Inspect for veylvik_document::nodes::Fracture3d {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        use veylvik_document::nodes::FractureSplit::*;
+        ui.weak("Breaks the solids on its Scene input into closed pieces. They stay in place until a Rigid bodies node lets them fall.");
+        cx.dirty |= kind(
+            ui,
+            "Split",
+            &mut self.split,
+            &[
+                (Pieces, "Into shards"),
+                (Letters, "Into letters"),
+                (LettersThenPieces, "Letters, then shards"),
+            ],
+        );
+    }
+}
+impl Inspect for veylvik_document::nodes::RigidBodies3d {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        ui.weak("From Start on, the solids on its Scene input fall, collide and pile up; before it they move as their scene says. Shapes on Colliders are hit but never moved. Settings are read once, at Start.");
+        cx.dirty |= ui.checkbox(&mut self.floor, "Floor").changed();
+    }
+}
 impl Inspect for MergeScenes {
     fn inspect(&mut self, ui: &mut egui::Ui, _cx: &mut InspectCx<'_>) {
         ui.weak("Combines up to eight scenes; depth decides what is in front.");

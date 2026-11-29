@@ -41,3 +41,5 @@ impl RenderNode for Figure3d {}
 impl RenderNode for Marker3d {}
 impl RenderNode for Volume3d {}
 impl RenderNode for veylvik_document::nodes::Flutter3d {}
+impl RenderNode for veylvik_document::nodes::Fracture3d {}
+impl RenderNode for veylvik_document::nodes::RigidBodies3d {}
