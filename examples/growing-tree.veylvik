@@ -1,0 +1,171 @@
+{
+  "frame_count": 120,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "height": 1080,
+  "nodes": {
+    "360687d1-825c-47c4-aa57-c7a499b6ef7e": {
+      "id": "360687d1-825c-47c4-aa57-c7a499b6ef7e",
+      "inputs": {
+        "image": "4c7a0fdd-0d16-48da-88f0-b4a85f4897b0"
+      },
+      "label": "Glow",
+      "operation": {
+        "intensity": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "knee": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "radius": {
+          "kind": "constant",
+          "value": 80.0
+        },
+        "streak": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "threshold": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "tint": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "type": "bloom"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "48c2d398-39af-44a9-b6f5-5f91797db6b1": {
+      "id": "48c2d398-39af-44a9-b6f5-5f91797db6b1",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          0.012000000104308128,
+          0.014000000432133675,
+          0.02199999988079071,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "4c7a0fdd-0d16-48da-88f0-b4a85f4897b0": {
+      "id": "4c7a0fdd-0d16-48da-88f0-b4a85f4897b0",
+      "inputs": {},
+      "label": "Tree",
+      "operation": {
+        "angle": {
+          "kind": "constant",
+          "value": -90.0
+        },
+        "bend": {
+          "kind": "constant",
+          "value": 0.25
+        },
+        "branches": 2,
+        "color": [
+          2.4000000953674316,
+          1.5,
+          0.6000000238418579,
+          1.0
+        ],
+        "generations": 8,
+        "growth": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 5
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 91
+              },
+              "value": 1.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "jitter": {
+          "kind": "constant",
+          "value": 14.0
+        },
+        "length": {
+          "kind": "constant",
+          "value": 230.0
+        },
+        "seed": 3,
+        "shrink": {
+          "kind": "constant",
+          "value": 0.7400000095367432
+        },
+        "spread": {
+          "kind": "constant",
+          "value": 46.0
+        },
+        "taper": {
+          "kind": "constant",
+          "value": 0.6800000071525574
+        },
+        "type": "growth",
+        "width": {
+          "kind": "constant",
+          "value": 16.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 1040.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "52c92631-0743-4ec9-a17d-769ffcf5bf47": {
+      "id": "52c92631-0743-4ec9-a17d-769ffcf5bf47",
+      "inputs": {
+        "background": "48c2d398-39af-44a9-b6f5-5f91797db6b1",
+        "foreground": "360687d1-825c-47c4-aa57-c7a499b6ef7e"
+      },
+      "label": "Over",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    }
+  },
+  "output": "52c92631-0743-4ec9-a17d-769ffcf5bf47",
+  "saved_by": "0.1.0",
+  "schema": 1,
+  "width": 1920
+}

@@ -146,7 +146,7 @@ cargo build --workspace --release --locked
 ./target/release/veylvik render /tmp/energy.veylvik /tmp/frame.exr 24 24
 ```
 
-The toolchain is pinned to Rust 1.98.1 in `rust-toolchain.toml`. File dialogs use the desktop portal. See [Build and run](docs/reference.md#build-and-run) for every command.
+The [getting started](docs/getting-started.md) guide walks a first session, from opening one of the example projects in [`examples`](examples) to exporting a video. The toolchain is pinned to Rust 1.98.1 in `rust-toolchain.toml`. File dialogs use the desktop portal. See [Build and run](docs/reference.md#build-and-run) for every command.
 
 ## Automation and assistants
 
@@ -164,6 +164,7 @@ Read the [MCP reference](docs/reference.md#mcp) for the tools and command schema
 
 ## Documentation and development
 
+- [Getting started](docs/getting-started.md)
 - [Features](docs/features.md)
 - [Reference](docs/reference.md)
 - [Native editor](docs/reference.md#native-editor)

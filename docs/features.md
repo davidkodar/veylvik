@@ -14,7 +14,7 @@ Everything Veylvik can do today, area by area. Veylvik is a native Rust node com
 - **Add node** button, **Add → Search nodes…** or **Tab**: searchable picker over all registered node types, recipes and text outlines (by name or description); Up/Down, Enter to add, Escape cancels.
 - New effects connect to the selected node; procedural nodes appear where the picker opened.
 - Gradient endpoints and shape defaults follow the composition size.
-- **Add** menu submenus: Generators (Solid, Noise, Fractal noise, Gradient, Procedural fire, Dust, Particles, Force, Drips, Smoke, fog and clouds); Masks and shapes (Ellipse, Rectangle, Path mask, Channel mask, Grow/shrink, Combine masks); Transform and distort (Affine transform, Transform, Repeat, Displace, Lens distortion, Grid warp, Shape warp); Colour and filters (Exposure, Colour correct, LUT, OCIO, Colorize, Blur, Bloom, Light wrap, Zoom blur, Custom shader, OpenFX effect, Match grain, Lens blur); Time and motion (Motion blur, Time remap, Optical flow, Sound); Compositing (Merge, Blend, Fade, Apply mask, Surface blend); 3D (shapes, 3D text, image cards, Own size, models, transforms, Merge scenes, cameras, lights, environments, point clouds, particle copies, camera projection, Gaussian splats, Figure, Marker, Flutter, Render scene); Materials and light; Keying; Tracking. Every node type is in exactly one submenu or has its own entry.
+- **Add** menu submenus: Generators (Solid, Noise, Fractal noise, Gradient, Procedural fire, Dust, Particles, Force, Drips, Smoke, fog and clouds); Masks and shapes (Ellipse, Rectangle, Path mask, Shapes, Growth, Paint, Channel mask, Grow/shrink, Combine masks); Transform and distort (Affine transform, Transform, Repeat, Displace, Lens distortion, Grid warp, Shape warp); Colour and filters (Exposure, Colour correct, LUT, OCIO, Colorize, Blur, Bloom, Light wrap, Zoom blur, Custom shader, OpenFX effect, Match grain, Lens blur); Time and motion (Motion blur, Time remap, Optical flow, Sound); Compositing (Merge, Blend, Fade, Apply mask, Surface blend); 3D (shapes, 3D text, image cards, Own size, models, transforms, Merge scenes, cameras, lights, environments, point clouds, particle copies, camera projection, Gaussian splats, Figure, Marker, Flutter, Render scene); Materials and light; Keying; Tracking. Every node type is in exactly one submenu or has its own entry.
 - **Add → Image or footage…**, **Add → Text**, **Add → Text outlines…**, **Add → Effect library…**.
 - Editable recipes: **Glow effect**, **Outline effect**.
 - **Find** / **Ctrl+F**: locate a node by name, operation type or UUID (all words, case-insensitive), Enter selects and previews it.
@@ -137,6 +137,16 @@ Everything Veylvik can do today, area by area. Veylvik is a native Rust node com
 - Occlusion outlines can be animated with the path animation tools; no automatic object detection.
 - Animate a whole mask with an Affine transform node.
 
+## Motion design
+
+- **Outlines** on Path, Rectangle, Ellipse, Text and every shape in a Shapes node: fill on or off, a stroke of any width in its own colour (brighter than white allowed), flat, round or square caps, sharp, round or cut corners, dashes (dash, gap, keyable offset for marching ants) and trim (start, end, offset; keyed, it draws an outline on at an even speed). Open lines as well as closed outlines; the pen finishes an open line with Enter.
+- **Letters** text animation: each character, word or line starts at its own opacity, offset, size, turn and blur and comes to rest, staggered first to last, last to first, middle out, ends in or at random, with an even, settling, smooth or overshooting movement; a blurred letter comes into focus without a step, and an outlined text's strokes fade with it.
+- **Shapes** node: up to 64 shapes in one node, each with fill and stroke colours, trim and opacity, laid together in scene-linear light; points edited in the viewer. An SVG drawing in plain colours imports as one Shapes node, and 3D text extrudes it.
+- **Path following and parenting**: an Affine transform rides a Path or Shapes node (Along, Turn with path) and moves with a parent transform, through chains of parents.
+- **Repeat** in steps (rings, spirals, fans: each copy turned, sized and moved one step on from the last) or along a path (copies spread and marching, turned with it).
+- **Growth**: branching lines grown generation by generation from one root (trees, lightning, veins, circuitry), keyed by one Growth setting.
+- **wiggle(frequency, amount, seed)** in expressions: a smooth wandering shake for any animatable setting.
+
 ## Text and titles
 
 - **Text** node: editable GPU vector text from bundled, embedded or installed fonts; white alpha source for any material or colour.
@@ -210,7 +220,7 @@ Everything Veylvik can do today, area by area. Veylvik is a native Rust node com
 - **Lens blur**: round out-of-focus bokeh up to 128 px with a highlight boost and threshold; single-pixel lights become solid discs; animate the radius for a rack focus. Connect a depth pass (such as Blender's Depth layer) and set Focus for real depth of field: the focus depth stays sharp, blur grows with distance from it, and sharp foreground does not smear into the blurred background.
 - **Multi-layer OpenEXR**: Footage reads any layer of Blender-style multi-layer EXR stills and sequences (Combined, Depth, Normal, light groups and other passes) from a Layer menu; ZIP, PIZ, DWAA and the other common compressions.
 - **Transform**: X/Y translation, bilinear.
-- **Repeat**: copies of the picture in a grid (up to 32 across and down), each a step from the last and optionally fainter; animate the steps to spread them out.
+- **Repeat**: copies of the picture in a grid (up to 32 across and down), in steps round a ring or spiral, or along a drawn path, each optionally fainter (see Motion design).
 - **Zoom blur**: streaks out from a centre, as a fast push in.
 - **Light wrap**: the background's light spills a little over the foreground's edges, so a layer sits in a plate.
 - **Affine transform**: X/Y translate, signed X/Y scale (flip), clockwise rotation, pivot.
@@ -502,6 +512,7 @@ Details: [Subject segmentation](subject-segmentation.md).
 - Audio: AAC 48 kHz stereo 192 kbit/s; sound of every Footage node feeding the output, at timeline position and trims.
 - **Include footage audio** toggle; **Music** file with level −60 to +12 dB.
 - Cancel discards the partial file; an existing file is replaced only when you confirm it in the save window; published atomically.
+- **Picks up after a crash**: a video is encoded in parts of 240 frames beside the output and joined at the end; exporting the same thing again keeps the finished parts and goes on from the first missing one. An image sequence cut short goes on in its folder the same way.
 - Crop (`--crop` / `region`) and preview-node (`--node`) rendering in CLI/MCP.
 
 ## Project safety

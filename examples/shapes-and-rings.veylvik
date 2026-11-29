@@ -1,0 +1,704 @@
+{
+  "frame_count": 120,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "height": 1080,
+  "nodes": {
+    "0d8969a2-b381-4aa1-9984-4f807357c291": {
+      "id": "0d8969a2-b381-4aa1-9984-4f807357c291",
+      "inputs": {
+        "image": "31624c27-2724-48b9-b800-30af46f7ba60"
+      },
+      "label": "Turning",
+      "operation": {
+        "along": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "pivot_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "pivot_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "rotation": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 120
+              },
+              "value": 90.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "turn": false,
+        "type": "affine",
+        "x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 0.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "31624c27-2724-48b9-b800-30af46f7ba60": {
+      "id": "31624c27-2724-48b9-b800-30af46f7ba60",
+      "inputs": {
+        "image": "bceaa239-a3d3-4139-b7ed-945292ea05ad"
+      },
+      "label": "Ring of dots",
+      "operation": {
+        "anchor_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "anchor_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "columns": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "count": {
+          "kind": "constant",
+          "value": 12.0
+        },
+        "fade": {
+          "kind": "constant",
+          "value": 0.03999999910593033
+        },
+        "grow": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "mode": "steps",
+        "orient": false,
+        "rows": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "slide": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "spread": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "step_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "step_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "turn": {
+          "kind": "constant",
+          "value": 30.0
+        },
+        "type": "repeat"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "4ce26fd9-fda2-44d6-921d-5d971036be38": {
+      "id": "4ce26fd9-fda2-44d6-921d-5d971036be38",
+      "inputs": {},
+      "label": "Badge",
+      "operation": {
+        "shapes": [
+          {
+            "dash": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "dash_offset": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "fill": true,
+            "fill_color": [
+              0.05000000074505806,
+              0.25,
+              0.6000000238418579,
+              1.0
+            ],
+            "gap": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "geometry": {
+              "commands": [
+                {
+                  "command": "move",
+                  "to": [
+                    960.0,
+                    360.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    1059.4112548828125,
+                    360.0
+                  ],
+                  "control2": [
+                    1140.0,
+                    440.5887451171875
+                  ],
+                  "to": [
+                    1140.0,
+                    540.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    1140.0,
+                    639.4112548828125
+                  ],
+                  "control2": [
+                    1059.4112548828125,
+                    720.0
+                  ],
+                  "to": [
+                    960.0,
+                    720.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    860.5887451171875,
+                    720.0
+                  ],
+                  "control2": [
+                    780.0,
+                    639.4112548828125
+                  ],
+                  "to": [
+                    780.0,
+                    540.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    780.0,
+                    440.5887451171875
+                  ],
+                  "control2": [
+                    860.5887451171875,
+                    360.0
+                  ],
+                  "to": [
+                    960.0,
+                    360.0
+                  ]
+                },
+                {
+                  "command": "close"
+                }
+              ],
+              "fill_rule": "non_zero"
+            },
+            "label": "Disc",
+            "line": {
+              "caps": "butt",
+              "joins": "miter"
+            },
+            "opacity": {
+              "kind": "constant",
+              "value": 1.0
+            },
+            "stroke_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "stroke_width": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "trim_end": {
+              "kind": "constant",
+              "value": 1.0
+            },
+            "trim_offset": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "trim_start": {
+              "kind": "constant",
+              "value": 0.0
+            }
+          },
+          {
+            "dash": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "dash_offset": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "fill": false,
+            "fill_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "gap": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "geometry": {
+              "commands": [
+                {
+                  "command": "move",
+                  "to": [
+                    960.0,
+                    330.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    1075.9798583984375,
+                    330.0
+                  ],
+                  "control2": [
+                    1170.0,
+                    424.02020263671875
+                  ],
+                  "to": [
+                    1170.0,
+                    540.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    1170.0,
+                    655.9797973632812
+                  ],
+                  "control2": [
+                    1075.9798583984375,
+                    750.0
+                  ],
+                  "to": [
+                    960.0,
+                    750.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    844.0202026367188,
+                    750.0
+                  ],
+                  "control2": [
+                    750.0,
+                    655.9797973632812
+                  ],
+                  "to": [
+                    750.0,
+                    540.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    750.0,
+                    424.02020263671875
+                  ],
+                  "control2": [
+                    844.0202026367188,
+                    330.0
+                  ],
+                  "to": [
+                    960.0,
+                    330.0
+                  ]
+                },
+                {
+                  "command": "close"
+                }
+              ],
+              "fill_rule": "non_zero"
+            },
+            "label": "Ring",
+            "line": {
+              "caps": "butt",
+              "joins": "miter"
+            },
+            "opacity": {
+              "kind": "constant",
+              "value": 1.0
+            },
+            "stroke_color": [
+              1.600000023841858,
+              1.600000023841858,
+              1.7999999523162842,
+              1.0
+            ],
+            "stroke_width": {
+              "kind": "constant",
+              "value": 10.0
+            },
+            "trim_end": {
+              "keys": [
+                {
+                  "time": {
+                    "rate": 24,
+                    "ticks": 5
+                  },
+                  "value": 0.0
+                },
+                {
+                  "time": {
+                    "rate": 24,
+                    "ticks": 43
+                  },
+                  "value": 1.0
+                }
+              ],
+              "kind": "smooth"
+            },
+            "trim_offset": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "trim_start": {
+              "kind": "constant",
+              "value": 0.0
+            }
+          },
+          {
+            "dash": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "dash_offset": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "fill": true,
+            "fill_color": [
+              1.0,
+              0.75,
+              0.30000001192092896,
+              1.0
+            ],
+            "gap": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "geometry": {
+              "commands": [
+                {
+                  "command": "move",
+                  "to": [
+                    902.0,
+                    470.0
+                  ]
+                },
+                {
+                  "command": "line",
+                  "to": [
+                    1018.0,
+                    470.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    1024.62744140625,
+                    470.0
+                  ],
+                  "control2": [
+                    1030.0,
+                    475.3725891113281
+                  ],
+                  "to": [
+                    1030.0,
+                    482.0
+                  ]
+                },
+                {
+                  "command": "line",
+                  "to": [
+                    1030.0,
+                    598.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    1030.0,
+                    604.62744140625
+                  ],
+                  "control2": [
+                    1024.62744140625,
+                    610.0
+                  ],
+                  "to": [
+                    1018.0,
+                    610.0
+                  ]
+                },
+                {
+                  "command": "line",
+                  "to": [
+                    902.0,
+                    610.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    895.37255859375,
+                    610.0
+                  ],
+                  "control2": [
+                    890.0,
+                    604.62744140625
+                  ],
+                  "to": [
+                    890.0,
+                    598.0
+                  ]
+                },
+                {
+                  "command": "line",
+                  "to": [
+                    890.0,
+                    482.0
+                  ]
+                },
+                {
+                  "command": "cubic",
+                  "control1": [
+                    890.0,
+                    475.3725891113281
+                  ],
+                  "control2": [
+                    895.37255859375,
+                    470.0
+                  ],
+                  "to": [
+                    902.0,
+                    470.0
+                  ]
+                },
+                {
+                  "command": "close"
+                }
+              ],
+              "fill_rule": "non_zero"
+            },
+            "label": "Square",
+            "line": {
+              "caps": "butt",
+              "joins": "miter"
+            },
+            "opacity": {
+              "kind": "constant",
+              "value": 1.0
+            },
+            "stroke_color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "stroke_width": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "trim_end": {
+              "kind": "constant",
+              "value": 1.0
+            },
+            "trim_offset": {
+              "kind": "constant",
+              "value": 0.0
+            },
+            "trim_start": {
+              "kind": "constant",
+              "value": 0.0
+            }
+          }
+        ],
+        "type": "shapes"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "5210be3a-f2e7-4358-9337-525895ac0eef": {
+      "id": "5210be3a-f2e7-4358-9337-525895ac0eef",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          0.012000000104308128,
+          0.014000000432133675,
+          0.02199999988079071,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "62f07c3d-5e00-4270-bd93-c58032e0d1fb": {
+      "id": "62f07c3d-5e00-4270-bd93-c58032e0d1fb",
+      "inputs": {
+        "background": "5210be3a-f2e7-4358-9337-525895ac0eef",
+        "foreground": "4ce26fd9-fda2-44d6-921d-5d971036be38"
+      },
+      "label": "Over",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "b88fbf5c-4aff-4c5c-8feb-352ffcf6ae35": {
+      "id": "b88fbf5c-4aff-4c5c-8feb-352ffcf6ae35",
+      "inputs": {
+        "background": "62f07c3d-5e00-4270-bd93-c58032e0d1fb",
+        "foreground": "0d8969a2-b381-4aa1-9984-4f807357c291"
+      },
+      "label": "Over",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "bceaa239-a3d3-4139-b7ed-945292ea05ad": {
+      "id": "bceaa239-a3d3-4139-b7ed-945292ea05ad",
+      "inputs": {},
+      "label": "Dot",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 14.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 14.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "kind": "constant",
+          "value": 1300.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    }
+  },
+  "output": "b88fbf5c-4aff-4c5c-8feb-352ffcf6ae35",
+  "saved_by": "0.1.0",
+  "schema": 1,
+  "width": 1920
+}
