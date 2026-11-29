@@ -1,4 +1,6 @@
-//! Bounded sequence export. Only a completed manifest denotes a complete sequence.
+//! Bounded sequence export. Only a completed manifest denotes a complete sequence; one cut
+//! short (cancelled, or stopped by a crash) goes on from its first missing frame when the
+//! same export is started again into its folder.
 use crate::Result;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -27,7 +29,8 @@ pub struct ExportLayer {
 pub const MOST_LAYERS: usize = 16;
 /// Compile and load sources once, then render one frame at a time into a new directory.
 /// `progress(completed, total)` may return false to cancel between frames. Completed
-/// frames remain usable on cancellation/failure. Existing directories are rejected.
+/// frames remain usable on cancellation/failure. An existing directory is rejected, unless
+/// it holds this same export cut short: then it goes on from the first frame missing.
 pub fn render_sequence(
     renderer: &Renderer,
     document: &Composition,
@@ -107,18 +110,53 @@ fn export(
         let inputs = load(&plan)?;
         layers.push((layer, plan, inputs));
     }
-    // Reserving a new directory ensures neither originals nor earlier renders
-    // become export targets. Per-file publication also refuses collisions.
-    std::fs::create_dir(directory)?;
+    // What names this export: a folder cut short is gone on with only for the same one.
+    let key = crate::video_parts::key(
+        &serde_json::to_vec(document)?,
+        &serde_json::to_vec(&json!({
+            "frames": request.frames, "format": request.format, "output": request.output,
+            "region": region, "layers": request.layers,
+        }))?,
+        "sequence",
+    );
     let manifest_path = directory.join("sequence.json");
-    let mut manifest = json!({
-        "schema":1, "status":"rendering", "format":request.format, "color_space":if request.format == crate::FrameFormat::Png { "srgb" } else { "linear_rec709" },
-        "alpha":if request.format == crate::FrameFormat::Png { "straight" } else { "premultiplied" }, "frames":request.frames, "count":total, "completed":0,
-        "file_pattern":format!("frame-%06d.{}",request.format.extension()), "file_start":0,
-        "output_node":request.output, "region":region
-    });
-    atomic_create(&manifest_path, &serde_json::to_vec_pretty(&manifest)?)?;
-    let mut completed = 0;
+    let file = |n: u32| directory.join(format!("frame-{n:06}.{}", request.format.extension()));
+    let (mut manifest, mut completed) = if directory.exists() {
+        // Only this export, unfinished: its frames so far are kept and it goes on.
+        let kept: Value = std::fs::read(&manifest_path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .ok_or_else(|| {
+                format!(
+                    "{} already exists; choose a new folder",
+                    directory.display()
+                )
+            })?;
+        if kept["key"] != json!(key) || kept["status"] == json!("complete") {
+            return Err(format!(
+                "{} holds another export or a finished one; choose a new folder",
+                directory.display()
+            )
+            .into());
+        }
+        // Every frame is published whole, so the first one missing is where it stopped.
+        let completed = (0..total).find(|n| !file(*n).exists()).unwrap_or(total);
+        (kept, completed)
+    } else {
+        // Reserving a new directory ensures neither originals nor earlier renders
+        // become export targets. Per-file publication also refuses collisions.
+        std::fs::create_dir(directory)?;
+        let manifest = json!({
+            "schema":1, "status":"rendering", "format":request.format, "color_space":if request.format == crate::FrameFormat::Png { "srgb" } else { "linear_rec709" },
+            "alpha":if request.format == crate::FrameFormat::Png { "straight" } else { "premultiplied" }, "frames":request.frames, "count":total, "completed":0,
+            "file_pattern":format!("frame-%06d.{}",request.format.extension()), "file_start":0,
+            "output_node":request.output, "region":region, "key": key
+        });
+        atomic_create(&manifest_path, &serde_json::to_vec_pretty(&manifest)?)?;
+        (manifest, 0)
+    };
+    manifest["status"] = json!("rendering");
+    atomic_write(&manifest_path, &serde_json::to_vec_pretty(&manifest)?)?;
     while completed < total && progress(completed, total) {
         let frame_index = i64::try_from(request.frames.start as i128 + completed as i128)?;
         let time = Time::at_frame(frame_index, request.frames.frame_rate)?;
@@ -133,10 +171,7 @@ fn export(
             &inputs,
         )?;
         let frame = renderer.read_frame(&frame)?;
-        let path = directory.join(format!(
-            "frame-{completed:06}.{}",
-            request.format.extension()
-        ));
+        let path = file(completed);
         let pixels = crate::export::sdr_pixels(&path, &frame.pixels, document.output_display());
         if layers.is_empty() {
             crate::export::save_frame_new(&path, region.width, region.height, &pixels)?;
@@ -184,6 +219,14 @@ fn export(
     Ok(json!({"directory":directory,"manifest":manifest}))
 }
 
+/// Whether `directory` holds a sequence export cut short, which exporting the same thing
+/// into it again goes on with (whether it is the same is checked when it starts).
+pub fn unfinished(directory: &Path) -> bool {
+    std::fs::read(directory.join("sequence.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .is_some_and(|m| m["key"].is_string() && m["status"] != json!("complete"))
+}
 /// How a layer's picture is named in the file, by what its node outputs.
 fn layer_kind(plan: &Plan, time: Time) -> Result<crate::export::LayerKind> {
     use crate::export::LayerKind;

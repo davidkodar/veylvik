@@ -37,6 +37,10 @@ impl Output {
     pub fn replaces(&self) -> bool {
         matches!(self, Self::Video(settings) if settings.replace)
     }
+    /// A sequence whose folder holds an export of it cut short: rendering goes on there.
+    pub fn goes_on_in(&self, path: &std::path::Path) -> bool {
+        matches!(self, Self::Sequence { .. }) && veylvik_io::sequence::unfinished(path)
+    }
     /// Record that the user agreed, in the save dialog, to replace the file there.
     /// Only a video is written as one file and put in place at the end.
     pub fn agree_to_replace(&mut self, replace: bool) {
@@ -124,7 +128,7 @@ impl Job {
         }
         document.validate().map_err(|e| e.to_string())?;
         veylvik_document::access::check(&document, &base, &reach)?;
-        if path.exists() && !output.replaces() {
+        if path.exists() && !output.replaces() && !output.goes_on_in(&path) {
             return Err(
                 "Choose a new output name; queued renders never replace existing files or folders."
                     .into(),
@@ -208,7 +212,7 @@ impl Job {
                 ));
             }
         }
-        if self.path.exists() && !self.output.replaces() {
+        if self.path.exists() && !self.output.replaces() && !self.output.goes_on_in(&self.path) {
             return Err(
                 "Output already exists. Retry to a new destination; existing output is preserved."
                     .into(),

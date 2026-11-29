@@ -95,14 +95,19 @@ Start and end are inclusive absolute frame indices at the composition's rational
 frame rate. Negative frame indices are supported. Each request allows 1–10000
 frames and validates every timestamp before writing. Optional `--node` and
 `--crop` work as for a single frame. Use `--format exr` for HDR OpenEXR frames;
-PNG remains the default. The output directory must not exist; its
-parent must already exist. Outputs never replace earlier renders.
+PNG remains the default. The output directory must not exist, unless it holds this same
+export cut short (see below); its parent must already exist. Outputs never replace earlier
+renders.
 
 Files are `frame-000000.png` or `frame-000000.exr` onward, with timing, region, source frame range, and
 completion recorded in `sequence.json`. Only `status: "complete"` denotes a
 finished sequence. Interrupted or failed jobs can leave a `rendering` manifest
 and usable completed frames. The library supports cancellation between frames,
-recorded as `cancelled`. CLI progress is newline-delimited JSON on stderr; the
+recorded as `cancelled`. The manifest also records a key naming the export (the composition,
+the frames, format, region, layers and this build); exporting the same thing again into a
+folder left `rendering` or `cancelled` keeps its frames and goes on from the first one
+missing, in the command line and Studio's render queue alike. A finished sequence, or a
+folder made by another export, is refused as before. CLI progress is newline-delimited JSON on stderr; the
 final result is JSON on stdout. One plan and source set serve the entire render,
 and frames are written one at a time. The manifest records format, color space and alpha convention. PNG and OpenEXR
 sequences use the same respective color and alpha rules as single-frame export;

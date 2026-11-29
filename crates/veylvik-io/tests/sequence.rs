@@ -55,12 +55,36 @@ fn check_sequence(format: veylvik_io::FrameFormat) {
     assert_eq!(result["manifest"]["completed"], 1);
     assert!(directory.join(&first).is_file());
     assert!(!directory.join(&second).exists());
+    let kept_first = std::fs::read(directory.join(&first)).unwrap();
+    // Another composition cannot go on in this folder, and leaves it as it was.
     let manifest = std::fs::read(directory.join("sequence.json")).unwrap();
-    assert!(render_sequence(&renderer, &doc, &root, &directory, request, |_, _| true).is_err());
+    let mut other = doc.clone();
+    other.width = 14;
+    assert!(render_sequence(&renderer, &other, &root, &directory, request, |_, _| true).is_err());
     assert_eq!(
         std::fs::read(directory.join("sequence.json")).unwrap(),
         manifest
     );
+    // The same export started again goes on from the frame it stopped at.
+    let mut resumed = Vec::new();
+    let result = render_sequence(
+        &renderer,
+        &doc,
+        &root,
+        &directory,
+        request,
+        |done, total| {
+            resumed.push((done, total));
+            true
+        },
+    )
+    .unwrap();
+    assert_eq!(resumed, [(1, 3), (2, 3), (3, 3)]);
+    assert_eq!(result["manifest"]["status"], "complete");
+    assert_eq!(std::fs::read(directory.join(&first)).unwrap(), kept_first);
+    assert!(directory.join(&second).is_file());
+    // Finished, it is never written into again.
+    assert!(render_sequence(&renderer, &doc, &root, &directory, request, |_, _| true).is_err());
     let directory = root.join("complete");
     let mut progress = Vec::new();
     let result = render_sequence(
