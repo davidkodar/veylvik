@@ -360,7 +360,7 @@ impl Session {
                 let request: crate::assets::text::OutlineRequest = serde_json::from_value(payload)?;
                 let outlined = crate::assets::text::outline(&self.asset_base, &request)?;
                 Ok(
-                    json!({"revision":self.document.revision(),"operation":{"type":"path","geometry":outlined.geometry},"glyph_count":outlined.glyph_count,"advance":outlined.advance,"line_count":outlined.line_count}),
+                    json!({"revision":self.document.revision(),"operation":veylvik_document::Operation::Path(veylvik_document::nodes::Path::filled(outlined.geometry.clone())),"glyph_count":outlined.glyph_count,"advance":outlined.advance,"line_count":outlined.line_count}),
                 )
             }
             "track_surface" => {

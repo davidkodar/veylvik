@@ -13,6 +13,8 @@ pub struct Pen {
     append: bool,
     knots: Vec<Knot>,
     pressed: bool,
+    /// Asked to finish the contour as an open line (Enter or Leave open).
+    finish_open: bool,
 }
 impl Pen {
     pub fn begin(&mut self) {
@@ -28,6 +30,10 @@ impl Pen {
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
             self.cancel();
+        } else if self.knots.len() >= 2
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+        {
+            self.finish_open = true;
         } else if ctx.input_mut(|i| {
             i.consume_key(egui::Modifiers::CTRL, egui::Key::Z)
                 || i.consume_key(egui::Modifiers::NONE, egui::Key::Backspace)
@@ -47,6 +53,13 @@ impl Pen {
                 .clicked()
             {
                 self.knots.pop();
+            }
+            if ui
+                .add_enabled(self.knots.len() >= 2, egui::Button::new("Leave open"))
+                .on_hover_text("Finish it as a line, not closed (Enter): give the mask a Stroke width to draw it")
+                .clicked()
+            {
+                self.finish_open = true;
             }
             if ui
                 .button("Cancel")
@@ -92,6 +105,17 @@ impl Pen {
                 v.y.clamp(-MAX_PATH_COORDINATE, MAX_PATH_COORDINATE),
             ]
         };
+        if std::mem::take(&mut self.finish_open) && self.knots.len() >= 2 {
+            let mut result = path.clone();
+            if !self.append {
+                result.commands.clear();
+            }
+            result.commands.extend(line(&self.knots));
+            if result.validate().is_ok() {
+                self.cancel();
+                return Some(result);
+            }
+        }
         let pointer = ui.input(|i| i.pointer.interact_pos());
         let close = pointer.is_some_and(|p| {
             self.knots.len() >= 3 && screen(self.knots[0].position).distance(p) <= 10.0
@@ -180,7 +204,7 @@ impl Pen {
         } else if close {
             "Click to close mask"
         } else {
-            "Click for corners · drag for curves · click first point to close · Esc cancels"
+            "Click for corners · drag for curves · click first point to close · Enter leaves it open as a line · Esc cancels"
         };
         painter.text(
             canvas.left_bottom() + egui::vec2(12.0, -14.0),
@@ -197,6 +221,28 @@ fn offset(k: Knot, sign: f32) -> [f32; 2] {
         (k.position[0] + sign * k.tangent[0]).clamp(-MAX_PATH_COORDINATE, MAX_PATH_COORDINATE),
         (k.position[1] + sign * k.tangent[1]).clamp(-MAX_PATH_COORDINATE, MAX_PATH_COORDINATE),
     ]
+}
+/// The knots as an open line, first to last.
+fn line(knots: &[Knot]) -> Vec<PathCommand> {
+    if knots.len() < 2 {
+        return vec![];
+    }
+    let mut result = vec![PathCommand::Move {
+        to: knots[0].position,
+    }];
+    for pair in knots.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        result.push(if a.tangent == [0.0; 2] && b.tangent == [0.0; 2] {
+            PathCommand::Line { to: b.position }
+        } else {
+            PathCommand::Cubic {
+                control1: offset(a, 1.0),
+                control2: offset(b, -1.0),
+                to: b.position,
+            }
+        });
+    }
+    result
 }
 fn contour(knots: &[Knot]) -> Vec<PathCommand> {
     if knots.len() < 3 {
@@ -227,6 +273,27 @@ fn contour(knots: &[Knot]) -> Vec<PathCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_line_left_open_runs_first_to_last_and_is_valid() {
+        let knot = |x: f32, tangent: [f32; 2]| Knot {
+            position: [x, 10.0],
+            tangent,
+        };
+        let commands = line(&[
+            knot(0.0, [0.0; 2]),
+            knot(50.0, [10.0, 0.0]),
+            knot(90.0, [0.0; 2]),
+        ]);
+        assert!(matches!(commands[0], PathCommand::Move { to: [0.0, 10.0] }));
+        assert_eq!(commands.len(), 3);
+        assert!(!commands.iter().any(|c| matches!(c, PathCommand::Close {})));
+        let mask = PathMask {
+            commands,
+            ..PathMask::default()
+        };
+        assert!(mask.validate().is_ok() && !mask.is_closed());
+        assert!(line(&[knot(0.0, [0.0; 2])]).is_empty());
+    }
     #[test]
     fn closing_curve_uses_first_and_last_tangents_and_is_valid() {
         let k = [

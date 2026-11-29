@@ -29,6 +29,7 @@ pub enum ParameterKind {
     ShaderCode,
     GridPoints,
     Strokes,
+    LineStyle,
     TextFeatures,
     TextContent,
     TextFont,
@@ -121,6 +122,7 @@ impl Parameter {
             ParameterKind::ShaderCode => json!(veylvik_shader::EXAMPLE),
             ParameterKind::GridPoints => json!(vec![[0.0f32; 2]; 16]),
             ParameterKind::Strokes => json!([]),
+            ParameterKind::LineStyle => json!(crate::vector::LineStyle::default()),
             ParameterKind::MediaTiming => json!(crate::media::Timing::default()),
             ParameterKind::FadeTiming => json!(crate::nodes::FadeTiming::default()),
             ParameterKind::Typography => json!(crate::text::Typography::default()),
@@ -310,6 +312,7 @@ impl Parameter {
                 json!({"type":"array","minItems":4,"maxItems":289,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":-8192,"maximum":8192}}})
             }
             ParameterKind::Strokes => crate::nodes::strokes_schema(),
+            ParameterKind::LineStyle => crate::vector::LineStyle::schema(),
             ParameterKind::FadeTiming => crate::nodes::fade_schema(),
             ParameterKind::MediaPlacement => {
                 json!({"type":"string","enum":crate::media::Placement::ALL})

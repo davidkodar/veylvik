@@ -141,6 +141,7 @@ impl Builder {
                     fill_rule: FillRule::NonZero,
                     commands,
                 },
+                ..crate::nodes::Path::filled(Default::default())
             }),
             &[],
         )

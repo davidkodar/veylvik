@@ -28,6 +28,7 @@ fn shaped_outlines_feed_document_nodes_and_gpu_rasterization() {
         Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry: path,
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[],
     );

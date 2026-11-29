@@ -142,6 +142,7 @@ fn path_nodes_render_cache_edit_and_preflight_without_external_assets() {
         Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry: geometry.clone(),
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[],
     );
@@ -211,6 +212,7 @@ fn vector_coverage_cache_survives_animation_and_yields_to_memory_pressure() {
         Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry: rectangles(FillRule::EvenOdd),
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[],
     );
@@ -281,6 +283,7 @@ fn vector_coverage_cache_survives_animation_and_yields_to_memory_pressure() {
         Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry: rectangles(FillRule::NonZero),
+            ..veylvik_document::nodes::Path::filled(Default::default())
         });
     renderer
         .render_frame(
@@ -342,6 +345,7 @@ fn animated_path_pixels_and_caches_follow_sampled_shape() {
         Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry,
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[],
     );
@@ -449,6 +453,7 @@ fn a_shape_kept_over_its_own_box_is_the_shape_drawn_over_the_whole_frame() {
             Operation::Path(nodes::Path {
                 tracked_at: None,
                 geometry: geometry.clone(),
+                ..nodes::Path::filled(Default::default())
             }),
             &[],
         );
@@ -504,6 +509,7 @@ fn a_drawing_of_many_shapes_is_drawn_once_and_found_again() {
                         Close {},
                     ],
                 },
+                ..nodes::Path::filled(Default::default())
             }),
             &[],
         );

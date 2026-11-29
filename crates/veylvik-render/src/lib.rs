@@ -7,6 +7,7 @@ mod environment_bake;
 mod gpu_session;
 mod layers;
 mod material_preview;
+pub mod outline;
 pub use material_preview::material_preview_revision;
 pub mod custom;
 pub mod flow;

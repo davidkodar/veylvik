@@ -65,6 +65,7 @@ pub fn run(args: &[String]) -> Result<()> {
         Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry: outlined.geometry,
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[],
     );

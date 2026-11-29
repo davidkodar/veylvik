@@ -202,6 +202,7 @@ pub fn build(id: &str) -> Result<Scene> {
                 fill_rule: FillRule::NonZero,
                 commands,
             },
+            ..veylvik_document::nodes::Path::filled(Default::default())
         })
     } else {
         title_text(if id == "neon_outline" { "NEON" } else { "FLOW" })

@@ -130,6 +130,9 @@ node!(ShapeWarp, SHAPE_WARP, [amount, reach], {
     fn validate(&self) -> Result<()> {
         self.from.validate()?;
         self.to.validate()?;
+        if !self.from.is_closed() || !self.to.is_closed() {
+            return fail("a shape warp's shapes must be closed outlines");
+        }
         let outlines = |path: &vector::PathMask| {
             path.commands
                 .iter()

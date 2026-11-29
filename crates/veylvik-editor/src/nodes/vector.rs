@@ -11,7 +11,50 @@ impl Inspect for veylvik_document::nodes::Path {
         let veylvik_document::nodes::Path {
             geometry,
             tracked_at,
+            fill,
+            stroke_width,
+            line,
+            ..
         } = self;
+        // What is drawn: the inside, the outline as a line, or both. The amounts (width,
+        // dashes, trim) are the sliders below and can be keyed to draw a line on.
+        ui.horizontal(|ui| {
+            cx.dirty |= ui
+                .checkbox(fill, "Fill")
+                .on_hover_text("Cover the inside; off, only the stroke is drawn")
+                .changed();
+            let stroked =
+                stroke_width.at(cx.time).is_ok_and(|w| w > 0.0) || stroke_width.keys().is_some();
+            if stroked {
+                ui.label("Caps");
+                egui::ComboBox::from_id_salt("path-caps")
+                    .selected_text(line.caps.label())
+                    .show_ui(ui, |ui| {
+                        for cap in veylvik_document::vector::LineCap::ALL {
+                            cx.dirty |= ui
+                                .selectable_value(&mut line.caps, cap, cap.label())
+                                .changed();
+                        }
+                    });
+                ui.label("Corners");
+                egui::ComboBox::from_id_salt("path-joins")
+                    .selected_text(line.joins.label())
+                    .show_ui(ui, |ui| {
+                        for join in veylvik_document::vector::LineJoin::ALL {
+                            cx.dirty |= ui
+                                .selectable_value(&mut line.joins, join, join.label())
+                                .changed();
+                        }
+                    });
+            }
+        });
+        if !*fill
+            && stroke_width.at(cx.time).is_ok_and(|w| w <= 0.0)
+            && stroke_width.keys().is_none()
+        {
+            ui.weak("Nothing is drawn: turn Fill on or give it a Stroke width.");
+        }
+        ui.weak("Trim start and end draw part of each outline; key them to draw a line on. Dash and Gap break the stroke into dashes.");
         // On a Planar track the mask rides the surface; its handles show it where it is seen,
         // so it can be drawn and corrected on any frame.
         if cx.wired.contains_key("track") {

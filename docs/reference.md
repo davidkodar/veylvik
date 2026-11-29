@@ -1334,7 +1334,7 @@ includes retained history statistics. Supported operations:
 | Ellipse | none | Center, X/Y radii, and radial feather in pixels |
 | Channel mask | image | Convert luminance, red, green, blue, or alpha into white mask coverage |
 | Mask | image, mask | Multiply premultiplied image by mask alpha; ignore mask RGB |
-| Path | none | Closed vector contours and fill rule |
+| Path | none | Vector contours (closed outlines or open lines), fill rule, fill, stroke, dashes and trim |
 | Blend | background, foreground | Blend mode and animated opacity |
 
 Scalar parameters accept constants or `linear`, `step`, `smooth`, and `monotone` keyframes.
@@ -1447,8 +1447,22 @@ Producer texture memory remains caller-owned, outside the buffer pool budget;
 each target allocation is capped, but the host must bound aggregate producer
 allocations. Submit producer writes on the shared queue before importing, and
 retain the target without modifying or destroying it until import returns.
-`veylvik_document::vector::PathMask` stores closed contours with line, quadratic,
-and cubic Bézier segments and nonzero/even-odd filling. `render_path_mask`
+`veylvik_document::vector::PathMask` stores contours with line, quadratic,
+and cubic Bézier segments and nonzero/even-odd filling. A contour ended by Close is an
+outline with an inside; one left open (the next Move, or the end of the commands, ends it)
+is a line, which a fill closes with a straight edge. Shape warp needs closed outlines.
+
+A Path node draws its contours filled (**Fill**), stroked, or both. **Stroke width**
+(pixels, 0 for none) draws a line centred on the outline; **Caps** end an open line flat,
+round or square (reaching half the width beyond its end), and **Corners** are sharp
+(mitred up to four times the width, then cut), round or cut. **Dash** and **Gap** (pixels)
+break the stroke into dashes, slid along it by **Dash offset**; a dash or a gap of 0 draws
+it whole. **Trim start** and **Trim end** draw only that share of each contour's length,
+measured from its first point, and **Trim offset** slides that span along it: round and
+round on a closed outline, stopping at the ends of an open line. Trim, width and dashes can
+be keyed, so a keyed Trim end from 0 to 1 draws a logo or a line on at an even speed. The
+whole drawing, stroke and trim included, names the shape in the frame and vector caches, so
+each change is drawn anew. `render_path_mask`
 produces a GPU frame suitable for `insert_gpu` and the Apply mask node. Geometry
 preparation uses Vello Hybrid on CPU; coverage rasterization uses Vulkan. The
 coverage target is 8-bit, while the masked image retains scene-linear HDR color.

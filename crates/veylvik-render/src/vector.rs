@@ -46,6 +46,17 @@ impl Renderer {
     /// Vello's bounded-input scratch allocations are outside `resource_stats` and
     /// the compositor buffer budget. Call `release_vector_resources` to free them.
     pub fn render_path_mask(&self, path: &PathMask, width: u32, height: u32) -> Result<GpuFrame> {
+        self.render_drawing(path, &crate::outline::Drawing::FILLED, width, height)
+    }
+    /// `path` drawn as `drawing` says: filled, stroked along its outline, or both, and
+    /// trimmed to part of each contour.
+    pub fn render_drawing(
+        &self,
+        path: &PathMask,
+        drawing: &crate::outline::Drawing,
+        width: u32,
+        height: u32,
+    ) -> Result<GpuFrame> {
         path.validate()?;
         if width == 0
             || height == 0
@@ -74,13 +85,22 @@ impl Renderer {
                 PathCommand::Close {} => geometry.close_path(),
             }
         }
+        let geometry = drawing.trimmed(&geometry);
         let mut scene = vello_hybrid::Scene::new(width as u16, height as u16);
         scene.set_paint(Color::from_rgb8(255, 255, 255));
         scene.set_fill_rule(match path.fill_rule {
             FillRule::NonZero => Fill::NonZero,
             FillRule::EvenOdd => Fill::EvenOdd,
         });
-        scene.fill_path(&geometry);
+        if drawing.fill && !geometry.is_empty() {
+            scene.fill_path(&geometry);
+        }
+        if let Some(style) = drawing.stroke_style()
+            && !geometry.is_empty()
+        {
+            scene.set_stroke(style);
+            scene.stroke_path(&geometry);
+        }
         let target = self.create_texture_target(width, height, wgpu::TextureFormat::Rgba8Unorm)?;
         let mut backend = self
             .vector_backend
@@ -139,7 +159,7 @@ impl Renderer {
 
 /// The box a path can cover in a frame, `[left, top, width, height]`, a pixel wider on
 /// every side for soft edges: its points and control points bound it. Never empty.
-fn bounds(path: &PathMask, width: u32, height: u32) -> [u32; 4] {
+fn bounds(path: &PathMask, reach: f32, width: u32, height: u32) -> [u32; 4] {
     let (mut low, mut high) = ([f32::MAX; 2], [f32::MIN; 2]);
     let mut take = |point: [f32; 2]| {
         for axis in 0..2 {
@@ -167,10 +187,11 @@ fn bounds(path: &PathMask, width: u32, height: u32) -> [u32; 4] {
         }
     }
     let frame = [width as f32, height as f32];
-    let left = (low[0] - 1.0).floor().clamp(0.0, frame[0] - 1.0) as u32;
-    let top = (low[1] - 1.0).floor().clamp(0.0, frame[1] - 1.0) as u32;
-    let right = ((high[0] + 1.0).ceil().clamp(0.0, frame[0]) as u32).max(left + 1);
-    let bottom = ((high[1] + 1.0).ceil().clamp(0.0, frame[1]) as u32).max(top + 1);
+    let pad = 1.0 + reach;
+    let left = (low[0] - pad).floor().clamp(0.0, frame[0] - 1.0) as u32;
+    let top = (low[1] - pad).floor().clamp(0.0, frame[1] - 1.0) as u32;
+    let right = ((high[0] + pad).ceil().clamp(0.0, frame[0]) as u32).max(left + 1);
+    let bottom = ((high[1] + pad).ceil().clamp(0.0, frame[1]) as u32).max(top + 1);
     [left, top, right - left, bottom - top]
 }
 /// The same path with `area`'s corner as its origin.
@@ -208,6 +229,7 @@ pub(crate) type Drawn = std::collections::BTreeMap<usize, (std::sync::Arc<GpuFra
 #[derive(Clone, PartialEq)]
 pub(crate) struct Key {
     geometry: PathMask,
+    drawing: crate::outline::Drawing,
     width: u32,
     height: u32,
 }
@@ -276,19 +298,23 @@ impl Renderer {
             if !visible.contains(&node.id) {
                 continue;
             }
-            let geometry = match &node.operation {
-                veylvik_document::Operation::Path(_) => {
-                    crate::layers::path_at(plan, node, request.time)?
-                }
-                veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) => {
-                    veylvik_text::outline(&node.operation, request.time).map_err(error)?
-                }
+            let (geometry, drawing) = match &node.operation {
+                veylvik_document::Operation::Path(path) => (
+                    crate::layers::path_at(plan, node, request.time)?,
+                    crate::outline::Drawing::of(path, request.time)
+                        .map_err(|e| error(format!("{}: {}", node.label, e.0)))?,
+                ),
+                veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) => (
+                    veylvik_text::outline(&node.operation, request.time).map_err(error)?,
+                    crate::outline::Drawing::FILLED,
+                ),
                 _ => continue,
             };
             keys.push((
                 index,
                 Key {
                     geometry,
+                    drawing,
                     width: plan.width,
                     height: plan.height,
                 },
@@ -333,7 +359,7 @@ impl Renderer {
             // covers a thousandth of a 4K frame, a title a few percent. Moved to its box,
             // a curve is flattened with other rounding, so an edge pixel may come out one
             // step of 255 apart from drawing it over the whole frame.
-            let area = bounds(&key.geometry, key.width, key.height);
+            let area = bounds(&key.geometry, key.drawing.reach(), key.width, key.height);
             if let Some((_, frame)) = prepared.iter().find(|(candidate, _)| candidate == &key) {
                 frames.insert(index, (frame.clone(), [area[0], area[1]]));
                 continue;
@@ -342,9 +368,10 @@ impl Renderer {
                 frame
             } else {
                 let frame = std::sync::Arc::new(if area == [0, 0, key.width, key.height] {
-                    self.render_path_mask(&key.geometry, key.width, key.height)?
+                    self.render_drawing(&key.geometry, &key.drawing, key.width, key.height)?
                 } else {
-                    self.render_path_mask(&moved(&key.geometry, area), area[2], area[3])?
+                    let moved = moved(&key.geometry, area);
+                    self.render_drawing(&moved, &key.drawing, area[2], area[3])?
                 });
                 cache.insert(key.clone(), frame.clone(), limit);
                 frame

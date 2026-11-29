@@ -38,6 +38,7 @@ fn shape(x: f32, y: f32, w: f32, h: f32) -> Operation {
                 Close {},
             ],
         },
+        ..nodes::Path::filled(Default::default())
     })
 }
 /// At frame `f` the shapes have moved `f` times; one crosses the right edge.

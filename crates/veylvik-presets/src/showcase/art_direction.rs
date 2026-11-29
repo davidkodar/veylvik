@@ -26,6 +26,7 @@ impl Art {
                     fill_rule: FillRule::NonZero,
                     commands,
                 },
+                ..veylvik_document::nodes::Path::filled(Default::default())
             }),
             &[],
         )

@@ -30,6 +30,7 @@ fn animated_mask_composition_matches_cli_and_mcp() {
         veylvik_document::Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry: veylvik_document::vector::PathMask::default(),
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[],
     );

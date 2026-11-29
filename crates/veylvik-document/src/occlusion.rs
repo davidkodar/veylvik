@@ -73,6 +73,7 @@ pub fn create(
         Operation::Path(crate::nodes::Path {
             tracked_at: None,
             geometry,
+            ..crate::nodes::Path::filled(Default::default())
         }),
         &[],
     );

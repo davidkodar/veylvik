@@ -179,6 +179,7 @@ pub fn procedural_demo() -> Composition {
                     fill_rule: FillRule::EvenOdd,
                     commands,
                 },
+                ..crate::nodes::Path::filled(Default::default())
             }),
             &[],
         );

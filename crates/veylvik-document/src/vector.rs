@@ -13,6 +13,74 @@ pub enum FillRule {
     EvenOdd,
 }
 
+/// How a stroke ends where a line stops.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum LineCap {
+    #[default]
+    Butt,
+    Round,
+    Square,
+}
+choices!(LineCap {
+    Butt,
+    Round,
+    Square
+});
+/// How a stroke turns a corner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum LineJoin {
+    #[default]
+    Miter,
+    Round,
+    Bevel,
+}
+choices!(LineJoin {
+    Miter,
+    Round,
+    Bevel
+});
+/// A stroke's ends and corners.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct LineStyle {
+    #[serde(default)]
+    pub caps: LineCap,
+    #[serde(default)]
+    pub joins: LineJoin,
+}
+impl LineStyle {
+    pub fn validate(&self) -> Result<()> {
+        Ok(())
+    }
+    pub fn schema() -> serde_json::Value {
+        let names = |all: &[&str]| serde_json::json!({"type":"string","enum":all});
+        serde_json::json!({"type":"object","properties":{
+            "caps": names(&["butt","round","square"]),
+            "joins": names(&["miter","round","bevel"]),
+        },"additionalProperties":false})
+    }
+}
+impl LineCap {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Butt => "Flat",
+            Self::Round => "Round",
+            Self::Square => "Square",
+        }
+    }
+}
+impl LineJoin {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Miter => "Sharp",
+            Self::Round => "Round",
+            Self::Bevel => "Cut",
+        }
+    }
+}
+
 /// Coordinates use composition pixels, with x rightwards and y downwards.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
@@ -35,8 +103,9 @@ pub enum PathCommand {
     Close {},
 }
 
-/// Closed contours form one fill, so holes follow the selected winding rule.
-/// Open contours are rejected rather than silently closed during rendering.
+/// Contours form one fill, so holes follow the selected winding rule. A contour left open
+/// (not ended by Close) is a line: a stroke follows it end to end, and a fill closes it
+/// with a straight edge.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PathMask {
@@ -46,6 +115,19 @@ pub struct PathMask {
     pub commands: Vec<PathCommand>,
 }
 impl PathMask {
+    /// Whether every contour is ended by Close: an outline with an inside.
+    pub fn is_closed(&self) -> bool {
+        let mut open = false;
+        for command in &self.commands {
+            match command {
+                PathCommand::Move { .. } if open => return false,
+                PathCommand::Move { .. } => open = true,
+                PathCommand::Close {} => open = false,
+                _ => {}
+            }
+        }
+        !open
+    }
     pub fn validate(&self) -> Result<()> {
         if self.commands.is_empty() || self.commands.len() > MAX_PATH_COMMANDS {
             return fail("path must contain 1..4096 commands");
@@ -72,8 +154,8 @@ impl PathMask {
             }
             match command {
                 PathCommand::Move { .. } => {
-                    if open {
-                        return fail("close the current contour before moving");
+                    if open && segments == 0 {
+                        return fail("a contour needs at least one segment");
                     }
                     open = true;
                     segments = 0;
@@ -92,8 +174,8 @@ impl PathMask {
                 }
             }
         }
-        if open {
-            return fail("path contour must end with close");
+        if open && segments == 0 {
+            return fail("a contour needs at least one segment");
         }
         validate_keys(self)?;
         Ok(())

@@ -178,14 +178,13 @@ impl super::Studio {
         let result = (|| -> Result<NodeId, Box<dyn std::error::Error>> {
             if pending.redraw {
                 let mut node = self.project.document.snapshot().nodes[&pending.owner].clone();
-                // A new outline; whatever the mask followed it still follows.
-                let tracked_at = match &node.operation {
-                    Operation::Path(path) => path.tracked_at,
-                    _ => None,
-                };
-                node.operation = Operation::Path(veylvik_document::nodes::Path {
-                    tracked_at,
-                    geometry,
+                // A new outline; the mask keeps its stroke, trim and what it followed.
+                node.operation = Operation::Path(match &node.operation {
+                    Operation::Path(path) => veylvik_document::nodes::Path {
+                        geometry,
+                        ..path.clone()
+                    },
+                    _ => veylvik_document::nodes::Path::filled(geometry),
                 });
                 self.project.apply(&[Command::Put {
                     node: Box::new(node),

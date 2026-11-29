@@ -14,17 +14,80 @@ pub struct Path {
     /// track's own reference frame. Not written when None.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tracked_at: Option<crate::Time>,
+    /// Whether the inside is covered; off leaves only the stroke.
+    #[serde(default = "yes")]
+    pub fill: bool,
+    /// The line drawn along the outline, in pixels (0: none), centred on it.
+    #[serde(default = "zero")]
+    pub stroke_width: Scalar,
+    #[serde(default)]
+    pub line: vector::LineStyle,
+    /// Dashes along the stroke: drawn `dash` pixels, then `gap` pixels left out (a dash
+    /// of 0 draws it whole), the pattern slid along by `dash_offset` pixels.
+    #[serde(default = "zero")]
+    pub dash: Scalar,
+    #[serde(default = "zero")]
+    pub gap: Scalar,
+    #[serde(default = "zero")]
+    pub dash_offset: Scalar,
+    /// The part of each outline drawn, as shares of its length from its first point:
+    /// from `trim_start` to `trim_end`, slid along by `trim_offset` (a closed outline goes
+    /// round; an open one stops at its ends). 0 to 1 draws it all; keyed, it draws on.
+    #[serde(default = "zero")]
+    pub trim_start: Scalar,
+    #[serde(default = "one")]
+    pub trim_end: Scalar,
+    #[serde(default = "zero")]
+    pub trim_offset: Scalar,
+}
+fn yes() -> bool {
+    true
+}
+fn zero() -> Scalar {
+    Scalar::from(0.0)
+}
+fn one() -> Scalar {
+    Scalar::from(1.0)
+}
+impl Path {
+    /// A filled shape with no stroke, drawn whole: how a Path was before strokes.
+    pub fn filled(geometry: vector::PathMask) -> Self {
+        Self {
+            geometry,
+            tracked_at: None,
+            fill: true,
+            stroke_width: zero(),
+            line: vector::LineStyle::default(),
+            dash: zero(),
+            gap: zero(),
+            dash_offset: zero(),
+            trim_start: zero(),
+            trim_end: one(),
+            trim_offset: zero(),
+        }
+    }
 }
 
 pub static PATH: NodeType = NodeType {
     type_id: "path",
     version: 1,
     label: "Path mask",
-    description: "Closed vector contours rasterized into an antialiased white alpha mask. Optional geometry.keys animate matching points with linear interpolation; point counts and segment types must match at every key. Connect a Planar track to the optional track input and the shape follows the tracked surface (move, turn, scale and perspective) from tracked_at ({ticks, rate}; null = the track's reference frame), the moment its points and keys are drawn against; keys still shape it, so it can be corrected where the track drifts. The track is read as motion only: its picture is not made.",
+    description: "Vector contours drawn into an antialiased white alpha mask: filled (Fill), stroked along the outline (Stroke width pixels, centred on it, with caps, joins and dashes: Dash pixels drawn then Gap left out, slid by Dash offset), or both. A contour ended by Close is an outline with an inside; one left open is a line (its fill is closed by a straight edge). Trim start and Trim end draw only that share of each contour's length from its first point, slid along by Trim offset (round and round on a closed outline); key them to draw a line on. Optional geometry.keys animate matching points with linear interpolation; point counts and segment types must match at every key. Connect a Planar track to the optional track input and the shape follows the tracked surface (move, turn, scale and perspective) from tracked_at ({ticks, rate}; null = the track's reference frame), the moment its points and keys are drawn against; keys still shape it, so it can be corrected where the track drifts. The track is read as motion only: its picture is not made.",
     inputs: &["track"],
     optional: &["track"],
     output: PortKind::Image,
-    parameters: &[other("geometry", ParameterKind::Path, "pixels")],
+    parameters: &[
+        other("geometry", ParameterKind::Path, "pixels"),
+        other("fill", ParameterKind::Boolean, "covers the inside"),
+        scalar("stroke_width", "pixels", 0.0, 4000.0, 0.0),
+        other("line", ParameterKind::LineStyle, "caps and joins"),
+        scalar("dash", "pixels", 0.0, 10000.0, 0.0),
+        scalar("gap", "pixels", 0.0, 10000.0, 0.0),
+        scalar("dash_offset", "pixels", -100000.0, 100000.0, 0.0),
+        scalar("trim_start", "share", 0.0, 1.0, 0.0),
+        scalar("trim_end", "share", 0.0, 1.0, 1.0),
+        scalar("trim_offset", "share", -10.0, 10.0, 0.0),
+    ],
 };
 
 impl Path {
@@ -115,8 +178,22 @@ fn carried(
     }
     Ok(moved)
 }
-node!(Path, PATH, [], {
-    fn validate(&self) -> Result<()> {
-        self.geometry.validate()
+node!(
+    Path,
+    PATH,
+    [
+        stroke_width,
+        dash,
+        gap,
+        dash_offset,
+        trim_start,
+        trim_end,
+        trim_offset
+    ],
+    {
+        fn validate(&self) -> Result<()> {
+            self.geometry.validate()?;
+            self.line.validate()
+        }
     }
-});
+);

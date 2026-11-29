@@ -70,6 +70,7 @@ fn tracked(tracked_at: Option<Time>) -> (Composition, NodeId) {
         Operation::Path(veylvik_document::nodes::Path {
             geometry: square(),
             tracked_at,
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[("track", track.id)],
     );
@@ -157,6 +158,7 @@ fn an_edit_seen_on_a_tracked_frame_goes_back_through_the_track() {
     let mut path = veylvik_document::nodes::Path {
         geometry: square(),
         tracked_at: None,
+        ..veylvik_document::nodes::Path::filled(Default::default())
     };
     let xs = |shape: &PathMask| -> Vec<f32> {
         shape
@@ -193,6 +195,7 @@ fn an_edit_seen_on_a_tracked_frame_goes_back_through_the_track() {
     let mut keyed = veylvik_document::nodes::Path {
         geometry: square(),
         tracked_at: None,
+        ..veylvik_document::nodes::Path::filled(Default::default())
     };
     keyed.geometry.set_key(at(0), &square()).unwrap();
     let shown = keyed

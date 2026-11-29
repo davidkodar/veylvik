@@ -116,6 +116,7 @@ fn resolution_mapping_scales_base_geometry_and_every_shape_key() {
         Operation::Path(veylvik_document::nodes::Path {
             tracked_at: None,
             geometry,
+            ..veylvik_document::nodes::Path::filled(Default::default())
         }),
         &[],
     );

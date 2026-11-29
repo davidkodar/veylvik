@@ -147,6 +147,7 @@ impl Paint {
         crate::nodes::Path {
             geometry: Default::default(),
             tracked_at: self.tracked_at,
+            ..crate::nodes::Path::filled(Default::default())
         }
         .track_motion(track, time, width, height)
     }

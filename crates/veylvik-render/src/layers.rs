@@ -144,6 +144,19 @@ pub(crate) fn identity_words(
     }
     use veylvik_document::vector::PathCommand::*;
     let geometry = path_at(plan, &plan.nodes[index], time)?;
+    // How it is drawn (fill, stroke, dashes, trim) belongs to what it is.
+    if let Operation::Path(path) = &plan.nodes[index].operation {
+        let d = crate::outline::Drawing::of(path, time).map_err(|e| error(e.0))?;
+        words.extend([
+            5,
+            u32::from(d.fill),
+            d.stroke.to_bits(),
+            d.caps as u32,
+            d.joins as u32,
+        ]);
+        words.extend(d.dash.map(f32::to_bits));
+        words.extend(d.trim.map(f32::to_bits));
+    }
     words.extend([3, geometry.fill_rule as u32, geometry.commands.len() as u32]);
     for command in &geometry.commands {
         match command {

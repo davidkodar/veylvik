@@ -21,7 +21,7 @@ pub fn edit(ui: &mut egui::Ui, path: &mut PathMask, locked: bool) -> bool {
             });
     });
     ui.label("Use Draw mask or Add contour above the viewer.");
-    ui.label("Click for corners; drag for curves. Close at the first point.");
+    ui.label("Click for corners; drag for curves. Close at the first point, or press Enter to leave it open as a line.");
     ui.weak("Right-click a point to insert, delete, smooth or sharpen.");
     ui.weak("Transform mask moves, rotates or scales all contours together.");
     ui.weak("Preview selected to edit. Apply saves; Revert cancels.");

@@ -43,11 +43,15 @@ fn malformed_and_excessive_geometry_is_rejected_before_rasterization() {
         vec![PathCommand::Line { to: [0.0; 2] }],
         vec![PathCommand::Move { to: [0.0; 2] }, PathCommand::Close {}],
         vec![PathCommand::Move { to: [0.0; 2] }; 2],
-        path.commands[..3].to_vec(),
     ] {
         path.commands = commands;
         assert!(path.validate().is_err());
     }
+    // A contour left without Close is an open line: valid, and not an outline.
+    let mut line = triangle();
+    line.commands.truncate(3);
+    line.validate().unwrap();
+    assert!(!line.is_closed() && triangle().is_closed());
     for invalid in [f32::NAN, f32::INFINITY, MAX_PATH_COORDINATE + 1.0] {
         path = triangle();
         path.commands[0] = PathCommand::Move { to: [invalid, 0.0] };

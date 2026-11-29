@@ -462,6 +462,7 @@ mod tests {
             Operation::Path(veylvik_document::nodes::Path {
                 tracked_at: None,
                 geometry,
+                ..veylvik_document::nodes::Path::filled(Default::default())
             }),
             &[],
         );

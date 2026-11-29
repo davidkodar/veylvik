@@ -362,6 +362,7 @@ pub fn commands(composition: &Composition, name: &str, shapes: &[Shape]) -> (Vec
                     Operation::Path(veylvik_document::nodes::Path {
                         tracked_at: None,
                         geometry: (**clip).clone(),
+                        ..veylvik_document::nodes::Path::filled(Default::default())
                     }),
                     &[],
                 ),
@@ -378,6 +379,7 @@ pub fn commands(composition: &Composition, name: &str, shapes: &[Shape]) -> (Vec
                 Operation::Path(veylvik_document::nodes::Path {
                     tracked_at: None,
                     geometry: shape.geometry.clone(),
+                    ..veylvik_document::nodes::Path::filled(Default::default())
                 }),
                 &[],
             ),

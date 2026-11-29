@@ -84,7 +84,7 @@ impl Studio {
             let work = self.files.start(move || {
                 let outlined =
                     veylvik_io::text::outline(&base, &request).map_err(|e| e.to_string())?;
-                let result = json!({"operation":{"type":"path","geometry":outlined.geometry},"glyph_count":outlined.glyph_count,"advance":outlined.advance,"line_count":outlined.line_count});
+                let result = json!({"operation":veylvik_document::Operation::Path(veylvik_document::nodes::Path::filled(outlined.geometry.clone())),"glyph_count":outlined.glyph_count,"advance":outlined.advance,"line_count":outlined.line_count});
                 Ok(Completed::then(move |s, _| s.live_done("outline_text", result)))
             });
             let reply = started(self, work)?;
