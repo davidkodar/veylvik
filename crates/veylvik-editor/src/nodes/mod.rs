@@ -109,6 +109,7 @@ pub(crate) use materials::{colour_controls, finish_controls, lighting_controls, 
 mod camera_orbit;
 mod media;
 mod scene;
+mod shapes;
 mod text;
 mod tracking;
 mod vector;

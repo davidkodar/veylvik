@@ -330,6 +330,13 @@ pub fn keep(shapes: Vec<Shape>, only: &[usize]) -> Vec<Shape> {
 /// its group's clip takes its mask through a Combine mask with the clip's Path.
 /// Returns the commands and a report with every node's id.
 pub fn commands(composition: &Composition, name: &str, shapes: &[Shape]) -> (Vec<Command>, Value) {
+    // A drawing of plain colours is one Shapes node; gradients and clip paths still take
+    // a node graph of their own (a Shapes node has neither yet).
+    if shapes.iter().all(|s| s.ramp.is_none() && s.clip.is_none())
+        && shapes.len() <= veylvik_document::nodes::MAX_SHAPES
+    {
+        return one_node(composition, name, shapes);
+    }
     let top = composition
         .nodes
         .values()
@@ -483,6 +490,40 @@ pub fn commands(composition: &Composition, name: &str, shapes: &[Shape]) -> (Vec
         })
         .collect();
     (commands, json!({"result":result,"shapes":report}))
+}
+/// A drawing of plain colours as one Shapes node.
+fn one_node(composition: &Composition, name: &str, shapes: &[Shape]) -> (Vec<Command>, Value) {
+    let top = composition
+        .nodes
+        .values()
+        .filter_map(|n| n.position.map(|p| p.y))
+        .fold(0.0, f32::max)
+        + 220.0;
+    let mut node = Node::new(
+        name,
+        Operation::Shapes(veylvik_document::nodes::Shapes {
+            shapes: shapes
+                .iter()
+                .map(|s| {
+                    veylvik_document::nodes::Shape::filled(&s.label, s.geometry.clone(), s.colour)
+                })
+                .collect(),
+        }),
+        &[],
+    );
+    node.position = Some(NodePosition { x: 0.0, y: top });
+    let id = node.id;
+    let report: Vec<Value> = shapes
+        .iter()
+        .enumerate()
+        .map(|(i, s)| json!({"label": s.label, "index": i, "colour": s.colour}))
+        .collect();
+    (
+        vec![Command::Put {
+            node: Box::new(node),
+        }],
+        json!({"result": id, "node": id, "shapes": report}),
+    )
 }
 #[cfg(test)]
 mod tests {

@@ -52,6 +52,7 @@ kernels! {
     Text => "text_image", Area, program;
     StrokeOver => "stroke_over", Area, program;
     TextLevelAdd => "text_level_add", Area, program;
+    ShapesOver => "shapes_over", Area, program;
     Solid => "solid", Area, program;
     Noise => "noise", Area, program;
     FractalNoise => "fractal_noise", Area, program;
@@ -885,6 +886,15 @@ impl Plan {
                             Kernel::Image
                         }
                     }
+                    Operation::Shapes(_) => {
+                        if composition.width > crate::MAX_VECTOR_DIMENSION
+                            || composition.height > crate::MAX_VECTOR_DIMENSION
+                        {
+                            return Err(error("vector mask dimensions exceed 4096"));
+                        }
+                        inputs[0] = Input::Vector(index);
+                        Kernel::ShapesOver
+                    }
                     Operation::Footage(veylvik_document::nodes::Footage { .. }) => {
                         inputs[0] = Input::Asset(footage_key(node.id));
                         Kernel::Image
@@ -1412,6 +1422,12 @@ impl Plan {
                 )
             })
             .count()
+            // A Shapes node: its parts and the picture they are put together in.
+            + 2 * self
+                .nodes
+                .iter()
+                .filter(|n| matches!(n.operation, Operation::Shapes(_)))
+                .count()
             + strokes
             + levels) as u64
             * u64::from(self.width)

@@ -127,7 +127,7 @@ impl Studio {
                     self.project.preview = Some(id);
                 }
                 self.tell(format!(
-                    "Imported {name}: {} shapes{}. Each shape's outline is a Path node: connect it to 3D text to extrude it",
+                    "Imported {name}: {} shapes{}. Connect it to 3D text's Outline to extrude it",
                     shapes.len(),
                     if skipped > 0 {
                         format!(" ({skipped} parts such as text or pictures left out)")

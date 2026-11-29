@@ -1335,6 +1335,7 @@ includes retained history statistics. Supported operations:
 | Channel mask | image | Convert luminance, red, green, blue, or alpha into white mask coverage |
 | Mask | image, mask | Multiply premultiplied image by mask alpha; ignore mask RGB |
 | Path | none | Vector contours (closed outlines or open lines), fill rule, fill, stroke, dashes and trim |
+| Shapes | none | Up to 64 shapes in one node, each with fill and stroke colours (HDR), trim and opacity, laid first to last |
 | Blend | background, foreground | Blend mode and animated opacity |
 
 Scalar parameters accept constants or `linear`, `step`, `smooth`, and `monotone` keyframes.
@@ -1471,7 +1472,19 @@ alone, and trim cuts only the stroke: the fill stays whole. A rectangle's outlin
 its top left corner and an ellipse's at its top, both going clockwise, so a keyed Trim end
 draws them on from there; a text trims each letter's outlines. A node that never strokes (a
 constant Stroke width of 0) renders as it did before strokes; strokes are drawn in frames up
-to 4096 pixels a side. `render_path_mask`
+to 4096 pixels a side.
+
+A **Shapes** node holds up to 64 shapes, laid over one another first to last in
+scene-linear light, so colours may be brighter than white. Each shape has an outline, a
+**Fill colour** and the outline settings above with a **Stroke colour**, and an **Opacity**
+for the whole shape: its fill and stroke are laid together first, then the shape at its
+opacity. Trim on a shape cuts its fill and stroke alike, as on a Path. Each shape's
+coverage is drawn over its own box and one pass lays them all together. A shape's
+animatable settings are named `shapes.N.stroke_width`, `shapes.N.trim_end` and so on (N
+from 0); they are keyed in the inspector and do not yet show on the timeline. An imported
+SVG drawing of plain colours becomes one Shapes node; one with gradients or clip paths is
+still imported as a node graph. 3D text extrudes a Shapes node's outlines together.
+`render_path_mask`
 produces a GPU frame suitable for `insert_gpu` and the Apply mask node. Geometry
 preparation uses Vello Hybrid on CPU; coverage rasterization uses Vulkan. The
 coverage target is 8-bit, while the masked image retains scene-linear HDR color.

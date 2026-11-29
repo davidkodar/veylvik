@@ -65,6 +65,74 @@ pub(crate) fn stroke_at(
     };
     Ok((geometry, drawing, faded))
 }
+/// Added to a node's index (with `PART` times the part), the key of one part (a fill or a
+/// stroke) of a Shapes node's shapes.
+pub(crate) const SHAPE: usize = 1 << 29;
+const PART: usize = 1 << 20;
+pub(crate) fn part_key(index: usize, part: usize) -> usize {
+    index + SHAPE + part * PART
+}
+/// A part of a Shapes node at one moment: its outline, how it is drawn, its straight colour,
+/// its shape's opacity and whether it is its shape's last part.
+pub(crate) struct ShapePart {
+    pub geometry: veylvik_document::vector::PathMask,
+    pub drawing: crate::outline::Drawing,
+    pub colour: [f32; 4],
+    pub opacity: f32,
+    pub last: bool,
+}
+/// A Shapes node's parts at `time`, in the order they are laid: each shape's fill then its
+/// stroke. A shape's parts are laid together first, then the shape at its opacity.
+pub(crate) fn shape_parts(
+    plan: &Plan,
+    index: usize,
+    time: veylvik_document::Time,
+) -> Result<Vec<ShapePart>> {
+    let node = &plan.nodes[index];
+    let Operation::Shapes(shapes) = &node.operation else {
+        return Err(error("not a Shapes node"));
+    };
+    let mut parts: Vec<ShapePart> = Vec::new();
+    for (i, shape) in shapes.shapes.iter().enumerate() {
+        let named =
+            |e: veylvik_document::Error| error(format!("{} shape {}: {}", node.label, i + 1, e.0));
+        let opacity = shape.opacity.at(time).map_err(named)?.clamp(0.0, 1.0);
+        if opacity <= 0.0 {
+            continue;
+        }
+        let geometry = shape.geometry.at(time).map_err(named)?;
+        let drawing = crate::outline::Drawing::of_outline(shape.outline(), time).map_err(named)?;
+        let first = parts.len();
+        if shape.fill && shape.fill_color[3] > 0.0 {
+            parts.push(ShapePart {
+                geometry: geometry.clone(),
+                drawing: crate::outline::Drawing {
+                    stroke: 0.0,
+                    ..drawing
+                },
+                colour: shape.fill_color,
+                opacity,
+                last: false,
+            });
+        }
+        if drawing.stroke > 0.0 && shape.stroke_color[3] > 0.0 {
+            parts.push(ShapePart {
+                geometry,
+                drawing: crate::outline::Drawing {
+                    fill: false,
+                    ..drawing
+                },
+                colour: shape.stroke_color,
+                opacity,
+                last: false,
+            });
+        }
+        if parts.len() > first {
+            parts.last_mut().unwrap().last = true;
+        }
+    }
+    Ok(parts)
+}
 /// Added to a node's index (with `LEVEL` times the level), the key of a blurring text's
 /// coverage at one of its blur levels.
 pub(crate) const BLUR: usize = 1 << 28;
@@ -316,6 +384,15 @@ pub(crate) fn identity_words(
     time: veylvik_document::Time,
     words: &mut Vec<u32>,
 ) -> Result<()> {
+    if index < plan.nodes.len() && matches!(plan.nodes[index].operation, Operation::Shapes(_)) {
+        for part in shape_parts(plan, index, time)? {
+            part.drawing.words(words);
+            words.extend([8, part.opacity.to_bits(), u32::from(part.last)]);
+            words.extend(part.colour.map(f32::to_bits));
+            geometry_words(&part.geometry, words);
+        }
+        return Ok(());
+    }
     if let Some((node, level)) = level_of(index) {
         words.extend([7, level as u32]);
         return identity_words(plan, node, time, words);

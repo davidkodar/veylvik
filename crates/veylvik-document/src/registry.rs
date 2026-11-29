@@ -42,6 +42,8 @@ pub enum ParameterKind {
     Color,
     Asset,
     Path,
+    /// A Shapes node's list of shapes.
+    Shapes,
     BlendMode,
     MaskChannel,
     GradientMode,
@@ -148,6 +150,9 @@ impl Parameter {
             ParameterKind::Asset => json!("image.png"),
             ParameterKind::Path => {
                 serde_json::to_value(crate::vector::PathMask::default()).unwrap()
+            }
+            ParameterKind::Shapes => {
+                serde_json::to_value(crate::nodes::Shapes::starting().shapes).unwrap()
             }
             ParameterKind::CameraOrbit => json!(null),
             ParameterKind::Placement => json!(crate::nodes::Placement::default()),
@@ -300,6 +305,7 @@ impl Parameter {
                 json!({"type":"array","minItems":4,"maxItems":4,"prefixItems":[{"type":"number"},{"type":"number"},{"type":"number"},{"type":"number","minimum":0,"maximum":1}]})
             }
             ParameterKind::Path => crate::vector::schema(),
+            ParameterKind::Shapes => crate::nodes::Shapes::schema(),
             ParameterKind::MediaTiming => crate::media::schema(),
             ParameterKind::MediaColour => crate::media::InputColour::schema(),
             ParameterKind::ExrLayer => {
@@ -477,7 +483,7 @@ pub use crate::nodes::{
     MERGE, MERGE_SCENES, METALLIC_SHINE, MODEL_3D, MORPHOLOGY, MOTION_BLUR, NOISE, OCIO,
     OPTICAL_FLOW, PARTICLE_INSTANCES, PARTICLES, PATH, PATINA, PLANAR_TRACK, PLANAR_WARP,
     POINT_CLOUD, RECTANGLE, REFINE_MATTE, RENDER_SCENE, REPEAT, SHADER, SHAPE_3D, SHAPE_WARP,
-    SOLID, SOUND, SUN_GLINTS, SURFACE_BLEND, SURFACE_REFLECTION, TEXT, TEXT_3D, TIME_REMAP,
+    SHAPES, SOLID, SOUND, SUN_GLINTS, SURFACE_BLEND, SURFACE_REFLECTION, TEXT, TEXT_3D, TIME_REMAP,
     TRANSFORM, TRANSFORM_3D,
 };
 pub static TYPES: &[&NodeType] = &[
@@ -542,6 +548,7 @@ pub static TYPES: &[&NodeType] = &[
     &MASK,
     &TEXT,
     &PATH,
+    &SHAPES,
     &BLEND,
     &FADE,
     &CHROMA_KEY,

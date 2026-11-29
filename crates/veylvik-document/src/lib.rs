@@ -167,6 +167,7 @@ macro_rules! each_node {
             $crate::Operation::CombineMask($node) => $body,
             $crate::Operation::ChannelMask($node) => $body,
             $crate::Operation::Path($node) => $body,
+            $crate::Operation::Shapes($node) => $body,
         }
     };
 }
@@ -271,6 +272,7 @@ pub enum Operation {
     CombineMask(nodes::CombineMask),
     ChannelMask(nodes::ChannelMask),
     Path(nodes::Path),
+    Shapes(nodes::Shapes),
 }
 impl Operation {
     pub fn asset(&self) -> Option<&str> {
@@ -595,12 +597,14 @@ impl Composition {
             }
             if let (Operation::Text3d(_), Some(outline)) =
                 (&node.operation, node.inputs.get("outline"))
-                && !self
-                    .nodes
-                    .get(outline)
-                    .is_some_and(|n| matches!(n.operation, Operation::Text(_) | Operation::Path(_)))
+                && !self.nodes.get(outline).is_some_and(|n| {
+                    matches!(
+                        n.operation,
+                        Operation::Text(_) | Operation::Path(_) | Operation::Shapes(_)
+                    )
+                })
             {
-                return fail("3D text extrudes a Text or Path node on its Outline input");
+                return fail("3D text extrudes a Text, Path or Shapes node on its Outline input");
             }
             if let (Operation::Path(_) | Operation::Paint(_), Some(track)) =
                 (&node.operation, node.inputs.get("track"))

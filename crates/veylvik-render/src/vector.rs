@@ -350,11 +350,35 @@ impl Renderer {
         }) - plan.vector_bytes()
             + self.source_bytes(plan, inputs)?;
         let mut keys = Vec::new();
+        // Shapes nodes and their parts' colours, to put together once the parts are drawn.
+        let mut shaped: Vec<(usize, Vec<Laid>)> = Vec::new();
         // A text or shape that cannot reach the picture at this time is not drawn: its
         // passes are skipped too (see `encode_and_read`).
         let visible = plan.visible_at(request.time)?;
         for (index, node) in plan.nodes.iter().enumerate() {
             if !visible.contains(&node.id) {
+                continue;
+            }
+            // A Shapes node's parts are drawn apart, then put in one picture with their table.
+            if let veylvik_document::Operation::Shapes(_) = &node.operation {
+                let parts = crate::layers::shape_parts(plan, index, request.time)?;
+                let mut colours = Vec::with_capacity(parts.len());
+                for (at, part) in parts.into_iter().enumerate() {
+                    keys.push((
+                        crate::layers::part_key(index, at),
+                        Key {
+                            geometry: part.geometry,
+                            drawing: part.drawing,
+                            faded: Vec::new(),
+                            rest: 1.0,
+                            pad: 0.0,
+                            width: plan.width,
+                            height: plan.height,
+                        },
+                    ));
+                    colours.push((part.colour, part.opacity, part.last));
+                }
+                shaped.push((index, colours));
                 continue;
             }
             // A Rectangle, Ellipse or Text stroke is drawn apart and laid over its fill.
@@ -512,6 +536,97 @@ impl Renderer {
             prepared.push((key, frame.clone()));
             frames.insert(index, (frame, [area[0], area[1]]));
         }
+        drop(cache);
+        for (index, colours) in shaped {
+            let parts: Vec<_> = (0..colours.len())
+                .map(|part| frames[&crate::layers::part_key(index, part)].clone())
+                .collect();
+            let atlas = self.shapes_picture(&parts, &colours)?;
+            frames.insert(index, (std::sync::Arc::new(atlas), [0, 0]));
+        }
         Ok(frames)
+    }
+}
+
+/// How a Shapes node's part is laid: its straight colour, its shape's opacity, and whether
+/// it is its shape's last part.
+type Laid = ([f32; 4], f32, bool);
+/// Texels at the head of a Shapes node's picture: the count, then three for each part (its
+/// box, where its coverage starts, its colour).
+pub(crate) const SHAPES_TABLE: usize = 1 + 3 * 2 * veylvik_document::nodes::MAX_SHAPES;
+impl Renderer {
+    /// One picture holding every part's coverage after a table of where each lies in the
+    /// frame, where its coverage starts and its straight colour (see `shapes_over`).
+    fn shapes_picture(
+        &self,
+        parts: &[(std::sync::Arc<GpuFrame>, [u32; 2])],
+        colours: &[Laid],
+    ) -> Result<GpuFrame> {
+        let mut table = vec![[0u32; 4]; SHAPES_TABLE];
+        table[0][0] = parts.len() as u32;
+        let mut offset = SHAPES_TABLE as u64;
+        for (i, ((frame, corner), (colour, opacity, last))) in parts.iter().zip(colours).enumerate()
+        {
+            table[1 + 3 * i] = [corner[0], corner[1], frame.width(), frame.height()];
+            table[2 + 3 * i] = [offset as u32, opacity.to_bits(), u32::from(*last), 0];
+            table[3 + 3 * i] = colour.map(f32::to_bits);
+            offset += u64::from(frame.width()) * u64::from(frame.height());
+        }
+        if offset > u64::from(u32::MAX) {
+            return Err(error("a Shapes node's shapes cover too much to keep"));
+        }
+        let size = offset * 16;
+        let (mut pool, available) = self.admit(0)?;
+        if size + 24 > available {
+            return Err(error("a Shapes node's shapes exceed the GPU buffer budget"));
+        }
+        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let allocation = self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        let result = (|| {
+            let mut resources = pool.frame(self.budget_bytes);
+            let output = resources.take(
+                &self.device,
+                size,
+                wgpu::BufferUsages::STORAGE
+                    | wgpu::BufferUsages::COPY_DST
+                    | wgpu::BufferUsages::COPY_SRC,
+                "shapes",
+            )?;
+            self.queue
+                .write_buffer(&output, 0, bytemuck::cast_slice(&table));
+            let mut encoder = self
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+            let mut at = SHAPES_TABLE as u64 * 16;
+            for (frame, _) in parts {
+                encoder.copy_buffer_to_buffer(frame.buffer(), 0, &output, at, frame.byte_size());
+                at += frame.byte_size();
+            }
+            resources.submitted();
+            self.wait(self.queue.submit([encoder.finish()]))?;
+            resources.completed();
+            let texels = offset as u32;
+            Ok(GpuFrame {
+                flow_report: None,
+                identity: crate::frame::next_identity()?,
+                storage: std::sync::Arc::new(resources.pin(&output)),
+                owner: self.owner.clone(),
+                width: texels,
+                height: 1,
+                region: crate::frame::Region {
+                    x: 0,
+                    y: 0,
+                    width: texels,
+                    height: 1,
+                },
+            })
+        })();
+        let allocation_error = pollster::block_on(allocation.pop());
+        let validation_error = pollster::block_on(validation.pop());
+        if let Some(e) = crate::gpu_session::caught(&mut pool, allocation_error, validation_error) {
+            return Err(e);
+        }
+        self.settle(&mut pool);
+        result
     }
 }

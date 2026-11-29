@@ -29,3 +29,6 @@ impl RenderNode for veylvik_document::nodes::Path {
         Ok(())
     }
 }
+/// Drawn apart (see `vector`), each shape's coverage in one picture with a table of where
+/// each lies and its colour, which one pass lays together.
+impl RenderNode for veylvik_document::nodes::Shapes {}

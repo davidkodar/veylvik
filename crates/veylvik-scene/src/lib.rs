@@ -664,7 +664,16 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                     veylvik_text::outline(op, time).map_err(|e| Error(e.to_string()))?
                 }
                 Operation::Path(p) => p.geometry.at(time)?,
-                _ => return fail("3D text extrudes a Text or Path node"),
+                // Every shape's outline, extruded together.
+                Operation::Shapes(s) => {
+                    let mut all = veylvik_document::vector::PathMask::default();
+                    for shape in &s.shapes {
+                        all.commands.extend(shape.geometry.at(time)?.commands);
+                    }
+                    all.validate()?;
+                    all
+                }
+                _ => return fail("3D text extrudes a Text, Path or Shapes node"),
             };
             // Turn about the outline's own centre, so the title spins in place.
             let [x0, y0, x1, y1] = veylvik_text::bounds(&outline);
