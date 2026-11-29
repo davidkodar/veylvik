@@ -7,8 +7,70 @@ use veylvik_document::nodes::{Fracture3d, FractureSplit, RigidBodies3d};
 pub struct Piece {
     /// Names it: the same cut of the same solid always has the same key.
     pub key: u64,
+    /// Its faces from the outside first, its cut faces from index `inside` on.
     pub mesh: Mesh,
     pub bounds: ([f32; 3], [f32; 3]),
+    pub inside: usize,
+    /// The outside and the cut faces as pieces of their own, when it has both.
+    pub parts: Option<[Arc<Piece>; 2]>,
+}
+impl Piece {
+    fn new(key: u64, mesh: Mesh, inside: usize) -> Self {
+        let inside = inside.min(mesh.indices.len());
+        let parts = (inside > 0 && inside < mesh.indices.len()).then(|| {
+            let part = |range: std::ops::Range<usize>, salt: &str| {
+                let mut half = Mesh::default();
+                for &i in &mesh.indices[range] {
+                    half.indices.push(half.vertices.len() as u32);
+                    half.vertices.push(mesh.vertices[i as usize]);
+                }
+                let bounds = veylvik_mesh_bounds(&half);
+                Arc::new(Piece {
+                    key: fnv(&format!("{key}:{salt}")),
+                    mesh: half,
+                    bounds,
+                    inside: usize::MAX,
+                    parts: None,
+                })
+            };
+            [
+                part(0..inside, "outside"),
+                part(inside..mesh.indices.len(), "inside"),
+            ]
+        });
+        Piece {
+            key,
+            bounds: veylvik_mesh_bounds(&mesh),
+            mesh,
+            inside,
+            parts,
+        }
+    }
+}
+/// Each piece with an inside look as two objects: its outside as it was, and its cut
+/// faces in their own look (after the simulation, which moves each piece as one).
+pub(crate) fn split_insides(scene: &mut Scene) {
+    if scene.objects.iter().all(|o| o.inside.is_none()) {
+        return;
+    }
+    let mut out = Vec::with_capacity(scene.objects.len() * 2);
+    for mut o in std::mem::take(&mut scene.objects) {
+        let inside = o.inside.take();
+        match (inside, &o.geometry) {
+            (Some(look), Geometry::Piece(piece)) if piece.parts.is_some() => {
+                let [outer, inner] = piece.parts.clone().unwrap_or_else(|| unreachable!());
+                out.push(Object {
+                    geometry: Geometry::Piece(inner),
+                    surface: *look,
+                    ..o.clone()
+                });
+                o.geometry = Geometry::Piece(outer);
+                out.push(o);
+            }
+            _ => out.push(o),
+        }
+    }
+    scene.objects = out;
 }
 impl std::fmt::Debug for Piece {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -54,6 +116,22 @@ pub(crate) fn fracture(scene: &mut Scene, f: &Fracture3d, time: Time) -> Result<
         f.impact_z.at(time)?,
     ];
     let focus = f.focus.at(time)?.clamp(0.0, 1.0);
+    let inside = if f.inside {
+        Some(Box::new(Surface {
+            colour: f.inside_colour.at(time)?.map(|c| c.max(0.0)),
+            roughness: f.inside_roughness.at(time)?.clamp(0.0, 1.0),
+            metallic: 0.0,
+            finish: [0.0; 5],
+            unlit: false,
+            look: None,
+            opacity: 1.0,
+            catcher: false,
+            shadow: 1.0,
+            emission: f.inside_glow.at(time)?.max(0.0),
+        }))
+    } else {
+        None
+    };
     let mut out = Vec::with_capacity(scene.objects.len());
     for object in std::mem::take(&mut scene.objects) {
         if !solid(&object) {
@@ -70,7 +148,13 @@ pub(crate) fn fracture(scene: &mut Scene, f: &Fracture3d, time: Time) -> Result<
             if f.split == FractureSplit::Letters {
                 out.push(part);
             } else {
-                out.extend(broken(part, pieces, f.seed, impact, focus)?);
+                let mut shards = broken(part, pieces, f.seed, impact, focus)?;
+                if inside.is_some() {
+                    for shard in &mut shards {
+                        shard.inside = inside.clone();
+                    }
+                }
+                out.extend(shards);
             }
             if out.len() > MAX_OBJECTS {
                 return fail(format!("a 3D scene may hold at most {MAX_OBJECTS} objects"));
@@ -198,18 +282,23 @@ fn broken(
             let (lo, hi) = veylvik_mesh_bounds(&whole);
             let middle: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) * 0.5);
             let at: [f32; 3] = std::array::from_fn(|k| middle[k] + impact[k]);
-            let cut =
-                veylvik_rigid::fracture(&whole, pieces, seed, (focus > 0.0).then_some((at, focus)));
+            // A piece broken again keeps its cuts as cut faces.
+            let inside = match &object.geometry {
+                Geometry::Piece(piece) => piece.inside,
+                _ => usize::MAX,
+            };
+            let cut = veylvik_rigid::fracture(
+                &whole,
+                inside,
+                pieces,
+                seed,
+                (focus > 0.0).then_some((at, focus)),
+            );
             let made: Cuts = Arc::new(
                 cut.into_iter()
                     .enumerate()
                     .map(|(i, c)| {
-                        let bounds = veylvik_mesh_bounds(&c.mesh);
-                        let piece = Piece {
-                            key: fnv(&format!("{key}:{i}")),
-                            mesh: c.mesh,
-                            bounds,
-                        };
+                        let piece = Piece::new(fnv(&format!("{key}:{i}")), c.mesh, c.inside);
                         (Arc::new(piece), c.centre)
                     })
                     .collect(),

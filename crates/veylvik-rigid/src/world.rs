@@ -561,7 +561,7 @@ mod tests {
     #[test]
     fn a_broken_cube_falls_into_a_pile_that_comes_to_rest_on_the_floor() {
         let mesh = veylvik_mesh::primitive(veylvik_mesh::Primitive::Cube, [200.0; 3], 3).unwrap();
-        let cuts = crate::fracture(&mesh, 30, 5, None);
+        let cuts = crate::fracture(&mesh, usize::MAX, 30, 5, None);
         let starts: Vec<Start> = cuts
             .iter()
             .map(|cut| {
@@ -614,7 +614,7 @@ mod tests {
         let run = |threads: usize| {
             let mesh =
                 veylvik_mesh::primitive(veylvik_mesh::Primitive::Cube, [200.0; 3], 3).unwrap();
-            let starts: Vec<Start> = crate::fracture(&mesh, 40, 9, None)
+            let starts: Vec<Start> = crate::fracture(&mesh, usize::MAX, 40, 9, None)
                 .iter()
                 .map(|cut| {
                     let vertices: Vec<V3> = cut

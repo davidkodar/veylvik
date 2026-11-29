@@ -217,7 +217,10 @@ fn a_bake_is_read_back_as_simulated_and_set_aside_when_the_pieces_change() {
     }
     let falling = add(&mut doc, "falling", rigid, &[("scene", broken)]);
     let simulated = evaluate(&doc, falling, seconds(2.0)).unwrap();
-    assert_eq!(veylvik_scene::rigid_bake_state(&doc, falling).unwrap(), BakeState::Simulated);
+    assert_eq!(
+        veylvik_scene::rigid_bake_state(&doc, falling).unwrap(),
+        BakeState::Simulated
+    );
     // Baked over three seconds, written and read back as from a file.
     let bake = veylvik_scene::bake_rigid(&doc, falling, 3.0).unwrap();
     assert!((bake.seconds() - 2.75).abs() < 0.02, "{}", bake.seconds());
@@ -232,12 +235,51 @@ fn a_bake_is_read_back_as_simulated_and_set_aside_when_the_pieces_change() {
         BakeState::Baked(_)
     ));
     let worlds = |s: &veylvik_scene::Scene| s.objects.iter().map(|o| o.world).collect::<Vec<_>>();
-    assert_eq!(worlds(&evaluate(&doc, falling, seconds(2.0)).unwrap()), worlds(&simulated));
+    assert_eq!(
+        worlds(&evaluate(&doc, falling, seconds(2.0)).unwrap()),
+        worlds(&simulated)
+    );
     // Broken another way, the bake no longer fits: set aside and simulated.
     if let Operation::Fracture3d(f) = &mut doc.nodes.get_mut(&broken).unwrap().operation {
         f.seed = 99;
     }
-    assert_eq!(veylvik_scene::rigid_bake_state(&doc, falling).unwrap(), BakeState::Stale);
+    assert_eq!(
+        veylvik_scene::rigid_bake_state(&doc, falling).unwrap(),
+        BakeState::Stale
+    );
     let again = evaluate(&doc, falling, seconds(2.0)).unwrap();
     assert_ne!(worlds(&again), worlds(&simulated));
+}
+
+#[test]
+fn cut_faces_take_the_inside_look_and_each_piece_still_falls_as_one() {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let (_, broken) = broken_cube(&mut doc, 160.0, 6);
+    let plain = evaluate(&doc, broken, seconds(0.0)).unwrap().objects.len();
+    if let Operation::Fracture3d(f) = &mut doc.nodes.get_mut(&broken).unwrap().operation {
+        f.inside = true;
+        f.inside_colour = [0.9, 0.2, 0.05].into();
+        f.inside_glow = 2.0.into();
+    }
+    let looked = evaluate(&doc, broken, seconds(0.0)).unwrap();
+    // Each piece drawn as its outside and its cut faces, the cut faces glowing red.
+    assert_eq!(looked.objects.len(), plain * 2);
+    let glowing: Vec<_> = looked
+        .objects
+        .iter()
+        .filter(|o| o.surface.emission > 0.0)
+        .collect();
+    assert_eq!(glowing.len(), plain);
+    assert!(glowing.iter().all(|o| o.surface.colour == [0.9, 0.2, 0.05]));
+    // The two halves move together: the same place, every moment of a fall.
+    let mut rigid = op(&RIGID_BODIES_3D);
+    if let Operation::RigidBodies3d(r) = &mut rigid {
+        r.start = 0.0.into();
+    }
+    let falling = add(&mut doc, "falling", rigid, &[("scene", broken)]);
+    let late = evaluate(&doc, falling, seconds(2.0)).unwrap();
+    assert_eq!(late.objects.len(), plain * 2);
+    for pair in late.objects.as_chunks::<2>().0 {
+        assert_eq!(pair[0].world, pair[1].world);
+    }
 }

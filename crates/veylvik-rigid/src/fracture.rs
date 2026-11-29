@@ -14,8 +14,11 @@ pub const MAX_PIECES: usize = 512;
 /// that middle is in the mesh it was cut from.
 #[derive(Debug, Clone)]
 pub struct Cut {
+    /// Its faces from the outside of what was broken first, then its cut faces from
+    /// `inside` on (indices).
     pub mesh: Mesh,
     pub centre: V3,
+    pub inside: usize,
 }
 type Tri = [Vertex; 3];
 
@@ -23,8 +26,15 @@ type Tri = [Vertex; 3];
 /// round points scattered inside it by `seed`. `focus` gathers the points round a place
 /// in the mesh's own frame, by an amount from 0 (evenly) to 1 (mostly there), so the
 /// pieces are small near it and large away from it. A mesh that is not closed comes
-/// back whole.
-pub fn fracture(mesh: &Mesh, pieces: usize, seed: u32, focus: Option<(V3, f32)>) -> Vec<Cut> {
+/// back whole. The mesh's triangles from index `inside` on are cut faces already (a
+/// piece broken again): they stay inside faces.
+pub fn fracture(
+    mesh: &Mesh,
+    inside: usize,
+    pieces: usize,
+    seed: u32,
+    focus: Option<(V3, f32)>,
+) -> Vec<Cut> {
     let soup: Vec<Tri> = mesh
         .indices
         .as_chunks::<3>()
@@ -38,7 +48,13 @@ pub fn fracture(mesh: &Mesh, pieces: usize, seed: u32, focus: Option<(V3, f32)>)
             ])
         })
         .collect();
-    let whole = || vec![centred(soup.clone())].into_iter().flatten().collect();
+    let faces: Vec<bool> = (0..soup.len()).map(|t| t * 3 >= inside).collect();
+    let whole = || {
+        vec![centred(soup.clone(), faces.clone())]
+            .into_iter()
+            .flatten()
+            .collect()
+    };
     let volume = signed_volume(&soup);
     if pieces <= 1 || soup.is_empty() || volume.abs() < 1e-6 {
         return whole();
@@ -61,6 +77,7 @@ pub fn fracture(mesh: &Mesh, pieces: usize, seed: u32, focus: Option<(V3, f32)>)
             .collect();
         others.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut cell = soup.clone();
+        let mut cut = faces.clone();
         let mut reach = farthest(&cell, own);
         for (distance, other) in others {
             // Every remaining bisector lies beyond the cell: it cannot cut it.
@@ -72,13 +89,13 @@ pub fn fracture(mesh: &Mesh, pieces: usize, seed: u32, focus: Option<(V3, f32)>)
             if cell.iter().flatten().all(|v| dot(n, v.position) <= d) {
                 continue;
             }
-            cell = clip(&cell, n, d, orient, size);
+            (cell, cut) = clip(&cell, &cut, n, d, orient, size);
             if cell.is_empty() {
                 break;
             }
             reach = farthest(&cell, own);
         }
-        cuts.extend(centred(cell));
+        cuts.extend(centred(cell, cut));
     }
     cuts
 }
@@ -161,14 +178,24 @@ fn scatter(
     seeds
 }
 /// The part of the closed mesh `soup` on the side `n . p <= d`, its cut capped.
-fn clip(soup: &[Tri], n: V3, d: f32, orient: f32, size: f32) -> Vec<Tri> {
+/// Each triangle comes with whether it is a cut face; the new cap's are.
+fn clip(
+    soup: &[Tri],
+    faces: &[bool],
+    n: V3,
+    d: f32,
+    orient: f32,
+    size: f32,
+) -> (Vec<Tri>, Vec<bool>) {
     let mut out = Vec::with_capacity(soup.len());
+    let mut cut = Vec::with_capacity(soup.len());
     let mut segments: Vec<[V3; 2]> = Vec::new();
-    for tri in soup {
+    for (tri, &face) in soup.iter().zip(faces) {
         let s = tri.map(|v| dot(n, v.position) - d);
         let kept = s.map(|s| s <= 0.0);
         if kept.iter().all(|k| *k) {
             out.push(*tri);
+            cut.push(face);
             continue;
         }
         if !kept.iter().any(|k| *k) {
@@ -189,15 +216,18 @@ fn clip(soup: &[Tri], n: V3, d: f32, orient: f32, size: f32) -> Vec<Tri> {
         }
         for k in 1..polygon.len() - 1 {
             out.push([polygon[0], polygon[k], polygon[k + 1]]);
+            cut.push(face);
         }
         if let [a, b] = crossing[..] {
             segments.push([a, b]);
         }
     }
     if !out.is_empty() {
-        out.extend(cap(&segments, n, d, orient, size));
+        let caps = cap(&segments, n, d, orient, size);
+        cut.extend(caps.iter().map(|_| true));
+        out.extend(caps);
     }
-    out
+    (out, cut)
 }
 /// The point where edge `a`-`b` meets the plane, worked out the same way from both
 /// triangles sharing the edge so the two copies agree to the bit.
@@ -315,7 +345,8 @@ fn cap(segments: &[[V3; 2]], n: V3, d: f32, orient: f32, size: f32) -> Vec<Tri> 
         .collect()
 }
 /// A piece's mesh moved so the centre of its volume is at the origin; None when empty.
-fn centred(cell: Vec<Tri>) -> Option<Cut> {
+/// Its outside faces come first, its cut faces after them.
+fn centred(cell: Vec<Tri>, faces: Vec<bool>) -> Option<Cut> {
     if cell.is_empty() {
         return None;
     }
@@ -334,14 +365,20 @@ fn centred(cell: Vec<Tri>) -> Option<Cut> {
         scaled(add(lo, hi), 0.5)
     };
     let mut mesh = Mesh::default();
-    for v in cell.into_iter().flatten() {
+    let (outer, inner): (Vec<_>, Vec<_>) = cell.into_iter().zip(faces).partition(|t| !t.1);
+    let inside = outer.len() * 3;
+    for v in outer.into_iter().chain(inner).flat_map(|t| t.0) {
         mesh.indices.push(mesh.vertices.len() as u32);
         mesh.vertices.push(Vertex {
             position: sub(v.position, centre),
             ..v
         });
     }
-    Some(Cut { mesh, centre })
+    Some(Cut {
+        mesh,
+        centre,
+        inside,
+    })
 }
 
 #[cfg(test)]
@@ -365,7 +402,7 @@ mod tests {
     fn a_cube_breaks_into_closed_pieces_that_fill_it_exactly() {
         let mesh = cube(100.0);
         let whole = volume(&mesh);
-        let cuts = fracture(&mesh, 12, 3, None);
+        let cuts = fracture(&mesh, usize::MAX, 12, 3, None);
         assert!(cuts.len() >= 10, "{} pieces", cuts.len());
         let total: f32 = cuts.iter().map(|c| volume(&c.mesh)).sum();
         assert!((total - whole).abs() < whole * 1e-3, "{total} vs {whole}");
@@ -384,12 +421,25 @@ mod tests {
                 length(area) < total * 1e-4,
                 "an open piece: {area:?} of {total}"
             );
+            // Its cut faces (after `inside`) all lie inside the cube, its outer ones on it.
+            for (k, t) in cut.mesh.indices.as_chunks::<3>().0.iter().enumerate() {
+                let p = add(cut.mesh.vertices[t[0] as usize].position, cut.centre);
+                let q = add(cut.mesh.vertices[t[1] as usize].position, cut.centre);
+                let r = add(cut.mesh.vertices[t[2] as usize].position, cut.centre);
+                let mid = scaled(add(add(p, q), r), 1.0 / 3.0);
+                let on_face = mid.iter().any(|v| (v.abs() - 50.0).abs() < 1e-3);
+                // (Zero-area slivers between points in a line say nothing.)
+                if length(cross(sub(q, p), sub(r, p))) < 1e-3 {
+                    continue;
+                }
+                assert_eq!(k * 3 >= cut.inside, !on_face, "{mid:?}");
+            }
             // Its middle is inside the cube and its volume positive.
             assert!(cut.centre.iter().all(|v| v.abs() < 50.0));
             assert!(volume(&cut.mesh) > 0.0);
         }
         // The same seed breaks it the same way.
-        let again = fracture(&mesh, 12, 3, None);
+        let again = fracture(&mesh, usize::MAX, 12, 3, None);
         assert_eq!(again.len(), cuts.len());
         assert!(again.iter().zip(&cuts).all(|(a, b)| a.centre == b.centre));
     }
@@ -397,8 +447,8 @@ mod tests {
     fn pieces_gather_where_the_focus_is() {
         let mesh = cube(100.0);
         let near = |cuts: &[Cut]| cuts.iter().filter(|c| c.centre[0] > 25.0).count();
-        let even = fracture(&mesh, 40, 1, None);
-        let focused = fracture(&mesh, 40, 1, Some(([45.0, 0.0, 0.0], 1.0)));
+        let even = fracture(&mesh, usize::MAX, 40, 1, None);
+        let focused = fracture(&mesh, usize::MAX, 40, 1, Some(([45.0, 0.0, 0.0], 1.0)));
         assert!(
             near(&focused) > near(&even) + 4,
             "{} vs {}",

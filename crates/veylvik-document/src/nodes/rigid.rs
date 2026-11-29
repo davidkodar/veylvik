@@ -41,13 +41,21 @@ pub struct Fracture3d {
     /// Which irregular pattern of shards.
     #[serde(default)]
     pub seed: u32,
+    /// The cut faces get a look of their own (else they are shaded like the outside).
+    pub inside: bool,
+    /// Their colour (linear RGB).
+    pub inside_colour: Track3,
+    /// How rough they are, 0 to 1.
+    pub inside_roughness: Scalar,
+    /// Their own light, as a share of their colour added unlit: glowing cracks.
+    pub inside_glow: Scalar,
 }
 
 pub static FRACTURE_3D: NodeType = NodeType {
     type_id: "fracture_3d",
     version: 1,
     label: "Fracture",
-    description: "Breaks every shape, 3D text, figure and earlier piece on its Scene input into closed pieces, each still shaded like what it was cut from (the cut faces too). Split pieces cuts each solid into about Pieces irregular shards (Voronoi cells round points scattered inside it by Seed); letters breaks a 3D text into its letters, every mark that stands alone (the dot of an i too); letters then pieces does both. Impact x, y and z is where the cracks gather, in pixels from the solid's middle in its own frame, and Focus how strongly: 0 breaks evenly, 1 into small shards near the impact and large ones away from it. On its own the pieces stay where they were, so the thing looks whole; put a Rigid bodies node after it to let them fall apart. Cameras and lights on the input pass through. Image cards, models, splats and shadow catchers are not broken. Outputs a scene.",
+    description: "Breaks every shape, 3D text, figure and earlier piece on its Scene input into closed pieces, each still shaded like what it was cut from (the cut faces too). Split pieces cuts each solid into about Pieces irregular shards (Voronoi cells round points scattered inside it by Seed); letters breaks a 3D text into its letters, every mark that stands alone (the dot of an i too); letters then pieces does both. Impact x, y and z is where the cracks gather, in pixels from the solid's middle in its own frame, and Focus how strongly: 0 breaks evenly, 1 into small shards near the impact and large ones away from it. Inside gives the cut faces a look of their own: Inside colour, Inside roughness and Inside glow (their colour added as light, for glowing or molten cracks); a piece broken again keeps its earlier cuts as inside faces. On its own the pieces stay where they were, so the thing looks whole; put a Rigid bodies node after it to let them fall apart. Cameras and lights on the input pass through. Image cards, models, splats and shadow catchers are not broken. Outputs a scene.",
     inputs: &["scene"],
     optional: &[],
     output: PortKind::Scene,
@@ -59,12 +67,23 @@ pub static FRACTURE_3D: NodeType = NodeType {
         scalar("impact_z", "pixels", -1_000_000.0, 1_000_000.0, 0.0),
         scalar("focus", "factor", 0.0, 1.0, 0.0),
         other("seed", ParameterKind::Seed, "integer"),
+        other("inside", ParameterKind::Boolean, "a look of their own"),
+        other("inside_colour", ParameterKind::Colour3, "linear RGB"),
+        scalar("inside_roughness", "factor", 0.0, 1.0, 0.8),
+        scalar("inside_glow", "factor", 0.0, 64.0, 0.0),
     ],
 };
 node!(
     Fracture3d,
     FRACTURE_3D,
-    [impact_x, impact_y, impact_z, focus]
+    [
+        impact_x,
+        impact_y,
+        impact_z,
+        focus,
+        inside_roughness,
+        inside_glow
+    ]
 );
 
 /// Lets the solids of a scene fall and collide from a moment on.

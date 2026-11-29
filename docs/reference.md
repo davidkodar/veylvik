@@ -1942,7 +1942,11 @@ and `colour`.
   impact, large ones away from it. The pieces stay where they were, so the
   solid looks whole until a Rigid bodies node moves them; the same solid cut the
   same way is cut once and kept. Image cards, models, splats and shadow catchers
-  pass through whole. A solid that is not closed stays whole.
+  pass through whole. A solid that is not closed stays whole. **Inside look** gives
+  the cut faces a look of their own: **Inside colour**, **Inside roughness** and
+  **Inside glow** (their colour added as light: glowing or molten cracks); each
+  piece is then drawn as its outside and its cut faces, and moved as one. A piece
+  broken again keeps its earlier cuts as cut faces.
 - **Rigid bodies**: from **Start** seconds on, the shapes, 3D texts, figures and
   pieces on its Scene input move as solid bodies: they fall under **Gravity**
   (pixels a second, every second, downwards), collide with each other, slide,

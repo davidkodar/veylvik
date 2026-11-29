@@ -428,6 +428,18 @@ impl Inspect for veylvik_document::nodes::Fracture3d {
                 cx.dirty = true;
             }
         });
+        cx.dirty |= ui
+            .checkbox(&mut self.inside, "Inside look")
+            .on_hover_text("The cut faces get a colour, roughness and glow of their own (gold outside, dark stone or glowing embers inside); else they look like the outside")
+            .changed();
+        if self.inside {
+            cx.dirty |= crate::animation::colour_track(
+                ui,
+                "Inside colour",
+                &mut self.inside_colour,
+                cx.time,
+            );
+        }
     }
 }
 impl Inspect for veylvik_document::nodes::RigidBodies3d {

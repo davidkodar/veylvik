@@ -10,7 +10,7 @@ fn main() {
         .unwrap_or(5);
     let mesh = veylvik_mesh::primitive(veylvik_mesh::Primitive::Cube, [400.0; 3], 3).unwrap();
     let clock = std::time::Instant::now();
-    let cuts = veylvik_rigid::fracture(&mesh, pieces, 5, None);
+    let cuts = veylvik_rigid::fracture(&mesh, usize::MAX, pieces, 5, None);
     println!("{} pieces cut in {:?}", cuts.len(), clock.elapsed());
     let starts: Vec<veylvik_rigid::Start> = cuts
         .iter()

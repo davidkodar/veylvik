@@ -116,6 +116,9 @@ pub struct Object {
     pub projection: Option<Projection>,
     /// Waves bent into its shape by a Flutter node above it.
     pub flutter: Option<Flutter>,
+    /// A piece's cut faces' own look (a Fracture node's Inside): drawn as a second
+    /// object once the scene is put together, moved as one body until then.
+    pub inside: Option<Box<Surface>>,
 }
 /// A picture cast through a camera onto an object.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -583,6 +586,7 @@ pub fn evaluate(doc: &Composition, root: NodeId, time: Time) -> Result<Scene> {
 /// The scene produced by `root` at `time`, reading nodes from `graph`.
 pub fn evaluate_in(graph: &Graph<'_>, root: NodeId, time: Time) -> Result<Scene> {
     let mut scene = node(graph, root, time, 0)?;
+    rigid::split_insides(&mut scene);
     scene.aim();
     if scene.objects.len() + scene.cameras.len() + scene.lights.len() > MAX_OBJECTS {
         return fail(format!(
@@ -659,6 +663,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
             instanced: None,
             projection: None,
             flutter: None,
+            inside: None,
         }),
         Operation::Text3d(t) => {
             let source =
@@ -760,6 +765,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                     instanced: None,
                     projection: None,
                     flutter: None,
+                    inside: None,
                 });
             }
         }
@@ -795,6 +801,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
             instanced: None,
             projection: None,
             flutter: None,
+            inside: None,
         }),
         Operation::Model3d(m) if !m.model.is_empty() => {
             let play = if m.clip == 0 {
@@ -853,6 +860,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 instanced: None,
                 projection: None,
                 flutter: None,
+                inside: None,
             });
         }
         Operation::Model3d(_) => {}
@@ -881,6 +889,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
             instanced: None,
             projection: None,
             flutter: None,
+            inside: None,
         }),
         Operation::GaussianSplats(_) => {}
         Operation::Figure3d(f) => {
@@ -919,6 +928,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 instanced: None,
                 projection: None,
                 flutter: None,
+                inside: None,
             });
         }
         Operation::Flutter3d(f) => {
