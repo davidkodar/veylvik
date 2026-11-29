@@ -125,6 +125,7 @@ fn ellipse_coverage_and_alpha_mask_preserve_hdr_premultiplication() {
                 radius_x: 4.0.into(),
                 radius_y: radius_y.into(),
                 feather: 2.0.into(),
+                ..Default::default()
             }),
             &[],
         );

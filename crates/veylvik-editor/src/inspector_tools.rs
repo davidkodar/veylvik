@@ -318,6 +318,7 @@ mod tests {
             radius_x: 50.0.into(),
             radius_y: 60.0.into(),
             feather: 0.0.into(),
+            ..Default::default()
         });
         let (result, count) = pasted(&ellipse, &source).unwrap();
         assert_eq!(count, 2);

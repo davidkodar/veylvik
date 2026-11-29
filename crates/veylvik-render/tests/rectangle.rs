@@ -14,6 +14,7 @@ fn coverage(renderer: &Renderer, corner: f32) -> (f32, Vec<[f32; 4]>) {
             corner: c(corner),
             feather: c(1.0),
             color: [1.0; 4],
+            ..Default::default()
         }),
         &[],
     );
@@ -66,6 +67,7 @@ fn a_rectangle_is_filled_with_its_colour_and_text_counts_with_a_number() {
             corner: c(0.0),
             feather: c(1.0),
             color: [2.0, 0.5, 0.25, 0.5],
+            ..Default::default()
         }),
         &[],
     );
@@ -141,6 +143,7 @@ fn repeat_lays_copies_in_a_grid() {
             corner: c(0.0),
             feather: c(1.0),
             color: [1.0; 4],
+            ..Default::default()
         }),
         &[],
     );

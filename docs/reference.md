@@ -1331,7 +1331,7 @@ includes retained history statistics. Supported operations:
 | Merge | background, foreground | Premultiplied foreground-over-background |
 | Image | none | Asset key; native image size, top-left anchor, transparent padding |
 | Affine | image | Translation, signed X/Y scale, clockwise rotation, pixel-space pivot |
-| Ellipse | none | Center, X/Y radii, and radial feather in pixels |
+| Ellipse | none | Center, X/Y radii, and radial feather in pixels; fill, stroke (own colour), dashes and trim |
 | Channel mask | image | Convert luminance, red, green, blue, or alpha into white mask coverage |
 | Mask | image, mask | Multiply premultiplied image by mask alpha; ignore mask RGB |
 | Path | none | Vector contours (closed outlines or open lines), fill rule, fill, stroke, dashes and trim |
@@ -1462,7 +1462,16 @@ measured from its first point, and **Trim offset** slides that span along it: ro
 round on a closed outline, stopping at the ends of an open line. Trim, width and dashes can
 be keyed, so a keyed Trim end from 0 to 1 draws a logo or a line on at an even speed. The
 whole drawing, stroke and trim included, names the shape in the frame and vector caches, so
-each change is drawn anew. `render_path_mask`
+each change is drawn anew.
+
+**Rectangle**, **Ellipse** and **Text** have the same outline settings, with a **Stroke
+colour** of their own (straight scene-linear RGB and opacity; a Path's mask has none). The
+stroke is drawn apart and laid over the node's own fill, so **Fill** off leaves the outline
+alone, and trim cuts only the stroke: the fill stays whole. A rectangle's outline starts at
+its top left corner and an ellipse's at its top, both going clockwise, so a keyed Trim end
+draws them on from there; a text trims each letter's outlines. A node that never strokes (a
+constant Stroke width of 0) renders as it did before strokes; strokes are drawn in frames up
+to 4096 pixels a side. `render_path_mask`
 produces a GPU frame suitable for `insert_gpu` and the Apply mask node. Geometry
 preparation uses Vello Hybrid on CPU; coverage rasterization uses Vulkan. The
 coverage target is 8-bit, while the masked image retains scene-linear HDR color.

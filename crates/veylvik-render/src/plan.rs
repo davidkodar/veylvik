@@ -50,6 +50,7 @@ kernels! {
     ToAcescg => "to_acescg", Area, program;
     FromAcescg => "from_acescg", Area, program;
     Text => "text_image", Area, program;
+    StrokeOver => "stroke_over", Area, program;
     Solid => "solid", Area, program;
     Noise => "noise", Area, program;
     FractalNoise => "fractal_noise", Area, program;
@@ -182,6 +183,7 @@ mod kernel_table_tests {
         include_str!("warp.wgsl"),
         include_str!("paint.wgsl"),
         include_str!("depth_merge.wgsl"),
+        include_str!("stroke.wgsl"),
         include_str!("lut.wgsl"),
         include_str!("shadow.wgsl"),
         include_str!("particles.wgsl"),
@@ -972,7 +974,7 @@ impl Plan {
                     _ => unreachable!("only structural nodes are special"),
                 },
             };
-            let value = passes.len();
+            let mut value = passes.len();
             passes.push(Pass {
                 node: index,
                 kernel,
@@ -980,6 +982,30 @@ impl Plan {
                 output: value,
                 cards,
             });
+            // A Rectangle's, Ellipse's or Text's stroke is laid over what it fills.
+            if crate::layers::strokes(&node.operation).is_some() {
+                if composition.width > crate::MAX_VECTOR_DIMENSION
+                    || composition.height > crate::MAX_VECTOR_DIMENSION
+                {
+                    return Err(error(format!(
+                        "{}: a stroke can be drawn in frames up to 4096 pixels a side",
+                        node.label
+                    )));
+                }
+                value = passes.len();
+                passes.push(Pass {
+                    node: index,
+                    kernel: Kernel::StrokeOver,
+                    inputs: [
+                        Input::Value(value - 1),
+                        Input::Vector(index + crate::layers::STROKE),
+                        Input::Empty,
+                        Input::Empty,
+                    ],
+                    output: value,
+                    cards: Vec::new(),
+                });
+            }
             outputs.insert(node.id, value);
             if let Some(key) = key {
                 shared.insert(key, value);
@@ -1330,7 +1356,13 @@ impl Plan {
             .collect()
     }
     pub(crate) fn vector_bytes(&self) -> u64 {
-        self.nodes
+        let strokes = self
+            .nodes
+            .iter()
+            .filter(|n| crate::layers::strokes(&n.operation).is_some())
+            .count();
+        (self
+            .nodes
             .iter()
             .filter(|n| {
                 matches!(
@@ -1339,7 +1371,8 @@ impl Plan {
                         | Operation::Text(veylvik_document::nodes::Text { .. })
                 )
             })
-            .count() as u64
+            .count()
+            + strokes) as u64
             * u64::from(self.width)
             * u64::from(self.height)
             * 16

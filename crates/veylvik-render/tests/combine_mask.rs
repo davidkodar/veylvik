@@ -101,6 +101,7 @@ fn mask_modes_match_soft_coverage_and_preserve_input_order_and_cache_identity() 
             radius_x: 0.5.into(),
             radius_y: 0.5.into(),
             feather: 1.0.into(),
+            ..Default::default()
         }),
         &[],
     );

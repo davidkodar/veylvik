@@ -94,6 +94,7 @@ impl Art {
                 radius_x: rx,
                 radius_y: ry,
                 feather: f.into(),
+                ..Default::default()
             }),
             &[],
         )

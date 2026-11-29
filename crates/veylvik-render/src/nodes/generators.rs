@@ -237,7 +237,11 @@ impl RenderNode for veylvik_document::nodes::Rectangle {
             sample("width")? * 0.5,
             sample("height")? * 0.5,
         ];
-        let [r, g, b, a] = self.color;
+        let [r, g, b, mut a] = self.color;
+        // Fill off: only the stroke (its own pass) is drawn.
+        if !self.fill {
+            a = 0.0;
+        }
         p.extra = [sample("corner")?, sample("feather")?.max(1.0), r, g];
         p.size_op[2] = b.to_bits();
         p.size_op[3] = a.to_bits();
@@ -273,6 +277,10 @@ impl RenderNode for veylvik_document::nodes::Ellipse {
                 sample("radius_x")?,
                 sample("radius_y")?,
             ];
+            // Fill off: no inside (a zero radius draws nothing); the stroke is its own pass.
+            if !self.fill {
+                p.values[2] = 0.0;
+            }
             p.extra[0] = sample("feather")?.max(1.0);
         }
         Ok(())

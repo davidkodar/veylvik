@@ -407,6 +407,7 @@ impl Renderer {
                     include_str!("warp.wgsl"),
                     include_str!("paint.wgsl"),
                     include_str!("depth_merge.wgsl"),
+                    include_str!("stroke.wgsl"),
                     include_str!("lut.wgsl"),
                     include_str!("shadow.wgsl"),
                     include_str!("particles.wgsl"),
@@ -1376,7 +1377,18 @@ impl Renderer {
                 continue;
             }
             let node = &plan.nodes[scheduled.node];
-            let p = &evaluated[scheduled.node];
+            let stroke;
+            let p = if scheduled.kernel == Kernel::StrokeOver {
+                stroke = layers::stroke_params(
+                    &evaluated[scheduled.node],
+                    plan,
+                    scheduled.node,
+                    vectors,
+                );
+                &stroke
+            } else {
+                &evaluated[scheduled.node]
+            };
             // Only a custom shader reads the eight values past the first 48 bytes.
             let size = if scheduled.kernel == Kernel::Custom {
                 std::mem::size_of::<Params>()

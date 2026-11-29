@@ -136,6 +136,7 @@ pub fn procedural_demo() -> Composition {
             radius_x: 150.0.into(),
             radius_y: 120.0.into(),
             feather: 110.0.into(),
+            ..Default::default()
         }),
         &[],
     );
@@ -226,6 +227,7 @@ pub fn procedural_demo() -> Composition {
                 radius_x: radius.into(),
                 radius_y: radius.into(),
                 feather: 1.0.into(),
+                ..Default::default()
             }),
             &[],
         );

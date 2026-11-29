@@ -2466,6 +2466,8 @@ impl Studio {
                 self.draft_dirty |= changed;
                 text_changed |= changed;
                 import_font = import;
+                // Its outline (fill and stroke), as other drawn nodes show it.
+                veylvik_document::each_node!(op, node => nodes::Inspect::inspect(node, ui, &mut cx))
             }
             op => {
                 veylvik_document::each_node!(op, node => nodes::Inspect::inspect(node, ui, &mut cx))

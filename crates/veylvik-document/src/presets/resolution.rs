@@ -180,6 +180,7 @@ mod tests {
                     radius_x: 20.0.into(),
                     radius_y: 20.0.into(),
                     feather: 1.0.into(),
+                    ..Default::default()
                 }),
                 &[],
             );

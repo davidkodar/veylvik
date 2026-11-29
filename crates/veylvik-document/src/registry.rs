@@ -703,6 +703,41 @@ mod bounds_tests {
         );
     }
     #[test]
+    fn a_new_shape_starts_as_an_older_file_without_the_outline_settings_reads() {
+        // Filled, no stroke, drawn whole: a new one and one read from before strokes agree.
+        for id in ["path", "rectangle", "ellipse", "text"] {
+            let kind = TYPES.iter().find(|t| t.type_id == id).unwrap();
+            let new = kind.default_operation();
+            let mut older = new.clone();
+            for name in [
+                "fill",
+                "stroke_width",
+                "stroke_color",
+                "line",
+                "dash",
+                "gap",
+            ]
+            .into_iter()
+            .chain(["dash_offset", "trim_start", "trim_end", "trim_offset"])
+            {
+                older.as_object_mut().unwrap().remove(name);
+            }
+            let read: crate::Operation = serde_json::from_value(older).unwrap();
+            let read = serde_json::to_value(&read).unwrap();
+            for name in [
+                "fill",
+                "stroke_width",
+                "trim_start",
+                "trim_end",
+                "line",
+                "dash",
+            ] {
+                assert_eq!(new[name], read[name], "{id} {name}");
+            }
+            assert_eq!(new["fill"], json!(true), "{id}");
+        }
+    }
+    #[test]
     fn a_new_render_scene_is_denoised_as_an_older_file_without_the_setting_is() {
         let kind = TYPES.iter().find(|t| t.type_id == "render_scene").unwrap();
         assert_eq!(kind.default_operation()["denoise"], json!(true));

@@ -19,6 +19,7 @@ fn liquid_tracks_input_coverage_and_has_no_emitter_on_empty_columns() {
         radius_x: 30.0.into(),
         radius_y: 12.0.into(),
         feather: 0.5.into(),
+        ..Default::default()
     });
     let original = render(&renderer, &doc);
     let drip = Node::new(
@@ -157,6 +158,7 @@ fn condensation_keeps_substrate_alpha_and_obeys_amount_and_upstream_lighting() {
         radius_x: 60.0.into(),
         radius_y: 35.0.into(),
         feather: 2.0.into(),
+        ..Default::default()
     });
     let mut material: Operation =
         serde_json::from_value(registry::MATERIAL.default_operation()).unwrap();

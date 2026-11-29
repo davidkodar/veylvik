@@ -298,6 +298,19 @@ impl Renderer {
             if !visible.contains(&node.id) {
                 continue;
             }
+            // A Rectangle, Ellipse or Text stroke is drawn apart and laid over its fill.
+            if crate::layers::strokes(&node.operation).is_some() {
+                let (geometry, drawing) = crate::layers::stroke_at(plan, index, request.time)?;
+                keys.push((
+                    index + crate::layers::STROKE,
+                    Key {
+                        geometry,
+                        drawing,
+                        width: plan.width,
+                        height: plan.height,
+                    },
+                ));
+            }
             let (geometry, drawing) = match &node.operation {
                 veylvik_document::Operation::Path(path) => (
                     crate::layers::path_at(plan, node, request.time)?,

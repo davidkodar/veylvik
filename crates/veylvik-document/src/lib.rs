@@ -1101,6 +1101,7 @@ pub fn motion_demo() -> Composition {
                 radius_x: rx.into(),
                 radius_y: ry.into(),
                 feather: feather.into(),
+                ..Default::default()
             }),
             &[],
         );

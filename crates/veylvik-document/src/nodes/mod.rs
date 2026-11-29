@@ -48,6 +48,22 @@ macro_rules! node {
         }
     };
 }
+/// Defaults of the outline settings Rectangle, Ellipse and Text gained after their first
+/// release (see `vector::Outline`): filled, no stroke, drawn whole.
+pub(crate) mod outline_defaults {
+    pub fn yes() -> bool {
+        true
+    }
+    pub fn zero() -> crate::Scalar {
+        crate::Scalar::from(0.0)
+    }
+    pub fn one() -> crate::Scalar {
+        crate::Scalar::from(1.0)
+    }
+    pub fn white() -> [f32; 4] {
+        [1.0; 4]
+    }
+}
 mod camera_orbit;
 pub use camera_orbit::CameraOrbit;
 mod color;

@@ -80,11 +80,32 @@ impl Inspect for veylvik_document::nodes::Atmosphere {
         }
     }
 }
-impl Inspect for veylvik_document::nodes::Ellipse {}
+impl Inspect for veylvik_document::nodes::Ellipse {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        super::vector::outline_controls(
+            ui,
+            cx,
+            "ellipse",
+            &mut self.fill,
+            &self.stroke_width,
+            &mut self.line,
+            Some(&mut self.stroke_color),
+        );
+    }
+}
 impl Inspect for veylvik_document::nodes::Rectangle {
     fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
         ui.label("Fill (linear RGB and opacity)");
         cx.dirty |= animation::color(ui, &mut self.color);
+        super::vector::outline_controls(
+            ui,
+            cx,
+            "rectangle",
+            &mut self.fill,
+            &self.stroke_width,
+            &mut self.line,
+            Some(&mut self.stroke_color),
+        );
     }
 }
 

@@ -7,7 +7,7 @@ use vello_common::kurbo::{
 use veylvik_document::{
     Time,
     nodes::Path,
-    vector::{LineCap, LineJoin},
+    vector::{LineCap, LineJoin, Outline},
 };
 
 /// How finely lengths along curves are measured, in pixels.
@@ -41,22 +41,38 @@ impl Drawing {
     };
     /// A Path node's drawing at `time`.
     pub fn of(path: &Path, time: Time) -> veylvik_document::Result<Self> {
+        Self::of_outline(path.outline(), time)
+    }
+    /// A drawn node's outline settings at `time`.
+    pub fn of_outline(outline: Outline<'_>, time: Time) -> veylvik_document::Result<Self> {
         Ok(Self {
-            fill: path.fill,
-            stroke: path.stroke_width.at(time)?.max(0.0),
-            caps: path.line.caps,
-            joins: path.line.joins,
+            fill: outline.fill,
+            stroke: outline.stroke_width.at(time)?.max(0.0),
+            caps: outline.line.caps,
+            joins: outline.line.joins,
             dash: [
-                path.dash.at(time)?.max(0.0),
-                path.gap.at(time)?.max(0.0),
-                path.dash_offset.at(time)?,
+                outline.dash.at(time)?.max(0.0),
+                outline.gap.at(time)?.max(0.0),
+                outline.dash_offset.at(time)?,
             ],
             trim: [
-                path.trim_start.at(time)?.clamp(0.0, 1.0),
-                path.trim_end.at(time)?.clamp(0.0, 1.0),
-                path.trim_offset.at(time)?,
+                outline.trim_start.at(time)?.clamp(0.0, 1.0),
+                outline.trim_end.at(time)?.clamp(0.0, 1.0),
+                outline.trim_offset.at(time)?,
             ],
         })
+    }
+    /// The words that name this drawing in the frame cache's key.
+    pub(crate) fn words(&self, words: &mut Vec<u32>) {
+        words.extend([
+            5,
+            u32::from(self.fill),
+            self.stroke.to_bits(),
+            self.caps as u32,
+            self.joins as u32,
+        ]);
+        words.extend(self.dash.map(f32::to_bits));
+        words.extend(self.trim.map(f32::to_bits));
     }
     /// Whether anything at all is drawn.
     pub fn draws(&self) -> bool {

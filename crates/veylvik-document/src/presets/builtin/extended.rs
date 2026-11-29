@@ -430,6 +430,7 @@ pub(super) fn build(id: &str, b: &mut Builder, source: NodeId) -> Result<NodeId>
                     radius_x: rx.into(),
                     radius_y: ry.into(),
                     feather: feather.into(),
+                    ..Default::default()
                 }),
                 &[],
             );
@@ -585,6 +586,7 @@ fn particles(id: &str, b: &mut Builder, source: NodeId) -> Result<NodeId> {
                 radius_x: radius.into(),
                 radius_y: (if id == "embers" { radius * 2.0 } else { radius }).into(),
                 feather: (radius * 0.8).into(),
+                ..Default::default()
             }),
             &[],
         );

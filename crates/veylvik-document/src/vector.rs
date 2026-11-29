@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 
 pub const MAX_PATH_COMMANDS: usize = 4096;
 pub const MAX_PATH_COORDINATE: f32 = 32768.0;
+/// How far a cubic's controls sit along the tangent for a quarter circle, as a share of the radius.
+const KAPPA: f32 = 0.552_284_8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -49,6 +51,39 @@ pub struct LineStyle {
     pub caps: LineCap,
     #[serde(default)]
     pub joins: LineJoin,
+}
+/// What a drawn node draws of its outline besides the geometry, as Path, Rectangle,
+/// Ellipse and Text all hold it: the fill, a stroke along the outline (width, caps and
+/// joins, dashes) and the share of each contour drawn (trim).
+#[derive(Debug, Clone, Copy)]
+pub struct Outline<'a> {
+    pub fill: bool,
+    pub stroke_width: &'a crate::Scalar,
+    pub line: LineStyle,
+    pub dash: &'a crate::Scalar,
+    pub gap: &'a crate::Scalar,
+    pub dash_offset: &'a crate::Scalar,
+    pub trim_start: &'a crate::Scalar,
+    pub trim_end: &'a crate::Scalar,
+    pub trim_offset: &'a crate::Scalar,
+}
+impl Outline<'_> {
+    /// Whether a stroke may be drawn at some moment: only a constant width of 0 never draws.
+    pub fn may_stroke(&self) -> bool {
+        !matches!(self.stroke_width, crate::Scalar::Constant { value } if *value <= 0.0)
+    }
+}
+/// The colour a stroke is drawn in: straight scene-linear RGB (0..=64) and opacity (0..=1).
+pub fn validate_stroke_colour(colour: [f32; 4]) -> Result<()> {
+    let [r, g, b, a] = colour;
+    if [r, g, b]
+        .iter()
+        .any(|v| !v.is_finite() || !(0.0..=64.0).contains(v))
+        || !(0.0..=1.0).contains(&a)
+    {
+        return fail("a stroke colour needs RGB within 0..=64 and opacity within 0..=1");
+    }
+    Ok(())
 }
 impl LineStyle {
     pub fn validate(&self) -> Result<()> {
@@ -115,6 +150,61 @@ pub struct PathMask {
     pub commands: Vec<PathCommand>,
 }
 impl PathMask {
+    /// The outline of a rectangle centred on `centre`, `half` its size, its corners rounded
+    /// by `corner` (at most half the shorter side): one closed contour from the top left
+    /// along the top, clockwise on screen, so a trim draws it on from there.
+    pub fn rectangle(centre: [f32; 2], half: [f32; 2], corner: f32) -> Self {
+        let [x, y] = centre;
+        let [w, h] = [half[0].max(0.0), half[1].max(0.0)];
+        let r = corner.clamp(0.0, w.min(h));
+        let k = r * (1.0 - KAPPA);
+        let (l, t, rt, b) = (x - w, y - h, x + w, y + h);
+        let mut commands = vec![PathCommand::Move { to: [l + r, t] }];
+        let mut side = |line: [f32; 2], c1: [f32; 2], c2: [f32; 2], to: [f32; 2]| {
+            commands.push(PathCommand::Line { to: line });
+            if r > 0.0 {
+                commands.push(PathCommand::Cubic {
+                    control1: c1,
+                    control2: c2,
+                    to,
+                });
+            }
+        };
+        side([rt - r, t], [rt - k, t], [rt, t + k], [rt, t + r]);
+        side([rt, b - r], [rt, b - k], [rt - k, b], [rt - r, b]);
+        side([l + r, b], [l + k, b], [l, b - k], [l, b - r]);
+        side([l, t + r], [l, t + k], [l + k, t], [l + r, t]);
+        commands.push(PathCommand::Close {});
+        Self::outline(commands)
+    }
+    /// The outline of an ellipse: one closed contour from its top, clockwise on screen.
+    pub fn ellipse(centre: [f32; 2], radii: [f32; 2]) -> Self {
+        let [x, y] = centre;
+        let [rx, ry] = [radii[0].max(0.0), radii[1].max(0.0)];
+        let (kx, ky) = (rx * KAPPA, ry * KAPPA);
+        let quarter = |control1, control2, to| PathCommand::Cubic {
+            control1,
+            control2,
+            to,
+        };
+        Self::outline(vec![
+            PathCommand::Move { to: [x, y - ry] },
+            quarter([x + kx, y - ry], [x + rx, y - ky], [x + rx, y]),
+            quarter([x + rx, y + ky], [x + kx, y + ry], [x, y + ry]),
+            quarter([x - kx, y + ry], [x - rx, y + ky], [x - rx, y]),
+            quarter([x - rx, y - ky], [x - kx, y - ry], [x, y - ry]),
+            PathCommand::Close {},
+        ])
+    }
+    /// `commands` as an unanimated outline, its points kept within the coordinate limit.
+    fn outline(commands: Vec<PathCommand>) -> Self {
+        Self {
+            keys: Vec::new(),
+            fill_rule: FillRule::NonZero,
+            commands,
+        }
+        .moved_by(|p| p.map(|v| v.clamp(-MAX_PATH_COORDINATE, MAX_PATH_COORDINATE)))
+    }
     /// Whether every contour is ended by Close: an outline with an inside.
     pub fn is_closed(&self) -> bool {
         let mut open = false;

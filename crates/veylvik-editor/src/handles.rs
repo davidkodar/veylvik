@@ -461,6 +461,7 @@ mod tests {
             radius_x: 100.0.into(),
             radius_y: 50.0.into(),
             feather: 1.0.into(),
+            ..Default::default()
         });
         let time = Time { ticks: 0, rate: 1 };
         move_handle(&mut operation, 0, egui::vec2(5.0, -2.0), time).unwrap();
@@ -500,6 +501,7 @@ mod interaction_tests {
             radius_x: 25.0.into(),
             radius_y: 25.0.into(),
             feather: 1.0.into(),
+            ..Default::default()
         });
         let mut nav = crate::viewer::Navigation::default();
         let mut origin = Pos2::ZERO;

@@ -50,6 +50,20 @@ fn one() -> Scalar {
     Scalar::from(1.0)
 }
 impl Path {
+    /// What it draws of its outline besides the fill (see `vector::Outline`).
+    pub fn outline(&self) -> vector::Outline<'_> {
+        vector::Outline {
+            fill: self.fill,
+            stroke_width: &self.stroke_width,
+            line: self.line,
+            dash: &self.dash,
+            gap: &self.gap,
+            dash_offset: &self.dash_offset,
+            trim_start: &self.trim_start,
+            trim_end: &self.trim_end,
+            trim_offset: &self.trim_offset,
+        }
+    }
     /// A filled shape with no stroke, drawn whole: how a Path was before strokes.
     pub fn filled(geometry: vector::PathMask) -> Self {
         Self {
@@ -78,7 +92,11 @@ pub static PATH: NodeType = NodeType {
     output: PortKind::Image,
     parameters: &[
         other("geometry", ParameterKind::Path, "pixels"),
-        other("fill", ParameterKind::Boolean, "covers the inside"),
+        // Filled unless turned off, as a shape was before strokes.
+        Parameter {
+            default: 1.0,
+            ..other("fill", ParameterKind::Boolean, "covers the inside")
+        },
         scalar("stroke_width", "pixels", 0.0, 4000.0, 0.0),
         other("line", ParameterKind::LineStyle, "caps and joins"),
         scalar("dash", "pixels", 0.0, 10000.0, 0.0),

@@ -22,9 +22,13 @@ impl RenderNode for veylvik_document::nodes::Text {
             time,
             ..
         } = *cx;
-        let veylvik_document::nodes::Text { color, .. } = self;
+        let veylvik_document::nodes::Text { color, fill, .. } = self;
         {
             p.values = *color;
+            // Fill off: only the outlines (their own pass) are drawn.
+            if !fill {
+                p.values[3] = 0.0;
+            }
         }
         Ok(())
     }

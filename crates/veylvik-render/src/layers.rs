@@ -4,6 +4,58 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use veylvik_document::Operation;
 
+/// Added to a node's index, the key of its stroke's coverage among the drawn layers: a
+/// Rectangle, Ellipse or Text strokes its outline in a pass of its own over its fill.
+pub(crate) const STROKE: usize = 1 << 30;
+/// The outline settings of a node that strokes in a pass of its own (Rectangle, Ellipse,
+/// Text), when it may draw a stroke at some moment. A Path draws its stroke into its mask.
+pub(crate) fn strokes(op: &Operation) -> Option<veylvik_document::vector::Outline<'_>> {
+    let outline = match op {
+        Operation::Rectangle(n) => n.outline(),
+        Operation::Ellipse(n) => n.outline(),
+        Operation::Text(n) => n.outline(),
+        _ => return None,
+    };
+    outline.may_stroke().then_some(outline)
+}
+/// The colour a node's stroke is drawn in (straight scene-linear RGB and opacity).
+pub(crate) fn stroke_colour(op: &Operation) -> [f32; 4] {
+    match op {
+        Operation::Rectangle(n) => n.stroke_color,
+        Operation::Ellipse(n) => n.stroke_color,
+        Operation::Text(n) => n.stroke_color,
+        _ => [0.0; 4],
+    }
+}
+/// A stroking node's outline at `time` and how its stroke is drawn (no fill: the node's own
+/// pass draws that).
+pub(crate) fn stroke_at(
+    plan: &Plan,
+    index: usize,
+    time: veylvik_document::Time,
+) -> Result<(veylvik_document::vector::PathMask, crate::outline::Drawing)> {
+    use veylvik_document::vector::PathMask;
+    let node = &plan.nodes[index];
+    let named = |e: veylvik_document::Error| error(format!("{}: {}", node.label, e.0));
+    let outline = strokes(&node.operation).ok_or_else(|| error("not a stroked layer"))?;
+    let at = |s: &veylvik_document::Scalar| s.at(time).map_err(named);
+    let geometry = match &node.operation {
+        Operation::Rectangle(r) => PathMask::rectangle(
+            [at(&r.x)?, at(&r.y)?],
+            [at(&r.width)? * 0.5, at(&r.height)? * 0.5],
+            at(&r.corner)?,
+        ),
+        Operation::Ellipse(e) => {
+            PathMask::ellipse([at(&e.x)?, at(&e.y)?], [at(&e.radius_x)?, at(&e.radius_y)?])
+        }
+        op => veylvik_text::outline(op, time).map_err(error)?,
+    };
+    let drawing = crate::outline::Drawing {
+        fill: false,
+        ..crate::outline::Drawing::of_outline(outline, time).map_err(named)?
+    };
+    Ok((geometry, drawing))
+}
 /// Tell drawn layers' and sources' passes their boxes, regions and placement.
 pub(crate) fn place(
     evaluated: &mut [Params],
@@ -13,6 +65,10 @@ pub(crate) fn place(
 ) {
     // A drawn shape is kept over its own box: its pass is told the box.
     for (index, (frame, corner)) in vectors {
+        // A stroke's pass is told its box as it runs (see `stroke_params`).
+        if *index >= STROKE {
+            continue;
+        }
         if matches!(plan.nodes[*index].operation, Operation::Path(_)) {
             let p = &mut evaluated[*index];
             p.values = [
@@ -81,13 +137,40 @@ pub(crate) fn extent(
     ) {
         return None;
     }
-    let (frame, [x, y]) = vectors.get(&index)?;
-    Some(crate::nodes::Extent::Area([
-        *x as i32,
-        *y as i32,
-        (*x + frame.width()) as i32,
-        (*y + frame.height()) as i32,
-    ]))
+    let area = |(frame, [x, y]): &(Arc<GpuFrame>, [u32; 2])| {
+        crate::nodes::Extent::Area([
+            *x as i32,
+            *y as i32,
+            (*x + frame.width()) as i32,
+            (*y + frame.height()) as i32,
+        ])
+    };
+    let fill = area(vectors.get(&index)?);
+    // A stroke reaches beyond the fill: the layer is both.
+    Some(match vectors.get(&(index + STROKE)) {
+        Some(stroke) => fill.union(area(stroke)),
+        None => fill,
+    })
+}
+/// A stroke's pass parameters: its coverage's box (values = width, height, left, top) and
+/// its colour (extra).
+pub(crate) fn stroke_params(
+    p: &Params,
+    plan: &Plan,
+    index: usize,
+    vectors: &BTreeMap<usize, (Arc<GpuFrame>, [u32; 2])>,
+) -> Params {
+    let mut own = *p;
+    if let Some((frame, corner)) = vectors.get(&(index + STROKE)) {
+        own.values = [
+            frame.width() as f32,
+            frame.height() as f32,
+            corner[0] as f32,
+            corner[1] as f32,
+        ];
+    }
+    own.extra = stroke_colour(&plan.nodes[index].operation);
+    own
 }
 /// A Path's shape at `time` as it is drawn: its own keys, then, with a Planar track on its
 /// track input, carried along the surface (see `nodes::Path::shown_at`).
@@ -118,6 +201,14 @@ pub(crate) fn identity_words(
     time: veylvik_document::Time,
     words: &mut Vec<u32>,
 ) -> Result<()> {
+    if index >= STROKE {
+        let (geometry, drawing) = stroke_at(plan, index - STROKE, time)?;
+        drawing.words(words);
+        words.push(6);
+        words.extend(stroke_colour(&plan.nodes[index - STROKE].operation).map(f32::to_bits));
+        geometry_words(&geometry, words);
+        return Ok(());
+    }
     let op = &plan.nodes[index].operation;
     if let veylvik_document::Operation::Text(veylvik_document::nodes::Text { .. }) = op {
         if let veylvik_document::Operation::Text(veylvik_document::nodes::Text {
@@ -142,21 +233,19 @@ pub(crate) fn identity_words(
         }
         return Ok(());
     }
-    use veylvik_document::vector::PathCommand::*;
     let geometry = path_at(plan, &plan.nodes[index], time)?;
     // How it is drawn (fill, stroke, dashes, trim) belongs to what it is.
     if let Operation::Path(path) = &plan.nodes[index].operation {
-        let d = crate::outline::Drawing::of(path, time).map_err(|e| error(e.0))?;
-        words.extend([
-            5,
-            u32::from(d.fill),
-            d.stroke.to_bits(),
-            d.caps as u32,
-            d.joins as u32,
-        ]);
-        words.extend(d.dash.map(f32::to_bits));
-        words.extend(d.trim.map(f32::to_bits));
+        crate::outline::Drawing::of(path, time)
+            .map_err(|e| error(e.0))?
+            .words(words);
     }
+    geometry_words(&geometry, words);
+    Ok(())
+}
+/// A shape's points as words for the frame cache's key.
+fn geometry_words(geometry: &veylvik_document::vector::PathMask, words: &mut Vec<u32>) {
+    use veylvik_document::vector::PathCommand::*;
     words.extend([3, geometry.fill_rule as u32, geometry.commands.len() as u32]);
     for command in &geometry.commands {
         match command {
@@ -186,5 +275,4 @@ pub(crate) fn identity_words(
             Close {} => words.push(4),
         }
     }
-    Ok(())
 }
