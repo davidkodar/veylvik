@@ -53,6 +53,7 @@ kernels! {
     StrokeOver => "stroke_over", Area, program;
     TextLevelAdd => "text_level_add", Area, program;
     ShapesOver => "shapes_over", Area, program;
+    RepeatCopies => "repeat_copies", Area, program;
     Solid => "solid", Area, program;
     Noise => "noise", Area, program;
     FractalNoise => "fractal_noise", Area, program;
@@ -186,6 +187,7 @@ mod kernel_table_tests {
         include_str!("paint.wgsl"),
         include_str!("depth_merge.wgsl"),
         include_str!("stroke.wgsl"),
+        include_str!("motion.wgsl"),
         include_str!("lut.wgsl"),
         include_str!("shadow.wgsl"),
         include_str!("particles.wgsl"),
@@ -1493,6 +1495,8 @@ fn reads_as_motion(node: &Node, port: &str) -> bool {
     (port == "track" && matches!(node.operation, Operation::Path(_) | Operation::Paint(_)))
         // An Affine transform's path to follow and its parent.
         || ((port == "path" || port == "parent") && matches!(node.operation, Operation::Affine(_)))
+        // A Repeat node's path to spread its copies along.
+        || (port == "path" && matches!(node.operation, Operation::Repeat(_)))
 }
 /// Whether a node's result depends on nodes it reads as motion: it is never shared with a
 /// twin of the same settings nor passed over as doing nothing.

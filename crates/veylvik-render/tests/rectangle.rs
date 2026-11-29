@@ -155,6 +155,7 @@ fn repeat_lays_copies_in_a_grid() {
             step_x: c(40.0),
             step_y: c(50.0),
             fade: c(0.0),
+            ..Default::default()
         }),
         &[("image", dot.id)],
     );

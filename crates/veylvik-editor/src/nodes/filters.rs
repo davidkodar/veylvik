@@ -45,7 +45,42 @@ impl Inspect for veylvik_document::nodes::Displace {
     }
 }
 impl Inspect for veylvik_document::nodes::Transform {}
-impl Inspect for veylvik_document::nodes::Repeat {}
+impl Inspect for veylvik_document::nodes::Repeat {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        use veylvik_document::nodes::RepeatMode;
+        ui.horizontal(|ui| {
+            ui.label("Layout");
+            egui::ComboBox::from_id_salt("repeat-mode")
+                .selected_text(self.mode.label())
+                .show_ui(ui, |ui| {
+                    for mode in RepeatMode::ALL {
+                        cx.dirty |= ui
+                            .selectable_value(&mut self.mode, mode, mode.label())
+                            .changed();
+                    }
+                });
+        });
+        match self.mode {
+            RepeatMode::Grid => {
+                ui.weak("Columns across and rows down, each a step from the one before.");
+            }
+            RepeatMode::Steps => {
+                ui.weak("Each copy one step on from the last: turned and sized about the anchor, then moved by the step. A turn of 360 / count makes a ring; add a step for a spiral.");
+            }
+            RepeatMode::Path => {
+                cx.dirty |= ui
+                    .checkbox(&mut self.orient, "Orient")
+                    .on_hover_text("Turn each copy to the path's direction where it sits")
+                    .changed();
+                if cx.is_wired("path") {
+                    ui.weak("Copies spread over Spread of the path, slid along by Slide (key it and they march); each copy's anchor point sits on the path.");
+                } else {
+                    ui.weak("Connect a Path or Shapes node to Path to spread the copies along it.");
+                }
+            }
+        }
+    }
+}
 impl Inspect for veylvik_document::nodes::Affine {
     fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
         if cx.is_wired("path") {

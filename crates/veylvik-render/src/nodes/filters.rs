@@ -176,7 +176,43 @@ impl RenderNode for veylvik_document::nodes::Displace {
 }
 impl RenderNode for veylvik_document::nodes::Repeat {
     fn passes(&self) -> Passes {
-        Passes::One(Kernel::Repeat)
+        // A grid as it always was; the other layouts place each copy from a table.
+        if self.mode == veylvik_document::nodes::RepeatMode::Grid {
+            Passes::One(Kernel::Repeat)
+        } else {
+            Passes::One(Kernel::RepeatCopies)
+        }
+    }
+    fn has_data(&self) -> bool {
+        self.mode != veylvik_document::nodes::RepeatMode::Grid
+    }
+    fn data(&self, cx: &Cx<'_>) -> Result<Option<std::sync::Arc<crate::Image>>> {
+        if self.mode == veylvik_document::nodes::RepeatMode::Grid {
+            return Ok(None);
+        }
+        let copies = copies(self, cx)?;
+        // A texel for the count, then three for each copy: where an output point is read
+        // from (two rows of the inverse placement) and how strongly it is drawn.
+        let mut texels = vec![[copies.len() as f32, 0.0, 0.0, 1.0]];
+        for (placed, weight) in &copies {
+            let [a, b, c, d, e, f] = *placed;
+            let det = a * d - b * c;
+            let (m, t) = if det.abs() < 1e-12 {
+                ([0.0; 4], [f64::MAX; 2])
+            } else {
+                let m = [d / det, -b / det, -c / det, a / det];
+                (m, [-(m[0] * e + m[1] * f), -(m[2] * e + m[3] * f)])
+            };
+            // A copy too small to see is read from nowhere.
+            let far = |v: f64| v.clamp(-1e9, 1e9) as f32;
+            texels.push([m[0] as f32, m[1] as f32, far(t[0]), 1.0]);
+            texels.push([m[2] as f32, m[3] as f32, far(t[1]), 1.0]);
+            texels.push([*weight as f32, 0.0, 0.0, 1.0]);
+        }
+        let width = texels.len() as u32;
+        Ok(Some(std::sync::Arc::new(crate::Image::data(
+            width, 1, texels,
+        )?)))
     }
     fn shareable(&self) -> bool {
         true
@@ -279,6 +315,95 @@ impl RenderNode for veylvik_document::nodes::Affine {
         }
         Ok(())
     }
+}
+/// Each copy of a Repeat node in the Steps or Path layout: where it puts the image's
+/// points (as `placement` gives them) and how strongly it is drawn.
+fn copies(repeat: &veylvik_document::nodes::Repeat, cx: &Cx<'_>) -> Result<Vec<([f64; 6], f64)>> {
+    use veylvik_document::nodes::RepeatMode;
+    let at = |s: &Scalar| -> Result<f64> {
+        s.at(cx.time)
+            .map(f64::from)
+            .map_err(|e| crate::error(format!("{}: {}", cx.node.label, e.0)))
+    };
+    let count = at(&repeat.count)?.round().clamp(1.0, 256.0) as usize;
+    let fade = at(&repeat.fade)?.clamp(0.0, 1.0);
+    let (ax, ay) = (at(&repeat.anchor_x)?, at(&repeat.anchor_y)?);
+    let weight = |i: usize| (1.0 - fade).powi(i as i32);
+    let mut found = Vec::with_capacity(count);
+    match repeat.mode {
+        RepeatMode::Path => {
+            let path = cx
+                .node
+                .inputs
+                .get("path")
+                .and_then(|id| cx.data.iter().find(|n| n.id == *id));
+            let shape = match path.map(|n| &n.operation) {
+                Some(veylvik_document::Operation::Path(p)) => Some(p.geometry.at(cx.time)),
+                Some(veylvik_document::Operation::Shapes(s)) => {
+                    s.shapes.first().map(|s| s.geometry.at(cx.time))
+                }
+                _ => None,
+            };
+            let Some(shape) = shape else {
+                // Nothing to follow: the image once, where it is.
+                return Ok(vec![([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], 1.0)]);
+            };
+            let shape = shape.map_err(|e| crate::error(format!("{}: {}", cx.node.label, e.0)))?;
+            let (spread, slide) = (at(&repeat.spread)?, at(&repeat.slide)?);
+            // Round a closed outline the last copy stops a step short of the first.
+            let closed = shape.is_closed();
+            let gaps = if closed {
+                count
+            } else {
+                count.saturating_sub(1).max(1)
+            };
+            for i in 0..count {
+                let share = slide + spread * i as f64 / gaps as f64;
+                let Some((point, direction)) = crate::outline::along(&shape, share as f32) else {
+                    continue;
+                };
+                let degrees = if repeat.orient {
+                    f64::from(direction)
+                } else {
+                    0.0
+                };
+                let (sin, cos) = degrees.to_radians().sin_cos();
+                let (px, py) = (f64::from(point[0]), f64::from(point[1]));
+                found.push((
+                    [
+                        cos,
+                        -sin,
+                        sin,
+                        cos,
+                        px - cos * ax + sin * ay,
+                        py - sin * ax - cos * ay,
+                    ],
+                    weight(i),
+                ));
+            }
+        }
+        _ => {
+            // One step: turned and sized about the anchor, then moved by the step.
+            let (sin, cos) = at(&repeat.turn)?.to_radians().sin_cos();
+            let grow = at(&repeat.grow)?;
+            let (dx, dy) = (at(&repeat.step_x)?, at(&repeat.step_y)?);
+            let (a, b, c, d) = (cos * grow, -sin * grow, sin * grow, cos * grow);
+            let step = [
+                a,
+                b,
+                c,
+                d,
+                ax - a * ax - b * ay + dx,
+                ay - c * ax - d * ay + dy,
+            ];
+            let mut placed = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+            for i in 0..count {
+                found.push((placed, weight(i)));
+                placed = then(placed, step);
+            }
+        }
+    }
+    Ok(found)
 }
 /// Where an Affine transform puts its image's points, as `[a, b, c, d, e, f]`: a point
 /// (x, y) goes to (a x + b y + e, c x + d y + f). Its own scale and turn about the pivot,

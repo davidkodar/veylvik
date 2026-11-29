@@ -20,6 +20,21 @@ pub(crate) fn hidden(operation: &Operation, name: &str, wired: &dyn Fn(&str) -> 
         Operation::Light3d(l) => {
             name == "feather" && l.kind != veylvik_document::nodes::LightKind::Area
         }
+        // A Repeat node shows the settings its layout uses.
+        Operation::Repeat(r) => {
+            use veylvik_document::nodes::RepeatMode::*;
+            match r.mode {
+                Grid => matches!(
+                    name,
+                    "count" | "turn" | "grow" | "anchor_x" | "anchor_y" | "spread" | "slide"
+                ),
+                Steps => matches!(name, "columns" | "rows" | "spread" | "slide"),
+                Path => matches!(
+                    name,
+                    "columns" | "rows" | "step_x" | "step_y" | "turn" | "grow"
+                ),
+            }
+        }
         // Along only with a path to travel.
         Operation::Affine(_) => name == "along" && !wired("path"),
         // A model's animation timing only while it plays one.

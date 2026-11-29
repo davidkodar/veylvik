@@ -1246,9 +1246,18 @@ screen, not what is in the project.
 **Rectangle** (Add > Masks and shapes) is a filled rectangle centred on x, y with a
 width, a height, a corner radius (up to half the shorter side: a pill or a circle), a
 feather and a fill colour (white for plain coverage to use as a mask); the numbers are
-animatable. **Repeat** (Add > Transform and distort) lays copies of its image in a grid:
-columns and rows (up to 32 each, 256 copies in all), a step in pixels across and down,
-and a fade from copy to copy.
+animatable. **Repeat** (Add > Transform and distort) lays copies of its image, later ones
+over earlier ones, with a fade from copy to copy. Its **Layout** is a grid (columns and rows,
+up to 32 each and 256 copies in all, a step in pixels across and down), **Steps** or **Along
+a path**. Steps places **Count** copies (up to 256), each one step on from the last: turned
+**Turn** degrees further and sized **Grow** times again about the image's **Anchor** point,
+then moved by the step, so a turn of 360 / count makes a ring, a step added makes a spiral,
+and a grow below 1 makes each copy smaller. Along a path spreads Count copies over **Spread**
+of the Path or Shapes node (its first shape) on the optional path input, slid along it by
+**Slide** (key it and they march), each with its anchor point on the path and, with
+**Orient**, turned to the path's direction; round a closed outline the last copy stops a step
+short of the first. Steps and Path place every copy from a small table the node makes for
+the frame; a grid renders as it always has.
 
 A text can show a number that changes: give its typography a `number` (any animatable
 value) and write `{n}` where it should appear, as in `{n}%`; `decimals` (0 to 6) sets

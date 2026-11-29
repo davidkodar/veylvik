@@ -595,6 +595,14 @@ impl Composition {
             {
                 return fail("Planar warp needs an enabled Planar track on its track input");
             }
+            // A Repeat node spreads its copies along a drawn path.
+            if let (Operation::Repeat(_), Some(path)) = (&node.operation, node.inputs.get("path"))
+                && !self.nodes.get(path).is_some_and(|n| {
+                    matches!(n.operation, Operation::Path(_) | Operation::Shapes(_))
+                })
+            {
+                return fail("A Repeat node spreads its copies along a Path or Shapes node");
+            }
             // An Affine transform follows a drawn path and moves with another transform.
             if let Operation::Affine(_) = &node.operation {
                 if let Some(path) = node.inputs.get("path")

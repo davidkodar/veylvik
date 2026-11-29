@@ -73,6 +73,58 @@ pub struct Repeat {
     pub step_y: Scalar,
     /// How much each further copy fades (0 keeps them all alike).
     pub fade: Scalar,
+    /// How the copies are laid out: a grid, one step on from the last, or along a path.
+    #[serde(default)]
+    pub mode: RepeatMode,
+    /// Copies in the Steps and Path modes (whole, 1 to 256).
+    #[serde(default = "six")]
+    pub count: Scalar,
+    /// Steps: each copy turned this many degrees further, and sized this much again,
+    /// about the anchor (a turn of 360 / count makes a ring).
+    #[serde(default = "super::outline_defaults::zero")]
+    pub turn: Scalar,
+    #[serde(default = "super::outline_defaults::one")]
+    pub grow: Scalar,
+    /// The image's point each step turns about, and the point a Path copy puts on the path.
+    #[serde(default = "super::outline_defaults::zero")]
+    pub anchor_x: Scalar,
+    #[serde(default = "super::outline_defaults::zero")]
+    pub anchor_y: Scalar,
+    /// Path: the share of the path the copies spread over, and how far they are slid
+    /// along it (keyed, they march).
+    #[serde(default = "super::outline_defaults::one")]
+    pub spread: Scalar,
+    #[serde(default = "super::outline_defaults::zero")]
+    pub slide: Scalar,
+    /// Path: each copy turned to the path's direction where it sits.
+    #[serde(default)]
+    pub orient: bool,
+}
+fn six() -> Scalar {
+    Scalar::from(6.0)
+}
+/// How a Repeat node lays out its copies.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RepeatMode {
+    /// Columns and rows, each copy a step across and down.
+    #[default]
+    Grid,
+    /// Each copy one step on from the last: moved by the step, turned and sized about the
+    /// anchor (a ring, a spiral, a fan).
+    Steps,
+    /// Spread along the drawn path on the path input.
+    Path,
+}
+choices!(RepeatMode { Grid, Steps, Path });
+impl RepeatMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Grid => "Grid",
+            Self::Steps => "Steps (ring, spiral)",
+            Self::Path => "Along a path",
+        }
+    }
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -162,9 +214,9 @@ pub static REPEAT: NodeType = NodeType {
     type_id: "repeat",
     version: 1,
     label: "Repeat",
-    description: "Copies of the image in a grid: Columns across and Rows down (whole numbers, up to 32 each and 256 copies in all), each Step pixels from the one before, the first where the image is. Later copies lie over earlier ones. Fade makes each further copy that much fainter (0.1 leaves the tenth at about a third). Animate the steps to spread or gather the copies. One copy is the image itself.",
-    inputs: &["image"],
-    optional: &[],
+    description: "Copies of the image, later ones lying over earlier ones; Fade makes each further copy that much fainter (0.1 leaves the tenth at about a third). Mode grid: Columns across and Rows down (whole numbers, up to 32 each and 256 copies in all), each Step pixels from the one before, the first where the image is. Mode steps: Count copies (up to 256), each one step on from the last: turned Turn degrees further and sized Grow times again about the image's Anchor point, then moved by the Step (a Turn of 360 / Count makes a ring; with a Step, a spiral). Mode path: Count copies spread along the Path or Shapes node (its first shape) on the optional path input, over Spread of its length and slid along by Slide (key it and they march), each with its Anchor point on the path and, with Orient, turned to the path's direction. The path is read as motion only. One copy is the image itself.",
+    inputs: &["image", "path"],
+    optional: &["path"],
     output: PortKind::Image,
     parameters: &[
         scalar("columns", "count", 1.0, 32.0, 4.0),
@@ -172,6 +224,15 @@ pub static REPEAT: NodeType = NodeType {
         scalar("step_x", "pixels", -8192.0, 8192.0, 200.0),
         scalar("step_y", "pixels", -8192.0, 8192.0, 200.0),
         scalar("fade", "amount", 0.0, 1.0, 0.0),
+        other("mode", ParameterKind::RepeatMode, "layout"),
+        scalar("count", "count", 1.0, 256.0, 6.0),
+        scalar("turn", "degrees", -36000.0, 36000.0, 60.0),
+        scalar("grow", "factor", 0.01, 100.0, 1.0),
+        scalar("anchor_x", "pixels", -1_000_000.0, 1_000_000.0, 0.0),
+        scalar("anchor_y", "pixels", -1_000_000.0, 1_000_000.0, 0.0),
+        scalar("spread", "share", -100.0, 100.0, 1.0),
+        scalar("slide", "share", -1000.0, 1000.0, 0.0),
+        other("orient", ParameterKind::Boolean, "turn with the path"),
     ],
 };
 pub static AFFINE: NodeType = NodeType {
@@ -206,7 +267,13 @@ node!(LensBlur, LENS_BLUR, [radius, highlights, threshold, focus]);
 node!(Morphology, MORPHOLOGY, [radius]);
 node!(Displace, DISPLACE, [x, y]);
 node!(Transform, TRANSFORM, [x, y]);
-node!(Repeat, REPEAT, [columns, rows, step_x, step_y, fade]);
+node!(
+    Repeat,
+    REPEAT,
+    [
+        columns, rows, step_x, step_y, fade, count, turn, grow, anchor_x, anchor_y, spread, slide
+    ]
+);
 node!(
     Affine,
     AFFINE,
@@ -511,6 +578,28 @@ impl Default for Affine {
             pivot_y: zero(),
             along: zero(),
             turn: false,
+        }
+    }
+}
+/// Four copies in a row, as the registry starts it.
+impl Default for Repeat {
+    fn default() -> Self {
+        use super::outline_defaults::{one, zero};
+        Self {
+            columns: 4.0.into(),
+            rows: 1.0.into(),
+            step_x: 200.0.into(),
+            step_y: 200.0.into(),
+            fade: zero(),
+            mode: RepeatMode::Grid,
+            count: six(),
+            turn: zero(),
+            grow: one(),
+            anchor_x: zero(),
+            anchor_y: zero(),
+            spread: one(),
+            slide: zero(),
+            orient: false,
         }
     }
 }

@@ -44,6 +44,8 @@ pub enum ParameterKind {
     Path,
     /// A Shapes node's list of shapes.
     Shapes,
+    /// How a Repeat node lays out its copies.
+    RepeatMode,
     BlendMode,
     MaskChannel,
     GradientMode,
@@ -108,6 +110,7 @@ impl Parameter {
             ParameterKind::FrameRate => json!(crate::Time { ticks: 24, rate: 1 }),
             ParameterKind::FlowQuality => json!(crate::nodes::FlowQuality::Balanced),
             ParameterKind::BlurFilter => json!(crate::nodes::BlurFilter::Box),
+            ParameterKind::RepeatMode => json!(crate::nodes::RepeatMode::Grid),
             ParameterKind::KeyView => json!(crate::nodes::KeyView::Result),
             ParameterKind::OcioTransform => {
                 json!(crate::color_management::OcioTransform::default())
@@ -306,6 +309,9 @@ impl Parameter {
             }
             ParameterKind::Path => crate::vector::schema(),
             ParameterKind::Shapes => crate::nodes::Shapes::schema(),
+            ParameterKind::RepeatMode => {
+                json!({"type":"string","enum":crate::nodes::RepeatMode::ALL})
+            }
             ParameterKind::MediaTiming => crate::media::schema(),
             ParameterKind::MediaColour => crate::media::InputColour::schema(),
             ParameterKind::ExrLayer => {

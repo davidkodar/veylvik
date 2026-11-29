@@ -411,6 +411,7 @@ impl Renderer {
                     include_str!("paint.wgsl"),
                     include_str!("depth_merge.wgsl"),
                     include_str!("stroke.wgsl"),
+                    include_str!("motion.wgsl"),
                     include_str!("lut.wgsl"),
                     include_str!("shadow.wgsl"),
                     include_str!("particles.wgsl"),
