@@ -15,6 +15,7 @@ veylvik-render.workspace = true
 veylvik-render3d.workspace = true
 veylvik-scene.workspace = true
 veylvik-rigid.workspace = true
+veylvik-cloth.workspace = true
 veylvik-splat.workspace = true
 veylvik-nuke.workspace = true
 veylvik-ofx.workspace = true

@@ -1987,6 +1987,45 @@ and `colour`.
   broken or how, and it is set aside (the inspector says so) and the pieces are
   simulated until baked again; a bake that cannot be read is simulated too.
   **Simulate again** stops reading it and leaves the file where it is.
+- **Cloth**: from **Start** seconds on, the planes and image cards on its Scene
+  input are sheets of cloth (a card keeps its picture, a plane its colour, look
+  and texture). Before Start they are as their scene says; at Start each point
+  sets off with the speed it had just before. **Pin** holds points still: none
+  (the sheet falls), the top edge (a curtain), the top corners (a sheet on a
+  line), the left edge (a flag), the four corners, or every edge (a drum skin).
+  Pinned points follow the sheet's own keys, so a moving pole carries its flag.
+  **Gravity** pulls down (pixels a second, every second). **Stretch** (0 to 1) is
+  how much the threads give, **Bend** (0 silk to 1 card) how stiffly the sheet
+  resists folding. **Air** is how strongly the air pushes on the sheet's faces: a
+  face meeting the air straight on at 1000 pixels a second (in a 1920-wide frame)
+  loses that share of its speed a second, and the push grows with the square of
+  the speed, as real air's does, with three tenths of it along the faces (what
+  makes a flag stream out). Air slows a falling sheet and lets the **Wind**
+  (x, y and z, pixels a second) blow it; **Gusts** (0 to 1) make the wind come
+  and go in patches that drift across the sheet (**Seed** picks them). With
+  Gravity 3000 a wind of about 1400 leaves a flag drooping and about 2800
+  streams it out. **Drag** takes a share of its speed each second whatever its
+  shape. The sheets drape over and slide on every other solid in the Scene
+  input and the scene on the optional **Colliders** input (which is drawn too):
+  an even sphere as a ball, a model as its box, everything else by its surface,
+  moving as their keys or a Rigid bodies node before it say. **Friction** is how
+  hard the cloth grips; **Thickness** (pixels) how far it keeps off surfaces and,
+  with **Keep off itself**, off its own folds. **Floor** adds an endless floor
+  **Floor offset** pixels below the frame's bottom edge. **Detail** (8 to 160) is
+  the points across a sheet's longer side (in proportion across the shorter):
+  more fold finer and cost more. Put a ground plane on Colliders, not on the
+  Scene input, or it becomes cloth too; use two Cloth nodes for sheets that need
+  different settings. The settings are read once, at Start. The simulation is
+  worked out on the CPU (position-based steps, at least 1200 a second, more when
+  the cloth moves fast), recorded 60 times a second and read back between
+  records, so the same setup always moves the same way; it is worked out once
+  and kept (eight setups at a time), and any change to a node that feeds it
+  starts it again. A 48 by 48 sheet costs about half a second of work for
+  each second simulated. At most 65,536 points in all, 300 seconds, and 1 GiB of
+  records. Particles pass through cloth. **Bake** writes the motion beside the
+  project as `PROJECT.NODE.veycloth` and reads it from then on, while it fits
+  (as many sheets, as finely cut, each setting off where it did); otherwise the
+  sheets are simulated again until baked again.
 - **Light**: point, spot (cone and softness), sun or **area**, pointing along −z
   before rotation (a sun is parallel light: where it stands changes nothing, only its
   rotation or its Aim at, so an unturned sun lights everything from the camera's side), or at its **Aim at** object, marker or 3D transform from wherever it is placed (a row

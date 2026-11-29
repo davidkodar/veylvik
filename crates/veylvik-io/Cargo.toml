@@ -21,6 +21,7 @@ veylvik-usd.workspace = true
 veylvik-fbx.workspace = true
 veylvik-scene.workspace = true
 veylvik-rigid.workspace = true
+veylvik-cloth.workspace = true
 veylvik-splat.workspace = true
 veylvik-look.workspace = true
 png = "0.18"

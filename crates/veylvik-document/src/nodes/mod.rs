@@ -66,6 +66,7 @@ pub(crate) mod outline_defaults {
 }
 mod camera_orbit;
 pub use camera_orbit::CameraOrbit;
+mod cloth;
 mod color;
 mod composite;
 mod cryptomatte;
@@ -98,6 +99,7 @@ mod tracking;
 mod vector;
 mod volume;
 mod warp;
+pub use cloth::*;
 pub use color::*;
 pub use composite::*;
 pub use cryptomatte::*;

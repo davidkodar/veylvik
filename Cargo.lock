@@ -4370,6 +4370,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "veylvik-cloth"
+version = "0.1.0"
+dependencies = [
+ "rayon",
+]
+
+[[package]]
 name = "veylvik-color"
 version = "0.1.0"
 dependencies = [
@@ -4426,6 +4433,7 @@ dependencies = [
  "serde_json",
  "ttf-parser",
  "veylvik-audio",
+ "veylvik-cloth",
  "veylvik-color",
  "veylvik-control",
  "veylvik-document",
@@ -4496,6 +4504,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "usvg",
+ "veylvik-cloth",
  "veylvik-color",
  "veylvik-decode",
  "veylvik-document",
@@ -4630,6 +4639,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "veylvik-cloth",
  "veylvik-document",
  "veylvik-figure",
  "veylvik-mesh",

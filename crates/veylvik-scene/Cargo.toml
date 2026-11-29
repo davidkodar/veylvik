@@ -11,7 +11,9 @@ veylvik-text.workspace = true
 veylvik-mesh.workspace = true
 veylvik-figure.workspace = true
 veylvik-rigid.workspace = true
+veylvik-cloth.workspace = true
 [dev-dependencies]
+veylvik-cloth.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 [lints]

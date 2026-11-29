@@ -78,7 +78,7 @@ pub(crate) enum Request {
     ChooseModel,
     /// Bake the flock (true) or go back to simulating it (false).
     BakeFlock(bool),
-    BakeRigid(bool),
+    BakeSimulation(bool),
     /// Start (or cancel) the eyedropper for this colour field.
     Pick(&'static str),
     /// Pick the object in focus in the viewer.

@@ -390,7 +390,10 @@ impl Engine {
     }
     /// An object's mesh as a tree, kept between frames under its mesh's key.
     pub(crate) fn tree(&self, object: &veylvik_scene::Object) -> Result<Arc<MeshTree>> {
-        let key = format!("{:?}{:?}", object.geometry, object.flutter);
+        let key = format!(
+            "{:?}{:?}{:?}",
+            object.geometry, object.flutter, object.cloth
+        );
         self.cached_tree(key, || Ok(MeshTree::new(&self.cpu_mesh(object)?)))
     }
     /// The tree over a splat file's splats, in the file's own space (kept like meshes').

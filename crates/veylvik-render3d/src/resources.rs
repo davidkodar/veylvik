@@ -175,7 +175,10 @@ impl Engine {
         object: &veylvik_scene::Object,
     ) -> Result<(wgpu::Buffer, wgpu::Buffer, u32)> {
         // A fluttering object's mesh changes with its waves and their moment.
-        let key = format!("{:?}{:?}", object.geometry, object.flutter);
+        let key = format!(
+            "{:?}{:?}{:?}",
+            object.geometry, object.flutter, object.cloth
+        );
         let mut guard = self
             .meshes
             .lock()

@@ -20,13 +20,19 @@ pub enum Wanted {
     Flock(String),
     /// Baked rigid bodies: likewise simulated when they cannot be read.
     Rigid(String),
+    /// Baked cloth: likewise.
+    Cloth(String),
 }
 impl Wanted {
     /// The name the inputs keep it under.
     pub fn name(&self) -> &str {
         match self {
             Self::Media { key, .. } => key,
-            Self::Model(name) | Self::Splats(name) | Self::Flock(name) | Self::Rigid(name) => name,
+            Self::Model(name)
+            | Self::Splats(name)
+            | Self::Flock(name)
+            | Self::Rigid(name)
+            | Self::Cloth(name) => name,
         }
     }
 }
@@ -37,6 +43,7 @@ pub enum Loaded {
     Splats(Arc<veylvik_splat::Splats>),
     Flock(Arc<flock::Bake>),
     Rigid(Arc<veylvik_rigid::Recording>),
+    Cloth(Arc<veylvik_cloth::Recording>),
 }
 impl Loaded {
     /// Bytes it holds against the source budget.
@@ -54,6 +61,7 @@ impl Loaded {
             Self::Flock(bake) => inputs.insert_flock(name, bake),
             // Read by the scene itself, which keeps it by name.
             Self::Rigid(bake) => veylvik_scene::keep_bake(name, bake),
+            Self::Cloth(bake) => veylvik_scene::keep_cloth_bake(name, bake),
         }
     }
 }
@@ -87,6 +95,11 @@ pub fn wanted_by(plan: &veylvik_render::Plan) -> Vec<Wanted> {
             .into_iter()
             .map(|r| Wanted::Rigid(r.into())),
     );
+    out.extend(
+        plan.required_cloth_bakes()
+            .into_iter()
+            .map(|c| Wanted::Cloth(c.into())),
+    );
     out
 }
 /// Every file the nodes of `composition` render from, whatever is shown now.
@@ -116,6 +129,7 @@ pub fn wanted(composition: &veylvik_document::Composition) -> Vec<Wanted> {
             Operation::RigidBodies3d(r) if !r.bake.is_empty() => {
                 out.push(Wanted::Rigid(r.bake.clone()))
             }
+            Operation::Cloth3d(c) if !c.bake.is_empty() => out.push(Wanted::Cloth(c.bake.clone())),
             Operation::Model3d(m) if !m.model.is_empty() => {
                 out.push(Wanted::Model(m.model.clone()))
             }
@@ -174,6 +188,14 @@ pub fn load(wanted: &Wanted, base: &Path, reach: &Reach, budget: u64) -> Result<
             .and_then(|bytes| veylvik_rigid::Recording::from_bytes(&bytes).ok())
         {
             Some(bake) => Loaded::Rigid(Arc::new(bake)),
+            None => return Ok(None),
+        },
+        Wanted::Cloth(name) => match named(name)
+            .ok()
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| veylvik_cloth::Recording::from_bytes(&bytes).ok())
+        {
+            Some(bake) => Loaded::Cloth(Arc::new(bake)),
             None => return Ok(None),
         },
     }))

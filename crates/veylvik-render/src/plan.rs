@@ -1337,6 +1337,17 @@ impl Plan {
             })
             .collect()
     }
+    /// The bake files the plan's Cloth nodes read.
+    pub fn required_cloth_bakes(&self) -> BTreeSet<&str> {
+        self.nodes
+            .iter()
+            .chain(&self.light_data)
+            .filter_map(|n| match &n.operation {
+                Operation::Cloth3d(c) if !c.bake.is_empty() => Some(c.bake.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
     /// The model files the plan's 3D models read.
     pub fn required_models(&self) -> BTreeSet<&str> {
         self.nodes

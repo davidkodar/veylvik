@@ -19,8 +19,8 @@ impl Studio {
             Request::ChooseModel => self.choose_model(),
             Request::BakeFlock(true) => self.bake_flock(ctx),
             Request::BakeFlock(false) => self.unbake_flock(),
-            Request::BakeRigid(true) => self.bake_rigid(ctx),
-            Request::BakeRigid(false) => self.unbake_rigid(),
+            Request::BakeSimulation(true) => self.bake_simulation(ctx),
+            Request::BakeSimulation(false) => self.unbake_simulation(),
             Request::Select(id) => {
                 if self.can_change_selection() {
                     self.project.selected = id;

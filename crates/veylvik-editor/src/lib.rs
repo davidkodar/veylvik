@@ -68,7 +68,7 @@ mod nuke_import;
 mod occlusion;
 mod ofx_curves;
 mod ofx_inspector;
-mod rigid_bake;
+mod simulation_bake;
 /// A port's name as the node graph shows it.
 pub(crate) fn graph_port_label(key: &str) -> String {
     graph::port_label(key)
@@ -2408,7 +2408,7 @@ impl Studio {
         let unavailable = self.project.unavailable_assets();
         let flock_status = self
             .flock_bake_status()
-            .or_else(|| self.rigid_bake_status());
+            .or_else(|| self.simulation_bake_status());
         let lit_by = self
             .draft
             .inputs

@@ -239,6 +239,7 @@ impl Project {
                 Wanted::Splats(_) => self.inputs.splats(name).is_some(),
                 Wanted::Flock(_) => self.inputs.flock(name).is_some(),
                 Wanted::Rigid(_) => veylvik_scene::has_bake(name),
+                Wanted::Cloth(_) => veylvik_scene::has_cloth_bake(name),
             };
             if have || self.asset_errors.contains_key(name) {
                 continue;

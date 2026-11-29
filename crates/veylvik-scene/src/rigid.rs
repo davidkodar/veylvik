@@ -84,14 +84,14 @@ pub const MOST_BODIES: usize = 2048;
 /// Collision balls across all of them.
 const MOST_BALLS: usize = 120_000;
 
-fn fnv(text: &str) -> u64 {
+pub(crate) fn fnv(text: &str) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in text.bytes() {
         hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
     }
     hash
 }
-fn seconds_to_time(seconds: f64) -> Result<Time> {
+pub(crate) fn seconds_to_time(seconds: f64) -> Result<Time> {
     Time::new((seconds * 24000.0).round() as i64, 24000)
 }
 /// What can break and be thrown about: solid shapes, 3D text, figures and pieces.
@@ -348,7 +348,7 @@ const KEPT_SIMS: usize = 8;
 
 /// What the simulation depends on: the node's own settings, the frame, and every node
 /// that feeds it, as they are written.
-fn setup_key(doc: &Graph<'_>, id: NodeId) -> u64 {
+pub(crate) fn setup_key(doc: &Graph<'_>, id: NodeId) -> u64 {
     let mut seen: Vec<NodeId> = vec![id];
     let mut next = vec![id];
     while let Some(at) = next.pop() {
@@ -371,6 +371,12 @@ fn setup_key(doc: &Graph<'_>, id: NodeId) -> u64 {
                     Operation::RigidBodies3d(RigidBodies3d {
                         bake: String::new(),
                         ..r.clone()
+                    })
+                }
+                Operation::Cloth3d(c) if at == id => {
+                    Operation::Cloth3d(veylvik_document::nodes::Cloth3d {
+                        bake: String::new(),
+                        ..c.clone()
                     })
                 }
                 other => other.clone(),
@@ -605,7 +611,7 @@ pub fn bake_state(doc: &Composition, id: NodeId) -> Result<BakeState> {
         BakeState::Stale
     })
 }
-fn merge(scene: &mut Scene, part: Scene) {
+pub(crate) fn merge(scene: &mut Scene, part: Scene) {
     scene.objects.extend(part.objects);
     scene.volumes.extend(part.volumes);
     scene.cameras.extend(part.cameras);

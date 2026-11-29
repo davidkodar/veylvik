@@ -466,7 +466,7 @@ impl Inspect for veylvik_document::nodes::RigidBodies3d {
                     .on_hover_text("Works the motion out over the whole composition once and writes it to a file beside the project; it is read from there from now on, exactly as it is")
                     .clicked()
                 {
-                    cx.ask(super::Request::BakeRigid(true));
+                    cx.ask(super::Request::BakeSimulation(true));
                 }
                 if !self.bake.is_empty()
                     && ui
@@ -474,7 +474,67 @@ impl Inspect for veylvik_document::nodes::RigidBodies3d {
                         .on_hover_text("Stops reading the bake (the file stays) and simulates")
                         .clicked()
                 {
-                    cx.ask(super::Request::BakeRigid(false));
+                    cx.ask(super::Request::BakeSimulation(false));
+                }
+            });
+        }
+    }
+}
+impl Inspect for veylvik_document::nodes::Cloth3d {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        use veylvik_document::nodes::ClothPin::*;
+        ui.weak("From Start on, the planes and image cards on its Scene input are cloth: they hang, drape over the other solids and the Colliders, fold and blow in the wind. Settings are read once, at Start.");
+        cx.dirty |= kind(
+            ui,
+            "Pin",
+            &mut self.pin,
+            &[
+                (None, "Nothing: it falls"),
+                (TopEdge, "Top edge: a curtain"),
+                (TopCorners, "Top corners: on a line"),
+                (LeftEdge, "Left edge: a flag"),
+                (Corners, "All four corners"),
+                (AllEdges, "Every edge: a drum skin"),
+            ],
+        );
+        ui.horizontal(|ui| {
+            cx.dirty |= ui
+                .checkbox(&mut self.self_collision, "Keep off itself")
+                .on_hover_text(
+                    "Folds lie on each other instead of passing through; costs a little more",
+                )
+                .changed();
+            cx.dirty |= ui.checkbox(&mut self.floor, "Floor").changed();
+        });
+        ui.horizontal(|ui| {
+            ui.label("Detail");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.detail).range(8..=160))
+                .on_hover_text("Points across a sheet's longer side: more fold finer and cost more")
+                .changed();
+            ui.label("Seed");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.seed))
+                .on_hover_text("Which gusts")
+                .changed();
+        });
+        if let Some(status) = cx.flock_bake {
+            ui.weak(status);
+            ui.horizontal(|ui| {
+                if ui
+                    .button(if self.bake.is_empty() { "Bake" } else { "Bake again" })
+                    .on_hover_text("Works the motion out over the whole composition once and writes it to a file beside the project; it is read from there from now on, exactly as it is")
+                    .clicked()
+                {
+                    cx.ask(super::Request::BakeSimulation(true));
+                }
+                if !self.bake.is_empty()
+                    && ui
+                        .button("Simulate again")
+                        .on_hover_text("Stops reading the bake (the file stays) and simulates")
+                        .clicked()
+                {
+                    cx.ask(super::Request::BakeSimulation(false));
                 }
             });
         }

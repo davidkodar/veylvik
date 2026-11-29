@@ -123,6 +123,7 @@ macro_rules! each_node {
             $crate::Operation::Flutter3d($node) => $body,
             $crate::Operation::Fracture3d($node) => $body,
             $crate::Operation::RigidBodies3d($node) => $body,
+            $crate::Operation::Cloth3d($node) => $body,
             $crate::Operation::OfxEffect($node) => $body,
             $crate::Operation::Sound($node) => $body,
             $crate::Operation::Blur($node) => $body,
@@ -226,6 +227,8 @@ pub enum Operation {
     Fracture3d(nodes::Fracture3d),
     #[serde(rename = "rigid_bodies_3d")]
     RigidBodies3d(nodes::RigidBodies3d),
+    #[serde(rename = "cloth_3d")]
+    Cloth3d(nodes::Cloth3d),
     OfxEffect(nodes::OfxEffect),
     Sound(nodes::Sound),
     Blur(nodes::Blur),
