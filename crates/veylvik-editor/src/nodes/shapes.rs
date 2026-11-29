@@ -51,6 +51,13 @@ impl Inspect for veylvik_document::nodes::Shapes {
             egui::CollapsingHeader::new(title)
                 .id_salt(("shape", i))
                 .show(ui, |ui| {
+                    let editing = crate::handles::editing_shape(ui.ctx()) == i;
+                    if ui
+                        .selectable_label(editing, "Edit its points in the viewer")
+                        .clicked()
+                    {
+                        crate::handles::edit_shape(ui.ctx(), i);
+                    }
                     ui.horizontal(|ui| {
                         ui.label("Name");
                         cx.dirty |= ui

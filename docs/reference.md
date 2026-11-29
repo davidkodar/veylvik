@@ -1481,7 +1481,8 @@ for the whole shape: its fill and stroke are laid together first, then the shape
 opacity. Trim on a shape cuts its fill and stroke alike, as on a Path. Each shape's
 coverage is drawn over its own box and one pass lays them all together. A shape's
 animatable settings are named `shapes.N.stroke_width`, `shapes.N.trim_end` and so on (N
-from 0); they are keyed in the inspector and do not yet show on the timeline. An imported
+from 0); they are keyed in the inspector and do not yet show on the timeline. **Edit its points in
+the viewer** on a shape gives that shape's points handles, as a Path's have. An imported
 SVG drawing of plain colours becomes one Shapes node; one with gradients or clip paths is
 still imported as a node graph. 3D text extrudes a Shapes node's outlines together.
 `render_path_mask`

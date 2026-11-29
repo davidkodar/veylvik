@@ -128,6 +128,14 @@ pub fn editing_end_shape(ctx: &egui::Context) -> bool {
 pub fn edit_end_shape(ctx: &egui::Context, end: bool) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::new("shape-warp-end"), end));
 }
+/// Which of a Shapes node's shapes the viewer edits (counting from 0).
+pub fn editing_shape(ctx: &egui::Context) -> usize {
+    ctx.data(|d| d.get_temp(egui::Id::new("shapes-editing")))
+        .unwrap_or(0)
+}
+pub fn edit_shape(ctx: &egui::Context, shape: usize) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("shapes-editing"), shape));
+}
 /// The Planar track a mask with these inputs follows, if any.
 pub fn mask_track<'a>(
     document: &'a veylvik_document::Composition,
@@ -161,6 +169,31 @@ pub fn show(
             | Operation::Transform(veylvik_document::nodes::Transform { .. })
     ) {
         return crate::transform_handles::show(ui, canvas, transform, image, operation, time);
+    }
+    // A Shapes node: the chosen shape's points have handles (choose it in the inspector).
+    if let Operation::Shapes(shapes) = operation {
+        let Some(chosen) = shapes
+            .shapes
+            .len()
+            .checked_sub(1)
+            .map(|last| editing_shape(ui.ctx()).min(last))
+        else {
+            return Ok(false);
+        };
+        let geometry = &mut shapes.shapes[chosen].geometry;
+        let mut shape = geometry.at(time)?;
+        let changed = crate::path_handles::show(
+            ui,
+            canvas,
+            transform,
+            image,
+            &mut shape,
+            !geometry.keys.is_empty(),
+        );
+        if changed {
+            geometry.edit_at(time, shape)?;
+        }
+        return Ok(changed);
     }
     if let Operation::Path(path) = operation {
         let (width, height) = (image.x as u32, image.y as u32);
