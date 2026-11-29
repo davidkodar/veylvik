@@ -620,4 +620,35 @@ mod tests {
             .fold(0.0, f32::max);
         assert!(moved < 1.0, "{moved}");
     }
+    #[test]
+    fn the_motion_is_the_same_whatever_the_number_of_threads() {
+        let run = |threads: usize| {
+            let mesh =
+                veylvik_mesh::primitive(veylvik_mesh::Primitive::Cube, [200.0; 3], 3).unwrap();
+            let starts: Vec<Start> = crate::fracture(&mesh, 40, 9, None)
+                .iter()
+                .map(|cut| {
+                    let vertices: Vec<V3> = cut
+                        .mesh
+                        .vertices
+                        .iter()
+                        .map(|v| add(add(v.position, cut.centre), [0.0, 600.0, 0.0]))
+                        .collect();
+                    let triangles: Vec<[u32; 3]> = cut.mesh.indices.as_chunks::<3>().0.to_vec();
+                    start(proxy(&vertices, &triangles, 8.0, 64))
+                })
+                .collect();
+            let count = starts.len();
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(|| {
+                    let mut world = World::new(settings(), starts, vec![]);
+                    world.advance(1.5, &mut |_| vec![]);
+                    (0..count).map(|i| world.pose(i, 1.5)).collect::<Vec<_>>()
+                })
+        };
+        assert_eq!(run(1), run(4));
+    }
 }

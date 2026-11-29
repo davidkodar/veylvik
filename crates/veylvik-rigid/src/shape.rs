@@ -69,36 +69,44 @@ pub fn proxy(vertices: &[V3], triangles: &[[u32; 3]], spacing: f32, most: usize)
     }
     let mass = each * balls.len() as f32;
     // Its corners: inner balls fall short of a solid's sharp ends, so a ball goes just
-    // inside each end it sticks out to in 26 directions, touching that point; they
-    // shape how it touches things, not how heavy it is.
+    // inside each end it sticks out to along its eight diagonals and six axes, touching
+    // that point (unless a ball is already about there); they shape how it touches
+    // things, not how heavy it is.
     let mut ends: Vec<V3> = Vec::new();
-    for dx in -1i32..=1 {
-        for dy in -1i32..=1 {
-            for dz in -1i32..=1 {
-                if (dx, dy, dz) == (0, 0, 0) {
-                    continue;
-                }
-                let d = [dx as f32, dy as f32, dz as f32];
-                let Some(far) = vertices
-                    .iter()
-                    .max_by(|a, b| dot(**a, d).total_cmp(&dot(**b, d)))
-                else {
-                    continue;
-                };
-                let arm = sub(*far, centre);
-                let reach = length(arm);
-                if reach <= radius {
-                    continue;
-                }
-                let ball = scaled(arm, (reach - radius) / reach);
-                if !ends
-                    .iter()
-                    .chain(&balls)
-                    .any(|b| length(sub(*b, ball)) < radius * 0.5)
-                {
-                    ends.push(ball);
-                }
+    let mut directions: Vec<V3> = Vec::new();
+    for x in [-1.0, 1.0] {
+        for y in [-1.0, 1.0] {
+            for z in [-1.0, 1.0] {
+                directions.push([x, y, z]);
             }
+        }
+    }
+    for k in 0..3 {
+        for sign in [-1.0, 1.0] {
+            let mut d = [0.0; 3];
+            d[k] = sign;
+            directions.push(d);
+        }
+    }
+    for d in directions {
+        let Some(far) = vertices
+            .iter()
+            .max_by(|a, b| dot(**a, d).total_cmp(&dot(**b, d)))
+        else {
+            continue;
+        };
+        let arm = sub(*far, centre);
+        let reach = length(arm);
+        if reach <= radius {
+            continue;
+        }
+        let ball = scaled(arm, (reach - radius) / reach);
+        if !ends
+            .iter()
+            .chain(&balls)
+            .any(|b| length(sub(*b, ball)) < radius)
+        {
+            ends.push(ball);
         }
     }
     balls.extend(ends);
@@ -196,8 +204,23 @@ mod tests {
             .map(|t| [t[0], t[1], t[2]])
             .collect();
         let p = proxy(&vertices, &triangles, 10.0, 1000);
-        // The grid's balls, then one at each of its eight corners.
-        assert_eq!(p.balls.len(), 10 * 5 * 2 + 8);
+        // The grid's balls; its corners are close enough to them to need none.
+        assert_eq!(p.balls.len(), 10 * 5 * 2);
+        // A long thin spike sticking out of a ball's reach gets one at its tip.
+        let spike = [
+            [0.0, 0.0, 0.0],
+            [10.0, 0.0, 0.0],
+            [0.0, 10.0, 0.0],
+            [80.0, 3.0, 3.0],
+        ];
+        let faces = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]];
+        let thin = proxy(&spike, &faces, 4.0, 1000);
+        let tip = thin
+            .balls
+            .iter()
+            .map(|b| add(*b, thin.centre)[0] + thin.radius)
+            .fold(0.0, f32::max);
+        assert!((tip - 80.0).abs() < 1.0, "{tip}");
         assert!((p.mass - 100_000.0).abs() < 1.0, "{}", p.mass);
         assert!(length(p.centre) < 1e-3);
         // Hardest to turn about the thin axis, easiest about the long one.

@@ -6,25 +6,10 @@ use crate::*;
 /// `f` on every item, the items shared out between threads; the answers in order.
 pub(crate) fn in_parallel<T: Send>(
     items: &mut [Contact],
-    f: impl Fn(&mut Contact) -> T + Sync,
+    f: impl Fn(&mut Contact) -> T + Sync + Send,
 ) -> Vec<T> {
-    let threads = std::thread::available_parallelism()
-        .map_or(1, |n| n.get())
-        .min(8);
-    if threads < 2 || items.len() < 2048 {
-        return items.iter_mut().map(&f).collect();
-    }
-    let size = items.len().div_ceil(threads);
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = items
-            .chunks_mut(size)
-            .map(|chunk| scope.spawn(|| chunk.iter_mut().map(&f).collect::<Vec<T>>()))
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().unwrap_or_default())
-            .collect()
-    })
+    use rayon::prelude::*;
+    items.par_iter_mut().with_min_len(512).map(f).collect()
 }
 /// What a body's ball touches.
 #[derive(Clone, Copy)]
@@ -145,10 +130,14 @@ impl World {
         let wake_speed = 10.0 * self.settings.scale.max(1e-3);
         let mut found = Vec::new();
         let mut wake = vec![false; fixed];
-        // Only moving balls look round them: what rests is found by what moves.
-        for (a, ball) in balls.iter().enumerate() {
+        // Only moving balls look round them: what rests is found by what moves. Each
+        // ball's neighbours are found side by side and gathered in the balls' order.
+        use rayon::prelude::*;
+        let near_ball = |a: usize| -> Vec<(Contact, [Option<usize>; 2])> {
+            let ball = &balls[a];
+            let mut found = Vec::new();
             if !ball.awake {
-                continue;
+                return found;
             }
             let c = at(ball.p);
             let mut near = [0usize; 27];
@@ -191,40 +180,53 @@ impl World {
                     // A resting body wakes when something moving reaches it (one merely
                     // touching it treats it as solid ground).
                     let moving = |b: &Ball| b.awake && b.speed > wake_speed;
-                    if two.body < fixed && moving(one) {
-                        wake[two.body] = true;
-                    }
-                    if one.body < fixed && moving(two) {
-                        wake[one.body] = true;
-                    }
+                    let wakes = [
+                        (two.body < fixed && moving(one)).then_some(two.body),
+                        (one.body < fixed && moving(two)).then_some(one.body),
+                    ];
                     let n = normalised(sub(one.p, two.p));
-                    found.push(Contact {
-                        key: (a.min(b) as u32, a.max(b) as u32),
-                        body: one.body,
-                        ball: one.local,
-                        radius: one.r,
-                        other: if two.body < fixed {
-                            Other::Body {
-                                index: two.body,
-                                ball: two.local,
-                                radius: two.r,
-                            }
-                        } else {
-                            Other::Fixed {
-                                at: two.p,
-                                radius: two.r,
-                                collider: two.body - fixed,
-                            }
+                    found.push((
+                        Contact {
+                            key: (a.min(b) as u32, a.max(b) as u32),
+                            body: one.body,
+                            ball: one.local,
+                            radius: one.r,
+                            other: if two.body < fixed {
+                                Other::Body {
+                                    index: two.body,
+                                    ball: two.local,
+                                    radius: two.r,
+                                }
+                            } else {
+                                Other::Fixed {
+                                    at: two.p,
+                                    radius: two.r,
+                                    collider: two.body - fixed,
+                                }
+                            },
+                            closing: dot(sub(one.v, two.v), n),
+                            pushed: 0.0,
+                            n,
+                            arms: [[0.0; 3]; 2],
+                            moving: two.v,
+                            fresh: true,
                         },
-                        closing: dot(sub(one.v, two.v), n),
-                        pushed: 0.0,
-                        n,
-                        arms: [[0.0; 3]; 2],
-                        moving: two.v,
-                        fresh: true,
-                    });
+                        wakes,
+                    ));
                 }
             }
+            found
+        };
+        let lists: Vec<Vec<(Contact, [Option<usize>; 2])>> = (0..balls.len())
+            .into_par_iter()
+            .with_min_len(64)
+            .map(near_ball)
+            .collect();
+        for (contact, wakes) in lists.into_iter().flatten() {
+            for body in wakes.into_iter().flatten() {
+                wake[body] = true;
+            }
+            found.push(contact);
         }
         for (i, b) in self.bodies.iter_mut().enumerate() {
             if wake[i] && b.asleep {

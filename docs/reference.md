@@ -1960,7 +1960,8 @@ and `colour`.
   pixels a second at Start, half of it **Burst reach** pixels away; **Spin** sets
   each turning at up to that many degrees a second (**Seed** picks the
   directions). Each body touches things through up to **Detail** balls (4 to
-  256) filling it, with one at each of its outer corners; more follow its shape
+  256) filling it, with one at each outer end its inner balls fall short of (its
+  corners and tips); more follow its shape
   more closely and cost more. The settings are read once, at Start; keys on them
   are not followed. The simulation is worked out on the CPU in fixed steps
   (position-based rigid bodies: at least 960 small steps a second, more when
@@ -1968,8 +1969,9 @@ and `colour`.
   so the same setup always moves the same way, at any frame and in any order;
   it is worked out once and kept (eight setups at a time), and any change to a
   node that feeds it starts it again. The first look at a late moment takes the
-  longest: about 200 pieces cost roughly two seconds of work for each second
-  simulated. Bodies that stay still a moment while touching something rest
+  longest: about 200 pieces cost roughly one second of work for each second
+  simulated, shared over the processor's cores (the result is the same whatever
+  the number of cores). Bodies that stay still a moment while touching something rest
   until something moving reaches them. At most 2048 bodies and 300 seconds of
   simulation. Image cards, models and splats are left where their scene puts
   them.
