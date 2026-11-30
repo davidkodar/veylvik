@@ -245,9 +245,10 @@ impl Renderer {
             }
             encoder.copy_buffer_to_buffer(&flag, 0, &status, 0, 4);
             resources.submitted();
-            let flags: Vec<u32> =
-                self.map_values(&status, self.queue.submit([encoder.finish()]))?;
+            let submission = self.queue.submit([encoder.finish()]);
+            self.wait(submission.clone())?;
             resources.completed();
+            let flags: Vec<u32> = self.map_values(&status, submission)?;
             if flags[0] != 0 {
                 return Err(error("texture contains invalid alpha or non-finite pixels"));
             }

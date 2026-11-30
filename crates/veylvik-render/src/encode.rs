@@ -334,17 +334,13 @@ impl Renderer {
             }
             resources.submitted();
             let submission = self.queue.submit([encoder.finish()]);
+            self.wait(submission.clone())?;
+            resources.completed();
             let data = if let Some(read) = &read {
                 let mut data: Vec<u8> = self.map_values(read, submission.clone())?;
                 data.truncate(bytes as usize);
                 data
             } else {
-                self.device
-                    .poll(wgpu::PollType::Wait {
-                        submission_index: Some(submission.clone()),
-                        timeout: Some(std::time::Duration::from_secs(30)),
-                    })
-                    .map_err(error)?;
                 Vec::new()
             };
             let measured = match &light_read {
@@ -361,7 +357,6 @@ impl Renderer {
                 }
                 None => None,
             };
-            resources.completed();
             let mut dma = None;
             match destination {
                 Destination::Cuda(destination) => {
@@ -405,7 +400,10 @@ impl Renderer {
             prepared
         });
         if interop_failed {
-            crate::gpu_session::unusable(&mut pool);
+            crate::gpu_session::unusable(
+                &mut pool,
+                "a frame for the video encoder could not be shared",
+            );
         }
         let allocation_error = pollster::block_on(allocation.pop());
         let validation_error = pollster::block_on(validation.pop());

@@ -258,13 +258,7 @@ impl Renderer {
                 pass.dispatch_workgroups(width.div_ceil(8), height.div_ceil(8), 1);
             }
             resources.submitted();
-            let submission = self.queue.submit([encoder.finish()]);
-            self.device
-                .poll(wgpu::PollType::Wait {
-                    submission_index: Some(submission),
-                    timeout: Some(std::time::Duration::from_secs(30)),
-                })
-                .map_err(error)?;
+            self.wait(self.queue.submit([encoder.finish()]))?;
             resources.completed();
             Ok(GpuFrame {
                 flow_report: None,
@@ -282,7 +276,10 @@ impl Renderer {
             })
         })();
         if interop_failed {
-            crate::gpu_session::unusable(&mut pool);
+            crate::gpu_session::unusable(
+                &mut pool,
+                "a decoded video frame could not be shared with the card",
+            );
         }
         let allocation_error = pollster::block_on(allocation.pop());
         let validation_error = pollster::block_on(validation.pop());

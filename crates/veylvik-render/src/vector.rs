@@ -191,7 +191,7 @@ impl Renderer {
         }
         if let Err(e) = completed {
             *backend = None;
-            crate::gpu_session::unusable(&mut pool);
+            crate::gpu_session::unusable(&mut pool, &e);
             return Err(e);
         }
         result?;

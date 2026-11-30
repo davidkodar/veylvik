@@ -642,7 +642,7 @@ impl Renderer {
     }
     /// The device timed out or was lost: it must not receive more submissions.
     pub fn device_failed(&self) -> bool {
-        self.pool.lock().map_or(true, |p| p.failed)
+        self.pool.lock().map_or(true, |p| p.failed.is_some())
     }
     pub fn resource_stats(&self) -> Result<ResourceStats> {
         Ok(self
@@ -1611,6 +1611,10 @@ impl Renderer {
         };
         resources.submitted();
         let submission = self.queue.submit([encoder.finish()]);
+        // Once the card has finished, the buffers can be used again whatever reading back
+        // says: a frame that ran short of memory fails its read, not the device.
+        self.wait(submission.clone())?;
+        resources.completed();
         // Kept only once their frame is on its way to the card: a render that failed
         // before this leaves nothing half made in the store.
         if !keeping.is_empty()
@@ -1623,12 +1627,10 @@ impl Renderer {
         let readback = readback.unwrap();
         if download {
             let pixels = self.map_values(&readback, submission)?;
-            resources.completed();
             validate_pixels(&pixels)?;
             Ok(Executed::Cpu(pixels))
         } else {
             let flags: Vec<u32> = self.map_values(&readback, submission)?;
-            resources.completed();
             if flags[0] != 0 {
                 return Err(error("render produced non-finite pixels"));
             }
@@ -1680,14 +1682,17 @@ impl Renderer {
             })
             .collect())
     }
-    fn wait(&self, submission: wgpu::SubmissionIndex) -> Result<()> {
-        self.device
-            .poll(wgpu::PollType::Wait {
-                submission_index: Some(submission),
-                timeout: Some(std::time::Duration::from_secs(30)),
-            })
-            .map_err(error)?;
-        Ok(())
+    /// Waits until the card has finished `submission`. A submission the queue refused (one
+    /// of its buffers failed to allocate, say) was never sent: nothing of it is pending,
+    /// and the device's error scope reports why.
+    pub(crate) fn wait(&self, submission: wgpu::SubmissionIndex) -> Result<()> {
+        match self.device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission),
+            timeout: Some(std::time::Duration::from_secs(30)),
+        }) {
+            Ok(_) | Err(wgpu::PollError::WrongSubmissionIndex(..)) => Ok(()),
+            Err(e) => Err(error(e)),
+        }
     }
     fn map_values<T: bytemuck::Pod>(
         &self,
@@ -1731,8 +1736,10 @@ impl Renderer {
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
             encoder.copy_buffer_to_buffer(frame.buffer(), 0, &buffer, 0, frame.byte_size());
             resources.submitted();
-            let pixels = self.map_values(&buffer, self.queue.submit([encoder.finish()]))?;
+            let submission = self.queue.submit([encoder.finish()]);
+            self.wait(submission.clone())?;
             resources.completed();
+            let pixels = self.map_values(&buffer, submission)?;
             validate_pixels(&pixels)?;
             Ok(crop(pixels, frame.region, frame.width, frame.height))
         });

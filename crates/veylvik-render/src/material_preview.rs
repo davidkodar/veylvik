@@ -366,9 +366,10 @@ impl Renderer {
         }
         encoder.copy_buffer_to_buffer(&output, 0, &readback, 0, bytes);
         resources.submitted();
-        let values = self.map_values(&readback, self.queue.submit([encoder.finish()]))?;
+        let submission = self.queue.submit([encoder.finish()]);
+        self.wait(submission.clone())?;
         resources.completed();
-        Ok(values)
+        self.map_values(&readback, submission)
     }
 }
 

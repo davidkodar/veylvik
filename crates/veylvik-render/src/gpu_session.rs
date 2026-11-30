@@ -2,8 +2,10 @@
 use crate::{Error, Renderer, Result, error, pool::Pool};
 use std::sync::MutexGuard;
 
-/// What every refused call says once the renderer is unusable.
-pub(crate) const UNUSABLE: &str = "renderer unavailable after a GPU failure; create a new renderer";
+/// What every refused call says once the renderer is unusable: the first failure, too.
+fn refusal(why: &str) -> String {
+    format!("renderer unavailable after a GPU failure ({why}); create a new renderer")
+}
 
 impl Renderer {
     /// The resource pool, locked for GPU work; refused after a GPU failure.
@@ -12,8 +14,8 @@ impl Renderer {
             .pool
             .lock()
             .map_err(|_| error("renderer resource pool poisoned"))?;
-        if pool.failed {
-            return Err(error(UNUSABLE));
+        if let Some(why) = &pool.failed {
+            return Err(error(refusal(why)));
         }
         Ok(pool)
     }
@@ -81,15 +83,15 @@ pub(crate) fn caught(
         return Some(Error::OutOfMemory(e.to_string()));
     }
     validation.map(|e| {
-        unusable(pool);
+        unusable(pool, &e);
         error(e)
     })
 }
 /// After a GPU failure nothing more is sent to the device: buffers are let go and every
-/// later call is refused (see `UNUSABLE`).
-pub(crate) fn unusable(pool: &mut Pool) {
+/// later call is refused, naming the first failure.
+pub(crate) fn unusable(pool: &mut Pool, why: impl std::fmt::Display) {
     pool.trim(0);
-    pool.failed = true;
+    pool.failed.get_or_insert_with(|| why.to_string());
 }
 #[cfg(test)]
 mod tests {
@@ -108,7 +110,7 @@ mod tests {
             None,
         );
         assert!(out.is_some_and(|e| e.is_out_of_memory()));
-        assert!(!pool.failed);
+        assert!(pool.failed.is_none());
         // a validation error raised by the objects whose allocation failed is part of the same shortage
         let both = caught(
             &mut pool,
@@ -121,7 +123,7 @@ mod tests {
             }),
         );
         assert!(both.is_some_and(|e| e.is_out_of_memory()));
-        assert!(!pool.failed);
+        assert!(pool.failed.is_none());
         let bad = caught(
             &mut pool,
             None,
@@ -131,8 +133,40 @@ mod tests {
             }),
         );
         assert!(bad.is_some_and(|e| !e.is_out_of_memory()));
-        assert!(pool.failed);
+        assert!(pool.failed.is_some_and(|why| why.contains("bad")));
         assert!(caught(&mut Pool::default(), None, None).is_none());
+    }
+    #[test]
+    #[ignore = "requires Vulkan"]
+    fn a_submission_the_queue_refused_leaves_nothing_to_wait_for() {
+        // On a full card a buffer fails to allocate and the queue refuses the submission
+        // that uses it; the index handed back was never sent. Waiting on it must not be
+        // taken for work lost on the card (which would mark the renderer unusable).
+        let renderer = Renderer::new().unwrap();
+        let device = renderer.device();
+        let gone = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: 256,
+            usage: wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let target = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: 256,
+            usage: wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        gone.destroy();
+        let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_buffer_to_buffer(&gone, 0, &target, 0, 256);
+        let refused = renderer.queue.submit([encoder.finish()]);
+        assert!(
+            pollster::block_on(scope.pop()).is_some(),
+            "the queue took it"
+        );
+        renderer.wait(refused).unwrap();
+        assert!(!renderer.device_failed());
     }
     #[test]
     #[ignore = "requires Vulkan"]

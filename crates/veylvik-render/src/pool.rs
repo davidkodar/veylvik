@@ -31,7 +31,8 @@ pub(crate) struct Pool {
     idle: VecDeque<Entry>,
     stats: ResourceStats,
     retired: Arc<AtomicU64>,
-    pub failed: bool,
+    /// Why the renderer stopped taking GPU work, once it has (the first failure).
+    pub failed: Option<String>,
 }
 impl Pool {
     pub fn stats(&mut self) -> ResourceStats {
@@ -214,7 +215,10 @@ impl Drop for FrameBuffers<'_> {
         if !self.reusable {
             // Completion is unknown. Require a new renderer rather than accumulate
             // additional submissions behind a timed-out or lost device.
-            crate::gpu_session::unusable(self.pool);
+            crate::gpu_session::unusable(
+                self.pool,
+                "work sent to the card was given up before it finished",
+            );
         }
     }
 }

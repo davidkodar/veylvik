@@ -67,9 +67,9 @@ impl Scratch<'_, '_> {
     ) -> Result<Vec<T>> {
         self.buffers.submitted();
         let submission = self.renderer.queue.submit([encoder.finish()]);
-        let values = self.renderer.map_values(readback, submission)?;
+        self.renderer.wait(submission.clone())?;
         self.buffers.completed();
-        Ok(values)
+        self.renderer.map_values(readback, submission)
     }
     /// Keeps a scratch `buffer` of premultiplied RGBA32F pixels alive as a full, uncropped frame.
     pub fn frame(&mut self, buffer: &wgpu::Buffer, width: u32, height: u32) -> Result<GpuFrame> {
