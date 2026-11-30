@@ -246,8 +246,10 @@ impl Studio {
                         });
                     } else if let Some(id) = self.library.detail {
                         let entry = builtin::ALL.iter().find(|e| e.id==id).unwrap();
-                        ui.heading(veylvik_presets::showcase::title(id));
-                        ui.add(egui::Label::new(veylvik_presets::showcase::description(id)).wrap());
+                        // The effect, by its own name and what it does: what Apply puts
+                        // on your composition. The scene below only shows it off.
+                        ui.heading(entry.label);
+                        ui.add(egui::Label::new(entry.description).wrap());
                         ui.horizontal_wrapped(|ui| {
                             if ui.button("Try example").clicked() { action=Some(Action::Example(id)); }
                             if ui.button("Apply to my composition").clicked() { action=Some(Action::Load(Source::Builtin(id))); }
@@ -279,8 +281,9 @@ impl Studio {
                             });
                         }
                         ui.separator();
+                        ui.weak(example_caption(id));
                         self.library.gallery.detail(ui,id);
-                        ui.weak(format!("{} · 4 seconds · editable scene",entry.label));
+                        ui.weak(format!("{} · 4 seconds · editable scene",veylvik_presets::showcase::title(id)));
                     } else {
                         ui.horizontal_top(|ui| {
                         ui.set_max_height((ctx.content_rect().height()-190.0).clamp(240.0,445.0));
@@ -472,5 +475,23 @@ impl Studio {
             }
             None => {}
         }
+    }
+}
+
+/// What the preview of an effect's example scene is called: an example,
+/// named as one, so its title and backdrop aren't taken for what Apply adds.
+fn example_caption(id: &str) -> String {
+    format!("Example scene: {}. {}", veylvik_presets::showcase::title(id), veylvik_presets::showcase::description(id))
+}
+
+#[cfg(test)]
+mod detail_tests {
+    #[test]
+    fn an_effects_example_is_called_an_example() {
+        let caption = super::example_caption("embers");
+        assert!(caption.starts_with("Example scene: Gilded inferno."), "{caption}");
+        let entry = veylvik_document::presets::builtin::ALL.iter().find(|e| e.id == "embers").unwrap();
+        assert_eq!(entry.label, "Embers");
+        assert!(entry.description.contains("sparks"), "the effect's own words: {}", entry.description);
     }
 }
