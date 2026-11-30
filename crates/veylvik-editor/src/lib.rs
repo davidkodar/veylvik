@@ -909,7 +909,39 @@ enum Leave {
     ImportNuke,
     Recover(veylvik_document::NodeId),
     Example(&'static str),
+    /// The gold title scene, added in a host: it becomes the output, and
+    /// the host's picture no longer shows.
+    GoldTitle,
     Close,
+}
+/// Whether leaving for `action` asks first: work not saved yet is asked
+/// about, as ever; and in a host that keeps the composition (no project
+/// files of the editor's own), a starter scene always asks, since it takes
+/// the place of the composition the host gave, saved or not.
+fn asks_before(action: &Leave, unsaved: bool, project_files: bool) -> bool {
+    unsaved || replaces_hosts_composition(action, project_files)
+}
+/// A starter scene opened in a host that keeps the composition: it takes
+/// the place of that composition rather than opening beside it.
+fn replaces_hosts_composition(action: &Leave, project_files: bool) -> bool {
+    !project_files && matches!(action, Leave::Example(_) | Leave::GoldTitle)
+}
+#[cfg(test)]
+mod leave_tests {
+    use super::{asks_before, Leave};
+    #[test]
+    fn a_starter_scene_asks_before_it_replaces_a_hosts_composition() {
+        // In a host (Klipp's Veylvik page): asked, saved or not.
+        assert!(asks_before(&Leave::Example("gold_title"), false, false));
+        // In Veylvik itself, with nothing unsaved: it opens as before.
+        assert!(!asks_before(&Leave::Example("gold_title"), false, true));
+        // Unsaved work is asked about everywhere.
+        assert!(asks_before(&Leave::Example("gold_title"), true, true));
+        // Only a starter scene: a host's other leaving is as before.
+        assert!(!asks_before(&Leave::New, false, false));
+        // The gold title scene, which becomes the output: asked in a host.
+        assert!(asks_before(&Leave::GoldTitle, false, false));
+    }
 }
 /// Height the viewer keeps above the node and animation editor.
 /// How long after the card ran short the viewer's frame is asked for again.
@@ -1657,7 +1689,7 @@ impl Studio {
             self.fail("Finish or cancel the current file operation first.");
             return;
         }
-        if self.project.dirty() || self.draft_dirty {
+        if asks_before(&action, self.project.dirty() || self.draft_dirty, self.capabilities.project_files) {
             self.confirm = Some(action);
         } else {
             self.leave_now(action, ctx);
@@ -1689,6 +1721,7 @@ impl Studio {
                 self.file_started(result);
             }
             Leave::Open => self.open_path(None),
+            Leave::GoldTitle => self.add_gold_title(),
             Leave::Start => self.start_chosen(ctx),
         }
     }
@@ -3477,7 +3510,28 @@ impl Studio {
         if let Some(e) = self.materials.error.take() {
             self.fail(e);
         }
-        if let Some(action) = self.confirm {
+        if let Some(action) = self.confirm.filter(|a| replaces_hosts_composition(a, self.capabilities.project_files)) {
+            egui::Window::new("Replace this composition?")
+                .collapsible(false)
+                .pivot(egui::Align2::CENTER_CENTER)
+                .default_pos(ctx.content_rect().center())
+                .show(ctx, |ui| {
+                    ui.label(if matches!(action, Leave::GoldTitle) {
+                        "The gold title becomes what this composition shows, on its own wall: the clip's picture no longer shows (its nodes stay in the graph). Undo brings it back."
+                    } else {
+                        "The starter scene takes the place of this composition, its nodes and settings. Undo brings them back."
+                    });
+                    ui.horizontal(|ui| {
+                        if ui.button("Replace").clicked() {
+                            self.confirm = None;
+                            self.leave_now(action, ctx);
+                        }
+                        if ui.button("Keep editing").clicked() {
+                            self.confirm = None;
+                        }
+                    });
+                });
+        } else if let Some(action) = self.confirm {
             egui::Window::new("Unsaved changes")
                 .collapsible(false)
                 .pivot(egui::Align2::CENTER_CENTER)

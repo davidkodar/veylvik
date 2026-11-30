@@ -395,7 +395,12 @@ impl Studio {
             self.leave(crate::Leave::Example(id), ui.ctx());
         }
         if add_scene {
-            self.add_gold_title();
+            // In a host the scene would take the place of its picture: asked first.
+            if self.capabilities.project_files {
+                self.add_gold_title();
+            } else {
+                self.leave(crate::Leave::GoldTitle, ui.ctx());
+            }
         }
         if import {
             self.import_image(self.graph.insertion_position(ui.ctx()));
