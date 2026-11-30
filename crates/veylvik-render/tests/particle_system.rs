@@ -102,7 +102,7 @@ fn mass(pixels: &[[f32; 4]]) -> (f32, f32, f32) {
 #[test]
 #[ignore = "requires Vulkan"]
 fn particles_move_as_set_and_any_frame_renders_the_same_alone() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut base = particles();
     base.x = 80.0.into();
     base.y = 60.0.into();
@@ -168,7 +168,7 @@ fn particles_move_as_set_and_any_frame_renders_the_same_alone() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn particles_are_born_where_the_emitter_has_alpha() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // The emitter is opaque in a block on the left only.
     let emitter: Vec<[f32; 4]> = (0..W * H)
         .map(|i| {
@@ -227,7 +227,7 @@ fn block(x: std::ops::Range<u32>, y: std::ops::Range<u32>, colour: [f32; 4]) -> 
 #[test]
 #[ignore = "requires Vulkan"]
 fn particles_take_the_pictures_colour_fly_to_a_target_and_leave_streaks() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut base = particles();
     base.density = 3000.0.into();
     base.life = 1.0.into();
@@ -373,7 +373,7 @@ fn span(pixels: &[[f32; 4]]) -> (u32, u32, u32, u32) {
 #[test]
 #[ignore = "requires Vulkan"]
 fn keyed_settings_apply_from_each_particles_birth() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // The emitter point moves from x 30 to x 130 over two seconds. Particles do not
     // move, so at two seconds those born in the last second lie along 80..130.
     let mut moving = still();
@@ -428,7 +428,7 @@ fn keyed_settings_apply_from_each_particles_birth() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_small_target_loses_no_particles() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut burst = still();
     burst.width = 160.0.into();
     burst.height = 120.0.into();
@@ -462,7 +462,7 @@ fn a_small_target_loses_no_particles() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn fields_pull_points_and_obstacles_move_particles() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let centre = |pixels: &[[f32; 4]]| mass(pixels);
     let (_, x0, y0) = centre(&render(&renderer, still(), None, (2, 1)));
     assert!(
@@ -540,7 +540,7 @@ fn fields_pull_points_and_obstacles_move_particles() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_sprite_is_drawn_as_each_particle() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // The sprite is red in its left half and empty in its right half.
     let sprite = block(0..W / 2, 0..H, [1.0, 0.0, 0.0, 1.0]);
     let mut one = still();
@@ -582,7 +582,7 @@ fn a_sprite_is_drawn_as_each_particle() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn hues_vary_sprites_trail_and_thin_obstacles_hold() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Red particles with full colour variation come out in many hues.
     let mut confetti = still();
     confetti.width = 120.0.into();
@@ -709,7 +709,7 @@ fn render_filmed(renderer: &Renderer, particles: nodes::Particles, shift: f32) -
 #[test]
 #[ignore = "requires Vulkan"]
 fn depth_spreads_particles_and_a_scene_camera_films_them() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A still point of particles to the right of the frame's centre. Flat, it is a dot.
     let mut point = still();
     point.x = 120.0.into();
@@ -802,7 +802,7 @@ fn render_moving(renderer: &Renderer, history: u32) -> Vec<[f32; 4]> {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_moving_emitter_leaves_its_particles_behind_when_history_is_kept() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Without history every particle sits on the disc where it is now (x 124..136).
     let (left, right, top, bottom) = span(&render_moving(&renderer, 0));
     assert!(
@@ -837,7 +837,7 @@ fn a_moving_emitter_leaves_its_particles_behind_when_history_is_kept() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_depth_picture_hides_the_particles_behind_it() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Births 50 px in front of and behind the frame, right of its centre: from the
     // home view (222 px away for this lens) they spread over x 113..132, the near
     // ones outermost.
@@ -909,7 +909,7 @@ fn a_depth_picture_hides_the_particles_behind_it() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_box_sits_in_depth_particles_fly_at_the_viewer_and_a_reach_hides_the_far_ones() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A still point 40 px right of the centre. Seen from the home view, 222 px away.
     let mut point = still();
     point.x = 120.0.into();
@@ -948,7 +948,7 @@ fn shells() -> nodes::Particles {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_particle_bursts_into_more_where_it_ends() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let lit = |pixels: &[[f32; 4]]| pixels.iter().filter(|p| p[3] > 0.02).count();
     // Without a burst the shells are gone once their life is over.
     assert_eq!(lit(&render(&renderer, shells(), None, (9, 10))), 0);
@@ -983,7 +983,7 @@ fn a_particle_bursts_into_more_where_it_ends() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn an_obstacle_sets_off_a_burst_thrown_back_off_it() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Shells falling from the centre at 100 px a second onto a floor at row 80.
     let mut falling = shells();
     falling.life = 2.0.into();
@@ -1022,7 +1022,7 @@ fn an_obstacle_sets_off_a_burst_thrown_back_off_it() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_trail_follows_the_path_the_particle_took() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Thrown right from the left at 120 px a second and falling: a curve.
     let mut thrown = still();
     thrown.x = 20.0.into();
@@ -1092,7 +1092,7 @@ fn a_trail_follows_the_path_the_particle_took() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn lines_join_particles_nearer_than_the_link_distance() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A dozen still particles scattered along a row, all alive at the frame.
     let mut row = still();
     row.width = 120.0.into();
@@ -1131,7 +1131,7 @@ fn lines_join_particles_nearer_than_the_link_distance() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn curves_shape_size_opacity_colour_and_speed_over_the_life() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Particles born together at the centre and living four seconds.
     let mut base = still();
     base.duration = 0.05.into();
@@ -1236,7 +1236,7 @@ fn render_lit(
 #[test]
 #[ignore = "requires Vulkan"]
 fn lit_particles_take_their_light_from_the_scene() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut point = still();
     point.size = 1.5.into();
     let sum = |pixels: &[[f32; 4]], c: usize| pixels.iter().map(|p| p[c]).sum::<f32>();
@@ -1336,7 +1336,7 @@ fn render_on_sphere(
 #[test]
 #[ignore = "requires Vulkan"]
 fn particles_are_born_on_a_3d_object_and_launched_out_of_it() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A burst at the start, living two seconds, small dots.
     let mut burst = still();
     burst.rate = 4000.0.into();
@@ -1437,7 +1437,7 @@ fn centre_x(pixels: &[[f32; 4]]) -> f32 {
 #[test]
 #[ignore = "requires Vulkan"]
 fn chained_forces_pull_particles_into_two_clumps() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A still cloud over the whole frame, there from the first frame.
     let mut cloud = still();
     cloud.width = 160.0.into();
@@ -1490,7 +1490,7 @@ fn chained_forces_pull_particles_into_two_clumps() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn wind_blows_within_its_reach_and_drag_slows_it() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A puff at x 40 at the start, looked at a second later.
     let mut puff = still();
     puff.x = 40.0.into();
@@ -1569,7 +1569,7 @@ fn scattering() -> nodes::Particles {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_flock_keeps_together_and_keeps_its_distance() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let free = spread_of(&render_alone(&renderer, &scattering(), (2, 1)));
     let mut flock = scattering();
     flock.flock_radius = 30.0.into();
@@ -1600,9 +1600,9 @@ fn a_flocks_frame_is_the_same_however_it_is_reached() {
     flock.top_speed = 30.0.into();
     flock.turbulence = 20.0.into();
     // Straight to 2.5 s in a renderer of its own.
-    let straight = render_alone(&Renderer::new().unwrap(), &flock, (5, 2));
+    let straight = render_alone(&Renderer::on_shared_device().unwrap(), &flock, (5, 2));
     // Played on to it, frame after frame, in another.
-    let playing = Renderer::new().unwrap();
+    let playing = Renderer::on_shared_device().unwrap();
     for frame in 1..=60 {
         let _ = render_alone(&playing, &flock, (frame, 24));
     }
@@ -1635,7 +1635,7 @@ fn red_and_green(pixels: &[[f32; 4]]) -> (f32, f32) {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_sprite_sheet_gives_each_particle_a_cell() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut many = still();
     many.width = 140.0.into();
     many.height = 100.0.into();
@@ -1703,7 +1703,7 @@ fn a_light_limit_rolls_dense_light_off_and_leaves_sparse_light_alone() {
     // 400 glowing particles on one spot add up to far more light than white; with a limit
     // of 2 the brightest pixel reaches no more than 2, in its own colour, and every pixel that
     // gathered under half the limit is exactly as it was.
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut dense = still();
     dense.colour = [1.0, 0.5, 0.25, 1.0];
     dense.end_colour = dense.colour;
@@ -1741,7 +1741,7 @@ fn a_light_limit_rolls_dense_light_off_and_leaves_sparse_light_alone() {
 fn a_flock_born_in_a_short_burst_has_every_bird_of_the_burst() {
     // A thousand birds born in half a second that live thirty: as a flock they used to
     // get one thread's birth for every life, so only a sixtieth of them were ever born.
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut burst = particles();
     burst.x = 80.0.into();
     burst.y = 60.0.into();
@@ -1772,7 +1772,7 @@ fn birds_born_on_one_point_push_one_another_apart() {
     // Two thousand birds born on the very same point: each keeps clear of the birds
     // themselves near it (not of the middle of their cell, which is where they all are),
     // so they spread into a disc instead of staying one dot.
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut flock = particles();
     flock.x = 80.0.into();
     flock.y = 60.0.into();
@@ -1798,7 +1798,7 @@ fn birds_born_on_one_point_push_one_another_apart() {
 fn a_flock_is_born_on_its_emitters_shape_in_its_colour() {
     // Birds of a flock with a red block as its emitter and no box: a moment after their
     // birth every one is on the block, there are many, and they take its red.
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut flock = particles();
     flock.rate = 6000.0.into();
     flock.duration = 0.25.into();
@@ -1831,7 +1831,7 @@ fn a_flock_is_born_on_its_emitters_shape_in_its_colour() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_force_keyed_during_a_long_life_acts_when_it_is_keyed() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Particles born still, together, at the left; they live 20 s. A wind switches on at
     // 6.5 s, between the moments a force used to be read (every quarter of a life).
     let mut p = still();
@@ -1875,7 +1875,7 @@ fn a_force_keyed_during_a_long_life_acts_when_it_is_keyed() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_particle_carries_light_in_proportion_to_its_size_even_below_a_pixel() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Sparse, dim dots, so nothing overlaps into the clamp: the light in the frame is the
     // sum of the dots' own light.
     let light = |size: f32| {
@@ -1902,7 +1902,7 @@ fn a_particle_carries_light_in_proportion_to_its_size_even_below_a_pixel() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn particles_hold_their_place_on_the_target_after_they_arrive() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A square on the right to gather into; a burst born on the left.
     let target: Vec<[f32; 4]> = (0..W * H)
         .map(|i| {
@@ -1948,7 +1948,7 @@ fn particles_hold_their_place_on_the_target_after_they_arrive() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn lit_particles_glitter_a_few_at_a_time_where_their_facets_mirror_the_light() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let grains = |sparkle: f32, turn: f32| {
         let mut p = still();
         p.width = 150.0.into();
@@ -2007,7 +2007,7 @@ fn lit_particles_glitter_a_few_at_a_time_where_their_facets_mirror_the_light() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_clump_draws_more_grains_round_each_particle() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let sparse = |clump: f32, spread: f32| {
         let mut p = still();
         p.width = 140.0.into();
@@ -2080,7 +2080,7 @@ fn cloud_halves(renderer: &Renderer, self_shadow: f32) -> (f32, f32) {
 #[test]
 #[ignore = "requires Vulkan"]
 fn grains_shade_one_another_so_a_cloud_is_dark_on_its_side_away_from_the_light() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let (left, right) = cloud_halves(&renderer, 0.0);
     let (shaded_left, shaded_right) = cloud_halves(&renderer, 1.0);
     assert!(
@@ -2099,7 +2099,7 @@ fn grains_shade_one_another_so_a_cloud_is_dark_on_its_side_away_from_the_light()
 #[test]
 #[ignore = "requires Vulkan"]
 fn glints_can_take_the_lights_colour_instead_of_the_grains() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let grains = |white: f32| {
         let mut p = still();
         p.width = 150.0.into();
@@ -2203,7 +2203,7 @@ fn lit_card(renderer: &Renderer, self_shadow: f32) -> f32 {
 #[test]
 #[ignore = "requires Vulkan"]
 fn grains_on_a_surface_facing_the_light_do_not_shade_themselves() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let open = lit_card(&renderer, 0.0);
     let shaded = lit_card(&renderer, 3.0);
     assert!(open > 0.0, "the card is lit");
@@ -2213,7 +2213,7 @@ fn grains_on_a_surface_facing_the_light_do_not_shade_themselves() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_wider_sparkle_spread_lights_more_grains_with_the_same_light_overall() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let grains = |sparkle: f32, spread: f32| {
         let mut p = still();
         p.width = 150.0.into();
@@ -2291,7 +2291,7 @@ fn sheet_light(renderer: &Renderer, facing_camera: bool, ribbon: f32) -> f32 {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_ribbon_is_lit_on_the_face_turned_to_the_light_and_dark_edge_on() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let (facing, edge) = (
         sheet_light(&renderer, true, 0.0),
         sheet_light(&renderer, false, 0.0),
@@ -2316,7 +2316,7 @@ fn a_ribbon_is_lit_on_the_face_turned_to_the_light_and_dark_edge_on() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_burst_keyed_shorter_than_the_settings_grid_shows_on_every_frame() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Rate keyed up for a tenth of a second, well under a fourteenth of the 3.5 s life the
     // settings are read across: the particles it sets off live on, so every frame after it
     // must show them. Sampled at moments that slid with the frame, some frames missed it.
@@ -2351,7 +2351,7 @@ fn a_burst_keyed_shorter_than_the_settings_grid_shows_on_every_frame() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_large_particle_is_drawn_at_its_own_size() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // One spot of particles in the middle, at 20 and at 60 pixels (over the old 48-pixel
     // limit): three times the size must cover about three times the width.
     let across = |size: f32| {
@@ -2380,7 +2380,7 @@ fn a_large_particle_is_drawn_at_its_own_size() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_dense_emitter_gives_more_than_one_particle_a_pixel() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A small opaque patch as the emitter; particles stay where they are born, faint, so
     // their light counts them. Past one a pixel the old cells of two pixels held no more.
     let patch: Vec<[f32; 4]> = (0..W * H)
@@ -2417,7 +2417,7 @@ fn a_dense_emitter_gives_more_than_one_particle_a_pixel() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn gathered_particles_hold_until_the_release_and_then_blow_away() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A block on the left as the target; particles born everywhere gather onto it. A wind
     // blows right, but gathered particles hold until the release at 3 s, then fly off.
     let block: Vec<[f32; 4]> = (0..W * H)
@@ -2470,7 +2470,7 @@ fn gathered_particles_hold_until_the_release_and_then_blow_away() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn particles_with_the_camera_stay_in_front_of_it_wherever_it_moves() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A small cloud in the middle of the home view, and a scene camera moved well to the side.
     let middle_x = |with_camera: bool| {
         let mut camera = registry::CAMERA_3D.default_operation();
@@ -2525,7 +2525,7 @@ fn particles_with_the_camera_stay_in_front_of_it_wherever_it_moves() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn a_stream_born_on_a_3d_object_is_lit_as_its_ribbon_once_it_drifts_off() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // Grains born on a card facing the camera, blown far off it to the side, lit by a sun
     // from straight above: loose specks take it from any side; the ribbon they flow in
     // (spanning the wind and the card's upright, so facing the camera) is edge on to it.
@@ -2600,7 +2600,7 @@ fn a_stream_born_on_a_3d_object_is_lit_as_its_ribbon_once_it_drifts_off() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn another_system_between_the_light_and_these_grains_shades_them() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     // A sparse cloud on the right, lit by a point light on the left; a dense cloud of
     // another system between them. Only the sparse one is in the picture.
     let light = |shaded: bool| {

@@ -17,6 +17,8 @@ pub(crate) struct Fill {
     rate: Option<f64>,
     /// Windows measured so far: the time left is said once two are.
     windows: u32,
+    /// Why frames cannot be prepared just now: the graphics card is out of memory.
+    pub short: Option<String>,
 }
 impl Fill {
     /// Waiting to play is over: the next wait measures afresh.
@@ -45,6 +47,19 @@ impl Studio {
             || !self.shows_saved()
             || self.error
             || self.files.busy();
+        let Some(scheduler) = &self.scheduler else {
+            return;
+        };
+        let short = scheduler.preparing_short_of_memory();
+        let newly_short = short.is_some() && self.fill.short.is_none();
+        self.fill.short = short;
+        if newly_short && !self.error {
+            self.tell(SHORT_OF_MEMORY);
+        }
+        if self.fill.short.is_some() {
+            // So the notice goes once memory has freed, with nothing else redrawing.
+            ctx.request_repaint_after(Duration::from_secs(1));
+        }
         let Some(scheduler) = &self.scheduler else {
             return;
         };
@@ -119,6 +134,9 @@ impl Studio {
         }
     }
 }
+
+/// Said when preparing stops because the graphics card has no memory left.
+pub(crate) const SHORT_OF_MEMORY: &str = "Preparing playback is slowed: the graphics card is out of memory. Another program may be holding it; it speeds up by itself once memory frees.";
 
 /// Why playing waits, for the panel over the viewer.
 pub(crate) enum Waiting {
@@ -311,6 +329,13 @@ impl Studio {
                                 None => "The frames are made first, then every one is played on time.".into(),
                             });
                             ui.add_space(8.0);
+                            if self.fill.short.is_some() {
+                                ui.add_space(6.0);
+                                ui.colored_label(
+                                    ui.visuals().warn_fg_color,
+                                    "The graphics card is out of memory, so frames are made slowly or not at all. Another program may be holding it; this speeds up by itself once memory frees, or play now.",
+                                );
+                            }
                             progress(ui, *have as f32 / (*wanted).max(1) as f32, &palette);
                             ui.add_space(6.0);
                             // Frames on the left, time on the right, each in its own place.

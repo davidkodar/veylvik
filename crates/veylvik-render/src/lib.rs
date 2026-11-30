@@ -377,6 +377,23 @@ impl Renderer {
     pub fn new() -> Result<Self> {
         pollster::block_on(Self::create())
     }
+    /// A renderer of its own on the one device this process shares, made the first
+    /// time it is asked for. For programs that make many renderers, such as test
+    /// programs: each new device loads the graphics driver again, and after a few
+    /// dozen loads the NVIDIA driver runs out of room for its thread-local storage
+    /// and the next one fails. Pools, caches and settings stay this renderer's own.
+    pub fn on_shared_device() -> Result<Self> {
+        static SHARED: std::sync::OnceLock<
+            std::result::Result<(wgpu::Device, wgpu::Queue, wgpu::AdapterInfo), String>,
+        > = std::sync::OnceLock::new();
+        let shared = SHARED.get_or_init(|| {
+            pollster::block_on(create_gpu())
+                .map(|(_, adapter, device, queue)| (device, queue, adapter.get_info()))
+                .map_err(|e| e.to_string())
+        });
+        let (device, queue, info) = shared.as_ref().map_err(|e| error(e.clone()))?;
+        Self::from_device(device.clone(), queue.clone(), info.clone())
+    }
     async fn create() -> Result<Self> {
         let (_, adapter, device, queue) = create_gpu().await?;
         let info = adapter.get_info();
@@ -1082,7 +1099,14 @@ impl Renderer {
         }
         let needed = plan.gpu_working_bytes() + source_bytes;
         while self.resource_stats()?.held_bytes + needed > self.budget_bytes && cache.evict() {}
+        // Let go of the cache while rendering: a render that runs out of memory frees
+        // every cache, this one too, and would otherwise wait on itself for ever.
+        drop(cache);
         let frame = Arc::new(self.render_gpu(plan, request, inputs)?);
+        let mut cache = self
+            .cache
+            .lock()
+            .map_err(|_| error("frame cache poisoned"))?;
         if !when_asked_again || cache.asked_again(&key) {
             cache.insert(
                 key,

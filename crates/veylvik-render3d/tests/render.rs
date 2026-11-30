@@ -14,7 +14,7 @@ fn add(doc: &mut Composition, op: Operation, inputs: &[(&str, NodeId)]) -> NodeI
     id
 }
 fn renderer() -> Renderer {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     renderer.set_scene_renderer(Arc::new(veylvik_render3d::Engine::new(renderer.device())));
     renderer
 }
@@ -141,7 +141,7 @@ fn shapes_render_lit_and_solid_with_clean_edges() {
 #[test]
 #[ignore = "requires Vulkan"]
 fn render_scene_without_a_3d_renderer_says_so() {
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
     let shape = add(&mut doc, op(&SHAPE_3D), &[]);
     let render_node = add(&mut doc, op(&RENDER_SCENE), &[("scene", shape)]);
@@ -2379,7 +2379,7 @@ fn splats_are_drawn_back_to_front_and_solids_hide_them() {
 #[ignore = "requires Vulkan"]
 fn what_the_engine_keeps_between_frames_is_counted_and_can_be_let_go() {
     use veylvik_render::SceneRenderer;
-    let renderer = Renderer::new().unwrap();
+    let renderer = Renderer::on_shared_device().unwrap();
     let engine = Arc::new(veylvik_render3d::Engine::new(renderer.device()));
     renderer.set_scene_renderer(engine.clone());
     let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();

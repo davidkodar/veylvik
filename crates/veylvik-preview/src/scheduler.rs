@@ -76,6 +76,9 @@ pub struct PreviewScheduler<F = RenderedFrame> {
     playback: crate::playback::Control,
     /// What rendering a frame has taken lately, in milliseconds (f64 bits; 0 = not yet).
     cost: Arc<std::sync::atomic::AtomicU64>,
+    /// When a frame being prepared last failed because the graphics card had no room,
+    /// and why.
+    short: Arc<Mutex<Option<(Instant, String)>>>,
 }
 impl PreviewScheduler {
     pub fn new() -> Result<Self> {
@@ -121,6 +124,7 @@ impl PreviewScheduler {
             worker,
             playback: crate::playback::Control::default(),
             cost: Default::default(),
+            short: Default::default(),
         })
     }
 }
@@ -175,6 +179,8 @@ impl PreviewScheduler<Arc<GpuFrame>> {
         let playback = crate::playback::Control::default();
         let cost: Arc<std::sync::atomic::AtomicU64> = Default::default();
         let measured = cost.clone();
+        let short: Arc<Mutex<Option<(Instant, String)>>> = Default::default();
+        let noticed = short.clone();
         let mut cache = crate::playback::Store::new(playback.clone());
         let mut costs = Costs::default();
         let worker = LatestWorker::new_cancellable(
@@ -279,6 +285,15 @@ impl PreviewScheduler<Arc<GpuFrame>> {
                     }
                     Ok(frame)
                 })();
+                // On a full card frames fail, often between ones that go through, and
+                // nobody sees a background frame's error: keep it for the editor.
+                if job.background
+                    && let Err(e) = &frame
+                    && e.is_out_of_memory()
+                {
+                    *noticed.lock().unwrap_or_else(|e| e.into_inner()) =
+                        Some((Instant::now(), e.to_string()));
+                }
                 if job.last {
                     cache.settle(&mut *cancelled);
                 }
@@ -301,6 +316,7 @@ impl PreviewScheduler<Arc<GpuFrame>> {
             worker,
             playback,
             cost,
+            short,
         })
     }
 }
@@ -370,6 +386,13 @@ impl<F: Send + 'static> PreviewScheduler<F> {
     /// Frames still to prepare, and how many have been prepared since the start.
     pub fn preparing(&self) -> (usize, u64) {
         self.worker.background()
+    }
+    /// Why frames are prepared slowly or not at all just now: the graphics card had no
+    /// memory for one in the last ten seconds (other programs may hold it).
+    pub fn preparing_short_of_memory(&self) -> Option<String> {
+        let short = self.short.lock().ok()?;
+        let (at, why) = short.as_ref()?;
+        (at.elapsed() < Duration::from_secs(10)).then(|| why.clone())
     }
     /// Invalidates pending and completed previews, without waiting for GPU work.
     pub fn cancel(&self) -> Result<()> {

@@ -810,6 +810,7 @@ impl Studio {
             animation_editor: animation_editor::Editor::default(),
             status: String::new(),
             notice_until: None,
+            retry_preview: None,
             last_render_ms: None,
             error: false,
             transport: Default::default(),
@@ -903,6 +904,8 @@ enum Leave {
     Close,
 }
 /// Height the viewer keeps above the node and animation editor.
+/// How long after the card ran short the viewer's frame is asked for again.
+const RETRY_PREVIEW: Duration = Duration::from_secs(3);
 const VIEWER_ROOM: f32 = 220.0;
 /// Below this width the editor panel draws nothing.
 const EDITOR_NARROWEST: f32 = 160.0;
@@ -967,6 +970,9 @@ struct Studio {
     status: String,
     /// Until when a message told to the person stays, before "Ready" may replace it.
     notice_until: Option<std::time::Instant>,
+    /// When to ask for the viewer's frame again after the graphics card had no memory
+    /// for it: memory another program holds is often freed a moment later.
+    retry_preview: Option<std::time::Instant>,
     last_render_ms: Option<f64>,
     error: bool,
     transport: transport::Transport,
@@ -1189,6 +1195,7 @@ impl Studio {
         }
     }
     fn fail(&mut self, error: impl ToString) {
+        self.retry_preview = None;
         self.status = error.to_string();
         self.error = true;
     }
@@ -3636,6 +3643,13 @@ impl Studio {
                                 };
                             }
                         }
+                        Err(e) if e.is_out_of_memory() => {
+                            self.transport.pause();
+                            self.fail(format!(
+                                "{e}. Another program may be holding the card's memory; trying again every few seconds"
+                            ));
+                            self.retry_preview = Some(Instant::now() + RETRY_PREVIEW);
+                        }
                         Err(e) => {
                             self.transport.pause();
                             self.fail(e);
@@ -3648,6 +3662,19 @@ impl Studio {
                     self.fail(e);
                 }
                 _ => {}
+            }
+        }
+        // The card had no memory for the viewer's frame: ask again, unless something else
+        // was asked for in the meantime.
+        if let Some(at) = self.retry_preview {
+            if self.preview_pending || self.wanted.is_none() {
+                self.retry_preview = None;
+            } else if Instant::now() >= at {
+                self.retry_preview = None;
+                self.error = false;
+                self.request_preview();
+            } else {
+                ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
             }
         }
         self.fill_tick(&ctx);

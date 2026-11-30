@@ -60,12 +60,18 @@ impl Renderer {
         Ok(())
     }
     /// Runs `work`; if the card ran out of memory, frees what this renderer keeps and
-    /// runs it once more. A second shortage is returned as it is.
+    /// runs it once more. A second shortage is returned, after freeing again: something
+    /// made during a render that ran short (a 3D render target, say) may never have been
+    /// made, and kept it would break the next render that uses it.
     pub(crate) fn retrying<T>(&self, mut work: impl FnMut() -> Result<T>) -> Result<T> {
         match work() {
             Err(e) if e.is_out_of_memory() => {
                 self.free_gpu_memory()?;
-                work()
+                let again = work();
+                if again.as_ref().is_err_and(Error::is_out_of_memory) {
+                    self.free_gpu_memory()?;
+                }
+                again
             }
             other => other,
         }
@@ -190,6 +196,23 @@ mod tests {
         });
         assert!(result.is_err_and(|e| e.is_out_of_memory()) && calls == 2);
         assert!(!renderer.device_failed());
+        // What a render that ran short made may never have been made: freed both times,
+        // so the 3D engine keeps none of it for the next render.
+        struct Engine(std::sync::atomic::AtomicU32);
+        impl crate::SceneRenderer for Engine {
+            fn render(&self, _: crate::SceneJob<'_>) -> Result<()> {
+                Ok(())
+            }
+            fn release(&self) {
+                self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+        let engine = std::sync::Arc::new(Engine(Default::default()));
+        renderer.set_scene_renderer(engine.clone());
+        let _ = renderer.retrying(|| -> Result<()> { Err(Error::OutOfMemory("full".into())) });
+        assert_eq!(engine.0.load(std::sync::atomic::Ordering::Relaxed), 2);
+        let _ = renderer.retrying(|| -> Result<()> { Ok(()) });
+        assert_eq!(engine.0.load(std::sync::atomic::Ordering::Relaxed), 2);
         // other errors are not retried
         let mut calls = 0;
         let result: Result<()> = renderer.retrying(|| {

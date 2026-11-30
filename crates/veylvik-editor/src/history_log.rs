@@ -52,6 +52,16 @@ impl Studio {
         if passing(&self.status) {
             return;
         }
+        // Said again after a passing line (a frame tried again and failed the same way):
+        // one entry, one error.
+        if self
+            .log
+            .entries
+            .back()
+            .is_some_and(|entry| entry.text == self.status && entry.error == self.error)
+        {
+            return;
+        }
         if self.log.entries.len() == KEPT {
             self.log.entries.pop_front();
         }
