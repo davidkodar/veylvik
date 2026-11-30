@@ -38,6 +38,7 @@ mod viewer_source;
 pub use clip_source::ClipSource;
 mod fill;
 mod flock_bake;
+mod gpu_errors;
 mod history_log;
 pub mod host;
 mod host_link;
@@ -702,6 +703,12 @@ impl Studio {
             setup.context.set_global_style(hosts);
             (ours, setup.context.cumulative_pass_nr())
         });
+        // wgpu panics on an error no scope caught; in a window of its own, Studio tells it
+        // instead. A host's device keeps the host's handler.
+        let unwatched = setup
+            .capabilities
+            .own_window
+            .then(|| gpu_errors::Unwatched::watch(&setup.device, Some(setup.context.clone())));
         let renderer = match setup.renderer.clone() {
             // The host's renderer: one set of caches and one budget for both.
             Some(theirs) => theirs,
@@ -811,6 +818,7 @@ impl Studio {
             status: String::new(),
             notice_until: None,
             retry_preview: None,
+            unwatched,
             last_render_ms: None,
             error: false,
             transport: Default::default(),
@@ -973,6 +981,8 @@ struct Studio {
     /// When to ask for the viewer's frame again after the graphics card had no memory
     /// for it: memory another program holds is often freed a moment later.
     retry_preview: Option<std::time::Instant>,
+    /// Errors the card reported that nothing was watching for (own window only).
+    unwatched: Option<gpu_errors::Unwatched>,
     last_render_ms: Option<f64>,
     error: bool,
     transport: transport::Transport,
@@ -3514,6 +3524,13 @@ impl eframe::App for Studio {
 impl Studio {
     /// One frame of the editor, drawn into `ui`.
     fn editor_ui(&mut self, ui: &mut egui::Ui) {
+        if let Some(told) = self
+            .unwatched
+            .as_ref()
+            .and_then(gpu_errors::Unwatched::take)
+        {
+            self.fail(told);
+        }
         self.track_recent();
         let files_ctx = ui.ctx().clone();
         self.run_asked_menu_items(&files_ctx);
