@@ -540,6 +540,54 @@ impl Inspect for veylvik_document::nodes::Cloth3d {
         }
     }
 }
+impl Inspect for veylvik_document::nodes::Fluid3d {
+    fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
+        use veylvik_document::nodes::FluidSource::*;
+        ui.weak("From Start on, the closed solids on its Scene input are liquid in their own look: filled with it, or pouring it out. It flows over the other solids and the Colliders. Settings are read once, at Start.");
+        cx.dirty |= kind(
+            ui,
+            "Source",
+            &mut self.source,
+            &[
+                (Fill, "Fill: each solid turns to liquid"),
+                (Pour, "Pour: each solid pours it out"),
+            ],
+        );
+        ui.horizontal(|ui| {
+            cx.dirty |= ui.checkbox(&mut self.floor, "Floor").changed();
+            ui.label("Smooth");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.smooth).range(0..=8))
+                .on_hover_text("Rounds of smoothing on the liquid's surface")
+                .changed();
+            ui.label("Seed");
+            cx.dirty |= ui
+                .add(egui::DragValue::new(&mut self.seed))
+                .on_hover_text("Which droplets pour first")
+                .changed();
+        });
+        if let Some(status) = cx.flock_bake {
+            ui.weak(status);
+            ui.horizontal(|ui| {
+                if ui
+                    .button(if self.bake.is_empty() { "Bake" } else { "Bake again" })
+                    .on_hover_text("Works the motion out over the whole composition once and writes it to a file beside the project; it is read from there from now on, exactly as it is")
+                    .clicked()
+                {
+                    cx.ask(super::Request::BakeSimulation(true));
+                }
+                if !self.bake.is_empty()
+                    && ui
+                        .button("Simulate again")
+                        .on_hover_text("Stops reading the bake (the file stays) and simulates")
+                        .clicked()
+                {
+                    cx.ask(super::Request::BakeSimulation(false));
+                }
+            });
+        }
+    }
+}
 impl Inspect for MergeScenes {
     fn inspect(&mut self, ui: &mut egui::Ui, _cx: &mut InspectCx<'_>) {
         ui.weak("Combines up to eight scenes; depth decides what is in front.");

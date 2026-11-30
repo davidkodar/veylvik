@@ -68,6 +68,7 @@ pub enum ParameterKind {
     VolumeShape,
     FractureSplit,
     ClothPin,
+    FluidSource,
     ForceKind,
     SpritePlay,
     Look,
@@ -170,6 +171,7 @@ impl Parameter {
             ParameterKind::VolumeShape => json!(crate::nodes::VolumeShape::default()),
             ParameterKind::FractureSplit => json!(crate::nodes::FractureSplit::default()),
             ParameterKind::ClothPin => json!(crate::nodes::ClothPin::default()),
+            ParameterKind::FluidSource => json!(crate::nodes::FluidSource::default()),
             ParameterKind::ForceKind => json!(crate::nodes::ForceKind::default()),
             ParameterKind::SpritePlay => json!(crate::nodes::SpritePlay::default()),
             ParameterKind::Look | ParameterKind::NodeRef => json!(null),
@@ -232,6 +234,9 @@ impl Parameter {
             }
             ParameterKind::ClothPin => {
                 json!({"type":"string","enum":crate::nodes::ClothPin::ALL})
+            }
+            ParameterKind::FluidSource => {
+                json!({"type":"string","enum":crate::nodes::FluidSource::ALL})
             }
             ParameterKind::ForceKind => {
                 json!({"type":"string","enum":crate::nodes::ForceKind::ALL})
@@ -528,6 +533,7 @@ pub static TYPES: &[&NodeType] = &[
     &crate::nodes::FRACTURE_3D,
     &crate::nodes::RIGID_BODIES_3D,
     &crate::nodes::CLOTH_3D,
+    &crate::nodes::FLUID_3D,
     &crate::nodes::OFX_EFFECT,
     &crate::nodes::PAINT,
     &crate::nodes::DEPTH_MERGE,

@@ -4,6 +4,7 @@
 //! "Home" is the frame centre at depth 0; positions are offsets from where each node
 //! naturally sits. The home camera sees exactly the 2D frame at depth 0.
 mod cloth;
+mod fluid;
 mod flutter;
 pub mod math;
 pub mod pick;
@@ -11,6 +12,7 @@ mod rigid;
 mod shot;
 mod view;
 pub use cloth::{bake_cloth, cloth_bake_state, has_cloth_bake, keep_cloth_bake};
+pub use fluid::{bake_fluid, fluid_bake_state, has_fluid_bake, keep_fluid_bake};
 pub use flutter::{Flutter, flutter};
 use math::{Mat4, mul, rotate, scale, translate};
 pub use rigid::{
@@ -987,6 +989,11 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
             let child =
                 input("scene").ok_or_else(|| Error(format!("{}: Cloth needs a scene", n.label)))?;
             scene = cloth::simulate(doc, id, c, child, input("colliders"), time, depth)?;
+        }
+        Operation::Fluid3d(f) => {
+            let child =
+                input("scene").ok_or_else(|| Error(format!("{}: Fluid needs a scene", n.label)))?;
+            scene = fluid::simulate(doc, id, f, child, input("colliders"), time, depth)?;
         }
         Operation::Transform3d(t) => {
             let child = input("scene").ok_or_else(|| Error("3D transform needs a scene".into()))?;

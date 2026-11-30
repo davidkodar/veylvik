@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/veylvik-color", "crates/veylvik-document", "crates/veylvik-render", "crates/veylvik-cli", "crates/veylvik-io", "crates/veylvik-studio", "crates/veylvik-editor", "crates/veylvik-control", "crates/veylvik-text", "crates/veylvik-decode", "crates/veylvik-interop", "crates/veylvik-track", "crates/veylvik-segment", "crates/veylvik-audio", "crates/veylvik-mesh", "crates/veylvik-scene", "crates/veylvik-render3d", "crates/veylvik-solve", "crates/veylvik-expr", "crates/veylvik-preview", "crates/veylvik-presets", "crates/veylvik-shader", "crates/veylvik-warp", "crates/veylvik-splat", "crates/veylvik-nuke", "crates/veylvik-ofx", "crates/veylvik-figure", "crates/veylvik-look", "crates/veylvik-trace", "crates/veylvik-usd", "crates/veylvik-fbx", "crates/veylvik-rigid", "crates/veylvik-cloth"]
+members = ["crates/veylvik-color", "crates/veylvik-document", "crates/veylvik-render", "crates/veylvik-cli", "crates/veylvik-io", "crates/veylvik-studio", "crates/veylvik-editor", "crates/veylvik-control", "crates/veylvik-text", "crates/veylvik-decode", "crates/veylvik-interop", "crates/veylvik-track", "crates/veylvik-segment", "crates/veylvik-audio", "crates/veylvik-mesh", "crates/veylvik-scene", "crates/veylvik-render3d", "crates/veylvik-solve", "crates/veylvik-expr", "crates/veylvik-preview", "crates/veylvik-presets", "crates/veylvik-shader", "crates/veylvik-warp", "crates/veylvik-splat", "crates/veylvik-nuke", "crates/veylvik-ofx", "crates/veylvik-figure", "crates/veylvik-look", "crates/veylvik-trace", "crates/veylvik-usd", "crates/veylvik-fbx", "crates/veylvik-rigid", "crates/veylvik-cloth", "crates/veylvik-fluid"]
 resolver = "3"
 
 [workspace.package]
@@ -30,6 +30,7 @@ veylvik-mesh = { path = "crates/veylvik-mesh" }
 veylvik-figure = { path = "crates/veylvik-figure" }
 veylvik-rigid = { path = "crates/veylvik-rigid" }
 veylvik-cloth = { path = "crates/veylvik-cloth" }
+veylvik-fluid = { path = "crates/veylvik-fluid" }
 veylvik-look = { path = "crates/veylvik-look" }
 veylvik-trace = { path = "crates/veylvik-trace" }
 veylvik-scene = { path = "crates/veylvik-scene" }

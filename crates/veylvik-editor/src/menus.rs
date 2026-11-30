@@ -244,6 +244,7 @@ pub(crate) const ADD_MENU: [(&str, &[&registry::NodeType]); 10] = [
             &veylvik_document::nodes::FRACTURE_3D,
             &veylvik_document::nodes::RIGID_BODIES_3D,
             &veylvik_document::nodes::CLOTH_3D,
+            &veylvik_document::nodes::FLUID_3D,
             &registry::RENDER_SCENE,
         ],
     ),

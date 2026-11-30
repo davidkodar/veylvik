@@ -22,6 +22,8 @@ pub enum Wanted {
     Rigid(String),
     /// Baked cloth: likewise.
     Cloth(String),
+    /// Baked liquid: likewise.
+    Fluid(String),
 }
 impl Wanted {
     /// The name the inputs keep it under.
@@ -32,7 +34,8 @@ impl Wanted {
             | Self::Splats(name)
             | Self::Flock(name)
             | Self::Rigid(name)
-            | Self::Cloth(name) => name,
+            | Self::Cloth(name)
+            | Self::Fluid(name) => name,
         }
     }
 }
@@ -44,6 +47,7 @@ pub enum Loaded {
     Flock(Arc<flock::Bake>),
     Rigid(Arc<veylvik_rigid::Recording>),
     Cloth(Arc<veylvik_cloth::Recording>),
+    Fluid(Arc<veylvik_fluid::Recording>),
 }
 impl Loaded {
     /// Bytes it holds against the source budget.
@@ -62,6 +66,7 @@ impl Loaded {
             // Read by the scene itself, which keeps it by name.
             Self::Rigid(bake) => veylvik_scene::keep_bake(name, bake),
             Self::Cloth(bake) => veylvik_scene::keep_cloth_bake(name, bake),
+            Self::Fluid(bake) => veylvik_scene::keep_fluid_bake(name, bake),
         }
     }
 }
@@ -100,6 +105,11 @@ pub fn wanted_by(plan: &veylvik_render::Plan) -> Vec<Wanted> {
             .into_iter()
             .map(|c| Wanted::Cloth(c.into())),
     );
+    out.extend(
+        plan.required_fluid_bakes()
+            .into_iter()
+            .map(|f| Wanted::Fluid(f.into())),
+    );
     out
 }
 /// Every file the nodes of `composition` render from, whatever is shown now.
@@ -130,6 +140,7 @@ pub fn wanted(composition: &veylvik_document::Composition) -> Vec<Wanted> {
                 out.push(Wanted::Rigid(r.bake.clone()))
             }
             Operation::Cloth3d(c) if !c.bake.is_empty() => out.push(Wanted::Cloth(c.bake.clone())),
+            Operation::Fluid3d(f) if !f.bake.is_empty() => out.push(Wanted::Fluid(f.bake.clone())),
             Operation::Model3d(m) if !m.model.is_empty() => {
                 out.push(Wanted::Model(m.model.clone()))
             }
@@ -196,6 +207,14 @@ pub fn load(wanted: &Wanted, base: &Path, reach: &Reach, budget: u64) -> Result<
             .and_then(|bytes| veylvik_cloth::Recording::from_bytes(&bytes).ok())
         {
             Some(bake) => Loaded::Cloth(Arc::new(bake)),
+            None => return Ok(None),
+        },
+        Wanted::Fluid(name) => match named(name)
+            .ok()
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| veylvik_fluid::Recording::from_bytes(&bytes).ok())
+        {
+            Some(bake) => Loaded::Fluid(Arc::new(bake)),
             None => return Ok(None),
         },
     }))

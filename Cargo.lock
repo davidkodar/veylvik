@@ -4438,6 +4438,7 @@ dependencies = [
  "veylvik-control",
  "veylvik-document",
  "veylvik-expr",
+ "veylvik-fluid",
  "veylvik-io",
  "veylvik-nuke",
  "veylvik-ofx",
@@ -4478,6 +4479,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "veylvik-fluid"
+version = "0.1.0"
+dependencies = [
+ "rayon",
+ "veylvik-cloth",
+]
+
+[[package]]
 name = "veylvik-interop"
 version = "0.1.0"
 dependencies = [
@@ -4509,6 +4518,7 @@ dependencies = [
  "veylvik-decode",
  "veylvik-document",
  "veylvik-fbx",
+ "veylvik-fluid",
  "veylvik-look",
  "veylvik-mesh",
  "veylvik-ofx",
@@ -4642,6 +4652,7 @@ dependencies = [
  "veylvik-cloth",
  "veylvik-document",
  "veylvik-figure",
+ "veylvik-fluid",
  "veylvik-mesh",
  "veylvik-rigid",
  "veylvik-text",

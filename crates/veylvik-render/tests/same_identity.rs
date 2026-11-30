@@ -140,6 +140,7 @@ fn the_same_identity_is_the_same_picture_for_every_node_type() {
         "fracture_3d",
         "rigid_bodies_3d",
         "cloth_3d",
+        "fluid_3d",
         // Need a file, a model, a scene or a configuration that this test does not have.
         "lut",
         "render_scene",

@@ -2026,6 +2026,38 @@ and `colour`.
   project as `PROJECT.NODE.veycloth` and reads it from then on, while it fits
   (as many sheets, as finely cut, each setting off where it did); otherwise the
   sheets are simulated again until baked again.
+- **Fluid**: from **Start** seconds on, the closed solids on its Scene input
+  (shapes other than planes and rings, 3D texts, pieces) are liquid, drawn as a
+  smooth surface in the solid's own colour, material or look (a gold look gives
+  molten gold; a glass look, path traced, clear liquid). **Source** *fill*: each
+  solid turns into its own volume of liquid at Start and sets off with the speed it
+  had; *pour*: each solid pours liquid out of itself at **Rate** droplets a second
+  for **Pour for** seconds, leaving at **Pour x, y, z** pixels a second, and moves as
+  its keys say (a moving spout), its own shape left out of the picture. The liquid
+  is droplets **Droplet** pixels apart (2 to 200): smaller is finer and costs far
+  more (half the size, eight times the droplets). **Gravity** pulls down (pixels a
+  second, every second). **Viscosity** (0 water to 1 honey) is how much each droplet
+  takes its neighbours' speed; **Cohesion** (0 to 1) how strongly the surface holds
+  together (high values bead like molten metal); **Friction** how hard the liquid
+  clings to what it flows over, which is what keeps a pool from spreading as thin
+  as a film. It flows over and round every other solid in the Scene input and the
+  shapes on the optional **Colliders** input (an even sphere as a ball, a model as
+  its box, everything else by its surface, moving as their keys or a Rigid bodies
+  node before it say; a solid on Colliders is an obstacle, never liquid). **Floor**
+  adds an endless floor **Floor offset** pixels below the frame's bottom edge.
+  **Smooth** (0 to 8) is the rounds of smoothing on the surface. The simulation is
+  position-based fluids on the CPU (each droplet's crowding measured over its
+  neighbours and corrected three rounds a step, at least 120 steps a second, more
+  when it moves fast), recorded 60 times a second and read back between records,
+  so the same setup always moves the same way; it is worked out once and kept
+  (eight setups at a time), and any change to a node that feeds it starts it again.
+  About 27,000 droplets cost one to two seconds of work for each second simulated;
+  each moment's surface is built once and kept. At most 262,144 droplets, 300
+  seconds and 1 GiB of records (each droplet kept to a quarter pixel). Particles
+  pass through liquid. **Bake** writes the motion beside the project as
+  `PROJECT.NODE.veyfluid` and reads it from then on, while it fits (as many
+  sources, each where it was when the liquid let go, the same Droplet); otherwise
+  it is simulated again until baked again.
 - **Light**: point, spot (cone and softness), sun or **area**, pointing along −z
   before rotation (a sun is parallel light: where it stands changes nothing, only its
   rotation or its Aim at, so an unturned sun lights everything from the camera's side), or at its **Aim at** object, marker or 3D transform from wherever it is placed (a row

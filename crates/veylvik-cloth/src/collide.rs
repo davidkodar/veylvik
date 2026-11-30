@@ -43,8 +43,9 @@ pub(crate) type Cells<T> = HashMap<[i32; 3], Vec<T>, BuildHasherDefault<Fnv>>;
 /// Cells one triangle may be filed in before it is asked of every point instead.
 const MOST_CELLS: usize = 512;
 
-/// The colliders between two records, ready to be asked where they are in between.
-pub(crate) struct Placed {
+/// The colliders between two records, ready to be asked where they are in between (also
+/// what other simulations, liquids among them, are kept off).
+pub struct Obstacles {
     /// Each ball's middle at the first record and the next, and its radius.
     balls: Vec<(V3, V3, f32)>,
     /// Every triangle's corners at the first record and the next.
@@ -64,18 +65,18 @@ fn largest_scale(m: &Mat4) -> f32 {
 pub(crate) fn cell_of(p: V3, cell: f32) -> [i32; 3] {
     p.map(|v| (v / cell).floor() as i32)
 }
-impl Placed {
+impl Obstacles {
     /// The colliders as they are at two records (`from` and `to` give each one's frame),
     /// filed for points within `thickness` of them; `spacing` is the cloth's thread
     /// length, the smallest cell worth making.
-    pub(crate) fn new(
+    pub fn new(
         colliders: &[Collider],
         from: &[Mat4],
         to: &[Mat4],
         thickness: f32,
         spacing: f32,
     ) -> Self {
-        let mut placed = Placed {
+        let mut placed = Obstacles {
             balls: Vec::new(),
             from: Vec::new(),
             to: Vec::new(),
@@ -161,13 +162,13 @@ impl Placed {
         }
         placed
     }
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.balls.is_empty() && self.triangles.is_empty()
     }
     /// The point `x` (which was at `prev` a step ago) kept off every collider as they are
     /// `then` and `now` of the way from the first record to the next, `thickness` away
     /// from their surfaces, slowed along them by `friction`. Says whether it touched.
-    pub(crate) fn resolve(
+    pub fn resolve(
         &self,
         mut x: V3,
         prev: V3,

@@ -260,7 +260,7 @@ impl World {
                     frames[0].clone()
                 };
             }
-            let placed = Placed::new(
+            let placed = Obstacles::new(
                 &self.colliders,
                 &self.collider_frames[0],
                 &self.collider_frames[1],
@@ -297,7 +297,7 @@ impl World {
         let (a, b) = (&self.sheet_frames[0][s], &self.sheet_frames[1][s]);
         lerp(transform(a, self.local[k]), transform(b, self.local[k]), t)
     }
-    fn step(&mut self, h: f32, then: f32, now: f32, placed: &Placed) {
+    fn step(&mut self, h: f32, then: f32, now: f32, placed: &Obstacles) {
         let s = self.settings;
         let n = self.x.len();
         let mut push = vec![[0.0f32; 3]; n];

@@ -1348,6 +1348,17 @@ impl Plan {
             })
             .collect()
     }
+    /// The bake files the plan's Fluid nodes read.
+    pub fn required_fluid_bakes(&self) -> BTreeSet<&str> {
+        self.nodes
+            .iter()
+            .chain(&self.light_data)
+            .filter_map(|n| match &n.operation {
+                Operation::Fluid3d(f) if !f.bake.is_empty() => Some(f.bake.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
     /// The model files the plan's 3D models read.
     pub fn required_models(&self) -> BTreeSet<&str> {
         self.nodes

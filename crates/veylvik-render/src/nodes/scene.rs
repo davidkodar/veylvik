@@ -44,3 +44,4 @@ impl RenderNode for veylvik_document::nodes::Flutter3d {}
 impl RenderNode for veylvik_document::nodes::Fracture3d {}
 impl RenderNode for veylvik_document::nodes::RigidBodies3d {}
 impl RenderNode for veylvik_document::nodes::Cloth3d {}
+impl RenderNode for veylvik_document::nodes::Fluid3d {}

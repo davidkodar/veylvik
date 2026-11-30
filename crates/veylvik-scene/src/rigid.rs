@@ -379,6 +379,14 @@ pub(crate) fn setup_key(doc: &Graph<'_>, id: NodeId) -> u64 {
                         ..c.clone()
                     })
                 }
+                // Nor how smoothly a liquid's surface is drawn.
+                Operation::Fluid3d(f) if at == id => {
+                    Operation::Fluid3d(veylvik_document::nodes::Fluid3d {
+                        bake: String::new(),
+                        smooth: 0,
+                        ..f.clone()
+                    })
+                }
                 other => other.clone(),
             };
             text.push_str(&format!("|{at:?}{operation:?}{:?}{}", n.inputs, n.bypass));

@@ -5,7 +5,7 @@
 mod collide;
 mod recording;
 mod world;
-pub use collide::{Collider, ColliderShape};
+pub use collide::{Collider, ColliderShape, Obstacles};
 pub use recording::Recording;
 pub use world::{MOST_VERTICES, RECORDS, Settings, Sheet, World, fits_in_memory};
 

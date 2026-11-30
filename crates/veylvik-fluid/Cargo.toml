@@ -1,0 +1,12 @@
+[package]
+name = "veylvik-fluid"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Liquids for Veylvik 3D scenes: droplets that fill shapes or pour from them, flow, splash and pool, kept incompressible by a deterministic position-based simulation, with a smooth surface built round them."
+[dependencies]
+veylvik-cloth.workspace = true
+rayon = "=1.12.0"
+[lints]
+workspace = true

@@ -1,13 +1,14 @@
-//! Baking simulations (rigid bodies and cloth): their motion worked out over the whole composition on the file worker and written to a file beside the project, then read instead of simulated, so an approved simulation stays exactly as it is.
+//! Baking simulations (rigid bodies, cloth and liquids): their motion worked out over the whole composition on the file worker and written to a file beside the project, then read instead of simulated, so an approved simulation stays exactly as it is.
 use crate::{Studio, files::Completed, sequence::Progress};
 use eframe::egui;
 use std::sync::Arc;
 use veylvik_document::{Command, NodeId, Operation};
 
-/// A recorded motion of either kind.
+/// A recorded motion of any kind.
 enum Recording {
     Rigid(Arc<veylvik_rigid::Recording>),
     Cloth(Arc<veylvik_cloth::Recording>),
+    Fluid(Arc<veylvik_fluid::Recording>),
 }
 /// A finished bake, to point its node at on the UI thread.
 pub struct Baked {
@@ -21,6 +22,7 @@ fn baked_by(operation: &Operation) -> Option<(&str, &'static str)> {
     match operation {
         Operation::RigidBodies3d(r) => Some((&r.bake, "pieces")),
         Operation::Cloth3d(c) => Some((&c.bake, "sheets")),
+        Operation::Fluid3d(f) => Some((&f.bake, "solids")),
         _ => None,
     }
 }
@@ -40,6 +42,7 @@ impl Studio {
         use veylvik_scene::BakeState::*;
         let state = match &self.draft.operation {
             Operation::Cloth3d(_) => veylvik_scene::cloth_bake_state(doc, self.draft.id),
+            Operation::Fluid3d(_) => veylvik_scene::fluid_bake_state(doc, self.draft.id),
             _ => veylvik_scene::rigid_bake_state(doc, self.draft.id),
         };
         Some(match state {
@@ -58,7 +61,11 @@ impl Studio {
         let Some(project) = self.project.path.clone() else {
             return self.fail("Save the project first: the bake is written beside it");
         };
-        let cloth = matches!(self.draft.operation, Operation::Cloth3d(_));
+        let kind = match self.draft.operation {
+            Operation::Cloth3d(_) => "veycloth",
+            Operation::Fluid3d(_) => "veyfluid",
+            _ => "veyrigid",
+        };
         let doc = self.project.document.snapshot().clone();
         let node = self.draft.id;
         let label = doc
@@ -78,10 +85,7 @@ impl Studio {
                 }
             })
             .collect();
-        let name = format!(
-            "{stem}.{safe}.{}",
-            if cloth { "veycloth" } else { "veyrigid" }
-        );
+        let name = format!("{stem}.{safe}.{kind}");
         let folder = project
             .parent()
             .map_or_else(|| self.project.base.clone(), |p| p.to_path_buf());
@@ -91,12 +95,19 @@ impl Studio {
         let session = self.project.session;
         let ctx = ctx.clone();
         let work = self.files.start(move || {
-            let (bytes, recording) = if cloth {
-                let r = veylvik_scene::bake_cloth(&doc, node, seconds).map_err(|e| e.0)?;
-                (r.to_bytes(), Recording::Cloth(Arc::new(r)))
-            } else {
-                let r = veylvik_scene::bake_rigid(&doc, node, seconds).map_err(|e| e.0)?;
-                (r.to_bytes(), Recording::Rigid(Arc::new(r)))
+            let (bytes, recording) = match kind {
+                "veycloth" => {
+                    let r = veylvik_scene::bake_cloth(&doc, node, seconds).map_err(|e| e.0)?;
+                    (r.to_bytes(), Recording::Cloth(Arc::new(r)))
+                }
+                "veyfluid" => {
+                    let r = veylvik_scene::bake_fluid(&doc, node, seconds).map_err(|e| e.0)?;
+                    (r.to_bytes(), Recording::Fluid(Arc::new(r)))
+                }
+                _ => {
+                    let r = veylvik_scene::bake_rigid(&doc, node, seconds).map_err(|e| e.0)?;
+                    (r.to_bytes(), Recording::Rigid(Arc::new(r)))
+                }
             };
             veylvik_document::atomic_write(&file, &bytes)
                 .map_err(|e| format!("{}: {}", file.display(), e.0))?;
@@ -127,6 +138,11 @@ impl Studio {
                 veylvik_scene::keep_cloth_bake(&baked.name, r);
                 s
             }
+            Recording::Fluid(r) => {
+                let s = r.seconds();
+                veylvik_scene::keep_fluid_bake(&baked.name, r);
+                s
+            }
         };
         self.set_simulation_bake(baked.node, baked.name.clone());
         self.status = format!("Baked {seconds:.1} seconds of motion to {}", baked.name);
@@ -143,6 +159,7 @@ impl Studio {
         match &mut node.operation {
             Operation::RigidBodies3d(r) => r.bake = bake,
             Operation::Cloth3d(c) => c.bake = bake,
+            Operation::Fluid3d(f) => f.bake = bake,
             _ => return,
         }
         match self.project.apply(&[Command::Put {
