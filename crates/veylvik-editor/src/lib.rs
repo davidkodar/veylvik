@@ -900,6 +900,9 @@ enum Leave {
     ImportNuke,
     Recover(veylvik_document::NodeId),
     Example(&'static str),
+    /// The gold title scene, added in a host: it becomes the output, and
+    /// the host's picture no longer shows.
+    GoldTitle,
     Close,
 }
 /// Whether leaving for `action` asks first: work not saved yet is asked
@@ -912,7 +915,7 @@ fn asks_before(action: &Leave, unsaved: bool, project_files: bool) -> bool {
 /// A starter scene opened in a host that keeps the composition: it takes
 /// the place of that composition rather than opening beside it.
 fn replaces_hosts_composition(action: &Leave, project_files: bool) -> bool {
-    !project_files && matches!(action, Leave::Example(_))
+    !project_files && matches!(action, Leave::Example(_) | Leave::GoldTitle)
 }
 #[cfg(test)]
 mod leave_tests {
@@ -927,6 +930,8 @@ mod leave_tests {
         assert!(asks_before(&Leave::Example("gold_title"), true, true));
         // Only a starter scene: a host's other leaving is as before.
         assert!(!asks_before(&Leave::New, false, false));
+        // The gold title scene, which becomes the output: asked in a host.
+        assert!(asks_before(&Leave::GoldTitle, false, false));
     }
 }
 /// Height the viewer keeps above the node and animation editor.
@@ -1699,6 +1704,7 @@ impl Studio {
                 self.file_started(result);
             }
             Leave::Open => self.open_path(None),
+            Leave::GoldTitle => self.add_gold_title(),
             Leave::Start => self.start_chosen(ctx),
         }
     }
@@ -3493,7 +3499,11 @@ impl Studio {
                 .pivot(egui::Align2::CENTER_CENTER)
                 .default_pos(ctx.content_rect().center())
                 .show(ctx, |ui| {
-                    ui.label("The starter scene takes the place of this composition, its nodes and settings. Undo brings them back.");
+                    ui.label(if matches!(action, Leave::GoldTitle) {
+                        "The gold title becomes what this composition shows, on its own wall: the clip's picture no longer shows (its nodes stay in the graph). Undo brings it back."
+                    } else {
+                        "The starter scene takes the place of this composition, its nodes and settings. Undo brings them back."
+                    });
                     ui.horizontal(|ui| {
                         if ui.button("Replace").clicked() {
                             self.confirm = None;
