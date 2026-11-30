@@ -410,6 +410,9 @@ impl Renderer {
             return Err(error("Veylvik requires a Vulkan device"));
         }
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        // A card with no room for the renderer refuses it with an error, never a panic: a
+        // host can then show its media without the compositions.
+        let allocation = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("composition kernels"),
             source: wgpu::ShaderSource::Wgsl(
@@ -437,32 +440,39 @@ impl Renderer {
                 .into(),
             ),
         });
-        use wgpu::util::DeviceExt;
-        let ltc = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Fitted GGX LTC tables"),
-            contents: include_bytes!("../assets/ltc/ggx.bin"),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-        let studio_environment = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Prefiltered HDR studio"),
-            contents: include_bytes!("../assets/studio/filtered.bin"),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-        let whole_frame = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("whole-frame origin"),
-            contents: &[0; 16],
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let default_lighting = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Default studio lighting"),
-            contents: bytemuck::bytes_of(&studio_lighting::Lighting::new(
+        let ltc = filled(
+            &device,
+            &queue,
+            "Fitted GGX LTC tables",
+            include_bytes!("../assets/ltc/ggx.bin"),
+            wgpu::BufferUsages::STORAGE,
+        )?;
+        let studio_environment = filled(
+            &device,
+            &queue,
+            "Prefiltered HDR studio",
+            include_bytes!("../assets/studio/filtered.bin"),
+            wgpu::BufferUsages::STORAGE,
+        )?;
+        let whole_frame = filled(
+            &device,
+            &queue,
+            "whole-frame origin",
+            &[0; 16],
+            wgpu::BufferUsages::UNIFORM,
+        )?;
+        let default_lighting = filled(
+            &device,
+            &queue,
+            "Default studio lighting",
+            bytemuck::bytes_of(&studio_lighting::Lighting::new(
                 veylvik_document::MaterialKind::Gold,
                 None,
                 None,
                 &Default::default(),
             )),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("composition buffers"),
             entries: &[
@@ -607,6 +617,9 @@ impl Renderer {
         let history_pipeline = history::pipeline(&device);
         let host_pipeline = host_frame::pipeline(&device);
         let preview_pipeline = preview_scale::pipeline(&device);
+        if let Some(e) = pollster::block_on(allocation.pop()) {
+            return Err(Error::OutOfMemory(e.to_string()));
+        }
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(error(e));
         }
@@ -1824,6 +1837,29 @@ fn crop(full: Vec<[f32; 4]>, region: Region, width: u32, height: u32) -> Rendere
         pixels.extend_from_slice(&full[start..start + region.width as usize]);
     }
     RenderedFrame { region, pixels }
+}
+
+/// A buffer holding `contents`, or the card's refusal: a mapped buffer the card had no
+/// room for panics when written, so the room is asked for first and filled after.
+fn filled(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    label: &str,
+    contents: &[u8],
+    usage: wgpu::BufferUsages,
+) -> Result<wgpu::Buffer> {
+    let scope = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size: contents.len() as u64,
+        usage: usage | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    if let Some(e) = pollster::block_on(scope.pop()) {
+        return Err(Error::OutOfMemory(format!("{label}: {e}")));
+    }
+    queue.write_buffer(&buffer, 0, contents);
+    Ok(buffer)
 }
 
 /// Shared headless/window Vulkan setup with optional DMA-BUF ownership support.
