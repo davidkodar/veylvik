@@ -17,6 +17,9 @@ struct Entry {
     description: &'static str,
     id: &'static str,
 }
+/// The most height a node's description takes in the window; longer ones scroll.
+const DESCRIPTION_HEIGHT: f32 = 120.0;
+
 fn entries(query: &str) -> Vec<Entry> {
     let mut entries: Vec<_> = registry::TYPES
         .iter()
@@ -157,7 +160,15 @@ impl Controls {
                     });
                 ui.separator();
                 if let Some(entry) = matches.get(self.selected) {
-                    ui.label(entry.description);
+                    // Some descriptions are whole references (Particles' runs
+                    // to pages): read in a box of their own, so the window
+                    // keeps its size instead of growing over the page.
+                    egui::ScrollArea::vertical()
+                        .id_salt("node-palette-description")
+                        .max_height(DESCRIPTION_HEIGHT)
+                        .show(ui, |ui| {
+                            ui.label(entry.description);
+                        });
                     if enter {
                         chosen = Some(entry.choice);
                     }
@@ -318,6 +329,34 @@ pub fn operation(kind: &NodeType, width: u32, height: u32) -> Operation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The window's height with the node `query` finds first selected,
+    /// drawn off-screen on a page tall enough that nothing caps it.
+    fn window_height(query: &str) -> f32 {
+        let ctx = egui::Context::default();
+        let mut controls = Controls::default();
+        controls.open_at(NodePosition { x: 0.0, y: 0.0 });
+        controls.query = query.into();
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1920.0, 8000.0))),
+            ..Default::default()
+        };
+        // A few frames: a window sizes itself over the first ones.
+        for _ in 0..4 {
+            let _ = ctx.run_ui(input(), |ui| {
+                let _ = controls.show(ui.ctx());
+            });
+        }
+        ctx.memory(|m| m.area_rect(egui::Id::new("node-palette")))
+            .expect("the window was drawn")
+            .height()
+    }
+    #[test]
+    fn a_long_description_scrolls_inside_a_window_of_its_usual_size() {
+        // The list (at most 280), the search field, the hint line and
+        // the description's box: under 450 whatever the description.
+        let particles = window_height("particles");
+        assert!(particles < 450.0, "the Add node window is {particles} px tall with Particles chosen");
+    }
     #[test]
     fn search_prefers_names_supports_tokens_and_keeps_import_actions() {
         assert!(matches!(entries("image")[0].choice, Choice::Image));
