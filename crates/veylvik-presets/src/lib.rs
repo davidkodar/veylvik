@@ -9,7 +9,7 @@ pub mod particles;
 pub mod showcase;
 pub mod title_style;
 pub mod volumes;
-pub use gold_title::{gold_title, gold_title_with};
+pub use gold_title::{gold_title, gold_title_over, gold_title_with};
 use serde_json::{Value, json};
 use veylvik_document::{
     Command, Composition, Error, Node, NodeId, NodePosition, Operation, Result, registry::NodeType,

@@ -1,7 +1,7 @@
 //! Gold title: brushed gold 3D lettering under studio strip lights, on a dark wall with a warm beam. Every measure scales with the composition's width.
 use crate::{Built, Scene, c};
 use serde_json::json;
-use veylvik_document::{Command, Composition, Result, media::DisplayTransform, nodes::*};
+use veylvik_document::{Command, Composition, NodeId, Result, media::DisplayTransform, nodes::*};
 
 /// The scene's nodes for `composition`, with `text` as the title and `subtitle`
 /// under it (empty for none). The display transform becomes Filmic, which the look
@@ -17,6 +17,27 @@ pub fn gold_title_with(
     text: &str,
     subtitle: &str,
     shadow: bool,
+) -> Result<Built> {
+    build(composition, text, subtitle, shadow, None)
+}
+/// The gold letters, lit as in [`gold_title`], over the composition's picture `picture`
+/// (its output, as a rule: a host's clip) instead of on the dark wall. Nothing of the
+/// composition is taken away and the display transform stays as it is, so footage looks
+/// as it did; the letters cast no shadow, having no wall to fall on.
+pub fn gold_title_over(
+    composition: &Composition,
+    text: &str,
+    subtitle: &str,
+    picture: NodeId,
+) -> Result<Built> {
+    build(composition, text, subtitle, false, Some(picture))
+}
+fn build(
+    composition: &Composition,
+    text: &str,
+    subtitle: &str,
+    shadow: bool,
+    over: Option<NodeId>,
 ) -> Result<Built> {
     let (w, h) = (composition.width as f32, composition.height as f32);
     let s = w / 1920.0;
@@ -180,92 +201,102 @@ pub fn gold_title_with(
         json!({}),
         &[("scene", merged)],
     )?;
-    // The wall: near black, with a warm beam from lower left to upper right.
-    let wall = scene.add(
-        "Wall",
-        &SOLID,
-        json!({"color": [0.024, 0.023, 0.025, 1.0]}),
-        &[],
-    )?;
-    let noise = scene.add(
-        "Haze noise",
-        &FRACTAL_NOISE,
-        json!({"seed": 5, "scale": c(120.0 * s), "octaves": c(3.0), "roughness": c(0.5)}),
-        &[],
-    )?;
-    let streaks = scene.add(
-        "Haze streaks",
-        &AFFINE,
-        json!({"pivot_x": c(cx), "pivot_y": c(cy), "rotation": c(62.0), "scale_x": c(5.0), "scale_y": c(22.0)}),
-        &[("image", noise)],
-    )?;
-    let haze = scene.add(
-        "Warm haze",
-        &COLORIZE,
-        json!({"low": [-0.13, -0.082, -0.043, 1.0], "high": [0.2, 0.125, 0.066, 1.0]}),
-        &[("image", streaks)],
-    )?;
-    let hazy = scene.add(
-        "Haze on the wall",
-        &BLEND,
-        json!({"mode": "add"}),
-        &[("background", wall), ("foreground", haze)],
-    )?;
-    let glow_shape = scene.add(
-        "Beam shape",
-        &ELLIPSE,
-        json!({"x": c(cx), "y": c(cy), "radius_x": c(600.0 * s), "radius_y": c(45.0 * s), "feather": c(300.0 * s)}),
-        &[],
-    )?;
-    let glow_turned = scene.add(
-        "Beam angle",
-        &AFFINE,
-        json!({"pivot_x": c(cx), "pivot_y": c(cy), "rotation": c(-28.0)}),
-        &[("image", glow_shape)],
-    )?;
-    let black = scene.add("Black", &SOLID, json!({"color": [0.0, 0.0, 0.0, 1.0]}), &[])?;
-    let glow_flat = scene.add(
-        "Beam on black",
-        &MERGE,
-        json!({}),
-        &[("background", black), ("foreground", glow_turned)],
-    )?;
-    let glow = scene.add(
-        "Warm beam",
-        &COLORIZE,
-        json!({"low": [0.0, 0.0, 0.0, 1.0], "high": [0.11, 0.07, 0.037, 1.0]}),
-        &[("image", glow_flat)],
-    )?;
-    let lit = scene.add(
-        "Beam on the wall",
-        &BLEND,
-        json!({"mode": "add"}),
-        &[("background", hazy), ("foreground", glow)],
-    )?;
-    let ramp = scene.add(
-        "Vignette ramp",
-        &GRADIENT,
-        json!({"mode": "radial", "start_x": c(cx), "start_y": c(cy - 20.0 * s), "end_x": c(cx + 1350.0 * s), "end_y": c(cy - 20.0 * s)}),
-        &[],
-    )?;
-    let vignette = scene.add(
-        "Vignette",
-        &COLORIZE,
-        json!({"low": [1.0, 1.0, 1.0, 1.0], "high": [0.5, 0.5, 0.52, 1.0]}),
-        &[("image", ramp)],
-    )?;
-    let backdrop = scene.add(
-        "Backdrop",
-        &BLEND,
-        json!({"mode": "multiply"}),
-        &[("background", lit), ("foreground", vignette)],
-    )?;
+    let backdrop = match over {
+        Some(picture) => picture,
+        None => {
+            // The wall: near black, with a warm beam from lower left to upper right.
+            let wall = scene.add(
+                "Wall",
+                &SOLID,
+                json!({"color": [0.024, 0.023, 0.025, 1.0]}),
+                &[],
+            )?;
+            let noise = scene.add(
+                "Haze noise",
+                &FRACTAL_NOISE,
+                json!({"seed": 5, "scale": c(120.0 * s), "octaves": c(3.0), "roughness": c(0.5)}),
+                &[],
+            )?;
+            let streaks = scene.add(
+            "Haze streaks",
+            &AFFINE,
+            json!({"pivot_x": c(cx), "pivot_y": c(cy), "rotation": c(62.0), "scale_x": c(5.0), "scale_y": c(22.0)}),
+            &[("image", noise)],
+        )?;
+            let haze = scene.add(
+                "Warm haze",
+                &COLORIZE,
+                json!({"low": [-0.13, -0.082, -0.043, 1.0], "high": [0.2, 0.125, 0.066, 1.0]}),
+                &[("image", streaks)],
+            )?;
+            let hazy = scene.add(
+                "Haze on the wall",
+                &BLEND,
+                json!({"mode": "add"}),
+                &[("background", wall), ("foreground", haze)],
+            )?;
+            let glow_shape = scene.add(
+            "Beam shape",
+            &ELLIPSE,
+            json!({"x": c(cx), "y": c(cy), "radius_x": c(600.0 * s), "radius_y": c(45.0 * s), "feather": c(300.0 * s)}),
+            &[],
+        )?;
+            let glow_turned = scene.add(
+                "Beam angle",
+                &AFFINE,
+                json!({"pivot_x": c(cx), "pivot_y": c(cy), "rotation": c(-28.0)}),
+                &[("image", glow_shape)],
+            )?;
+            let black = scene.add("Black", &SOLID, json!({"color": [0.0, 0.0, 0.0, 1.0]}), &[])?;
+            let glow_flat = scene.add(
+                "Beam on black",
+                &MERGE,
+                json!({}),
+                &[("background", black), ("foreground", glow_turned)],
+            )?;
+            let glow = scene.add(
+                "Warm beam",
+                &COLORIZE,
+                json!({"low": [0.0, 0.0, 0.0, 1.0], "high": [0.11, 0.07, 0.037, 1.0]}),
+                &[("image", glow_flat)],
+            )?;
+            let lit = scene.add(
+                "Beam on the wall",
+                &BLEND,
+                json!({"mode": "add"}),
+                &[("background", hazy), ("foreground", glow)],
+            )?;
+            let ramp = scene.add(
+            "Vignette ramp",
+            &GRADIENT,
+            json!({"mode": "radial", "start_x": c(cx), "start_y": c(cy - 20.0 * s), "end_x": c(cx + 1350.0 * s), "end_y": c(cy - 20.0 * s)}),
+            &[],
+        )?;
+            let vignette = scene.add(
+                "Vignette",
+                &COLORIZE,
+                json!({"low": [1.0, 1.0, 1.0, 1.0], "high": [0.5, 0.5, 0.52, 1.0]}),
+                &[("image", ramp)],
+            )?;
+            scene.add(
+                "Backdrop",
+                &BLEND,
+                json!({"mode": "multiply"}),
+                &[("background", lit), ("foreground", vignette)],
+            )?
+        }
+    };
     let mut picture = scene.add(
-        "Title on the wall",
+        if over.is_some() {
+            "Gold title over the picture"
+        } else {
+            "Title on the wall"
+        },
         &MERGE,
         json!({}),
         &[("background", backdrop), ("foreground", render)],
     )?;
+
     if !subtitle.is_empty() {
         let line = scene.add(
             "Subtitle",
@@ -298,18 +329,45 @@ pub fn gold_title_with(
     Ok(scene.built(
         output,
         Some(title),
-        vec![
-            Command::Display {
-                display: DisplayTransform::Filmic,
-            },
-            Command::Output { id: output },
-        ],
+        // Over a picture, the display stays as the picture's: footage keeps its look.
+        if over.is_some() {
+            vec![Command::Output { id: output }]
+        } else {
+            vec![
+                Command::Display {
+                    display: DisplayTransform::Filmic,
+                },
+                Command::Output { id: output },
+            ]
+        },
     ))
 }
 #[cfg(test)]
 mod tests {
     use super::*;
     use veylvik_document::{Document, Operation, Time, blank};
+    #[test]
+    fn over_a_picture_the_letters_keep_it_and_add_no_wall() {
+        let mut doc = Document::new(blank(1920, 1080, Time::new(24, 1).unwrap()).unwrap()).unwrap();
+        let before = doc.snapshot().clone();
+        let picture = before.output;
+        let built = gold_title_over(&before, "GOLD", "A LINE BELOW", picture).unwrap();
+        doc.apply(0, &built.commands).unwrap();
+        let after = doc.snapshot();
+        assert_eq!(after.output, built.output);
+        assert_ne!(after.output, picture, "the title is the new output");
+        assert_eq!(after.display, before.display, "the picture keeps its display");
+        let labelled = |label: &str| after.nodes.values().find(|n| n.label == label);
+        for gone in ["Wall", "Backdrop", "Shadow on the wall"] {
+            assert!(labelled(gone).is_none(), "{gone} is not made over a picture");
+        }
+        let over = labelled("Gold title over the picture").expect("the merge onto the picture");
+        assert_eq!(over.inputs.get("background"), Some(&picture), "the picture is under the letters");
+        // Everything of the picture stays.
+        assert!(before.nodes.keys().all(|id| after.nodes.contains_key(id)));
+        doc.undo(doc.revision()).unwrap();
+        assert_eq!(doc.snapshot().output, picture);
+    }
     #[test]
     fn the_scene_applies_at_any_size_as_one_valid_transaction() {
         for (w, h) in [(1920, 1080), (640, 360), (3840, 2160)] {
