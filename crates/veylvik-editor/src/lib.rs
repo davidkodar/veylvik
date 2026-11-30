@@ -912,6 +912,8 @@ enum Leave {
     /// The gold title scene, added in a host: it becomes the output, and
     /// the host's picture no longer shows.
     GoldTitle,
+    /// The gold letters over the composition's picture: nothing replaced.
+    GoldTitleOver,
     Close,
 }
 /// Whether leaving for `action` asks first: work not saved yet is asked
@@ -941,6 +943,8 @@ mod leave_tests {
         assert!(!asks_before(&Leave::New, false, false));
         // The gold title scene, which becomes the output: asked in a host.
         assert!(asks_before(&Leave::GoldTitle, false, false));
+        // Over the picture replaces nothing: it is not asked about.
+        assert!(!asks_before(&Leave::GoldTitleOver, false, false));
     }
 }
 /// Height the viewer keeps above the node and animation editor.
@@ -1722,6 +1726,7 @@ impl Studio {
             }
             Leave::Open => self.open_path(None),
             Leave::GoldTitle => self.add_gold_title(),
+            Leave::GoldTitleOver => self.add_gold_title_over(),
             Leave::Start => self.start_chosen(ctx),
         }
     }
@@ -3517,11 +3522,22 @@ impl Studio {
                 .default_pos(ctx.content_rect().center())
                 .show(ctx, |ui| {
                     ui.label(if matches!(action, Leave::GoldTitle) {
-                        "The gold title becomes what this composition shows, on its own wall: the clip's picture no longer shows (its nodes stay in the graph). Undo brings it back."
+                        "Put the gold letters over the picture, and everything stays. Or replace: the gold title on its own wall becomes what this composition shows, and the clip's picture no longer shows (its nodes stay in the graph). Undo brings it back either way."
                     } else {
                         "The starter scene takes the place of this composition, its nodes and settings. Undo brings them back."
                     });
                     ui.horizontal(|ui| {
+                        // The title over the clip, which keeps everything:
+                        // what a host's user most often wants, so first.
+                        if matches!(action, Leave::GoldTitle)
+                            && ui
+                                .button("Put it over the picture")
+                                .on_hover_text("The gold letters over what this composition shows now, without the wall: nothing is replaced")
+                                .clicked()
+                        {
+                            self.confirm = None;
+                            self.leave_now(Leave::GoldTitleOver, ctx);
+                        }
                         if ui.button("Replace").clicked() {
                             self.confirm = None;
                             self.leave_now(action, ctx);

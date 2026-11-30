@@ -91,6 +91,38 @@ impl Studio {
             Err(e) => self.fail(e),
         }
     }
+    /// The gold letters over the composition's picture, as its new output:
+    /// a host's clip keeps showing under them. One undo step.
+    pub(crate) fn add_gold_title_over(&mut self) {
+        self.transport.pause();
+        let composition = self.project.document.snapshot();
+        let built = veylvik_presets::gold_title_over(
+            composition,
+            "YOUR TITLE",
+            "A LINE OF TEXT BELOW",
+            composition.output,
+        );
+        let applied = built.map_err(|e| e.to_string()).and_then(|b| {
+            self.project
+                .apply(&b.commands)
+                .map(|()| b.edit)
+                .map_err(|e| e.to_string())
+        });
+        match applied {
+            Ok(edit) => {
+                if let Some(id) = edit {
+                    self.project.selected = id;
+                    self.refresh_draft();
+                }
+                self.project.preview = None;
+                self.status =
+                    "Gold title over the picture: change the words in the inspector (the Title node is selected)"
+                        .into();
+                self.request_preview();
+            }
+            Err(e) => self.fail(e),
+        }
+    }
     /// Shows the viewer alone on the whole screen, or brings the panels back.
     pub(crate) fn set_viewer_fullscreen(&mut self, ctx: &egui::Context, on: bool) {
         if on && !self.capabilities.full_screen {
