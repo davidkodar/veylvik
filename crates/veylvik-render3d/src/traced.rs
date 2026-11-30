@@ -392,7 +392,7 @@ impl Engine {
     pub(crate) fn tree(&self, object: &veylvik_scene::Object) -> Result<Arc<MeshTree>> {
         let key = format!(
             "{:?}{:?}{:?}",
-            object.geometry, object.flutter, object.cloth
+            object.geometry, object.flutter, object.shaped
         );
         self.cached_tree(key, || Ok(MeshTree::new(&self.cpu_mesh(object)?)))
     }

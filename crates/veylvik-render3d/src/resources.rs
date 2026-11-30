@@ -177,7 +177,7 @@ impl Engine {
         // A fluttering object's mesh changes with its waves and their moment.
         let key = format!(
             "{:?}{:?}{:?}",
-            object.geometry, object.flutter, object.cloth
+            object.geometry, object.flutter, object.shaped
         );
         let mut guard = self
             .meshes

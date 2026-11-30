@@ -4,18 +4,6 @@ use rigid::{fnv, seconds_to_time, setup_key};
 use std::sync::{Arc, Mutex};
 use veylvik_document::nodes::{Cloth3d, ClothPin};
 
-/// A sheet of cloth as it lies at one moment: its mesh in the world.
-pub struct ClothShape {
-    /// Names it: the same sheet of the same setup at the same moment.
-    pub key: u64,
-    pub mesh: Mesh,
-    pub bounds: ([f32; 3], [f32; 3]),
-}
-impl std::fmt::Debug for ClothShape {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Cloth({:016x})", self.key)
-    }
-}
 /// Seconds of cloth one setup may run to.
 pub const MOST_SECONDS: f32 = 300.0;
 
@@ -23,7 +11,7 @@ pub const MOST_SECONDS: f32 = 300.0;
 fn is_cloth(o: &Object) -> bool {
     o.instanced.is_none()
         && !o.surface.catcher
-        && o.cloth.is_none()
+        && o.shaped.is_none()
         && matches!(
             o.geometry,
             Geometry::Shape {
@@ -35,6 +23,11 @@ fn is_cloth(o: &Object) -> bool {
 /// What cloth is kept off: everything else that has a surface.
 fn collides(o: &Object) -> bool {
     o.instanced.is_none() && !is_cloth(o) && !matches!(o.geometry, Geometry::Splats { .. })
+}
+/// What the cloth or liquid is kept off on the Colliders input: everything with a
+/// surface (a plane or a solid there is an obstacle, never cloth or liquid itself).
+fn hit(o: &Object) -> bool {
+    o.instanced.is_none() && !matches!(o.geometry, Geometry::Splats { .. })
 }
 /// A flat sheet's width and height.
 fn flat_size(o: &Object) -> [f32; 2] {
@@ -167,7 +160,7 @@ pub(crate) fn simulate(
                 o.world = math::IDENTITY;
                 o.flutter = None;
                 o.aim = None;
-                o.cloth = Some(Arc::new(ClothShape {
+                o.shaped = Some(Arc::new(Shaped {
                     key: fnv(&format!("{key}:{i}:{}", since.to_bits())),
                     mesh,
                     bounds,
@@ -205,7 +198,7 @@ pub(crate) fn simulate(
     rigid::merge(&mut scene, colliders_at(time)?);
     Ok(scene)
 }
-fn mesh_bounds(mesh: &Mesh) -> ([f32; 3], [f32; 3]) {
+pub(crate) fn mesh_bounds(mesh: &Mesh) -> ([f32; 3], [f32; 3]) {
     let mut lo = [f32::INFINITY; 3];
     let mut hi = [f32::NEG_INFINITY; 3];
     for v in &mesh.vertices {
@@ -243,12 +236,7 @@ fn colliders_at(
         .cloned()
         .collect();
     if let Some(c) = colliders {
-        solids.extend(
-            node(doc, c, at, depth + 1)?
-                .objects
-                .into_iter()
-                .filter(collides),
-        );
+        solids.extend(node(doc, c, at, depth + 1)?.objects.into_iter().filter(hit));
     }
     let sheets = scene.objects.into_iter().filter(is_cloth).collect();
     Ok((solids, sheets))
@@ -272,7 +260,7 @@ fn frames_at(
         .unwrap_or_default()
 }
 /// A collider's shape in its own frame: a round ball exactly, anything else by its mesh.
-fn collider_shape(o: &Object) -> Option<veylvik_cloth::ColliderShape> {
+pub(crate) fn collider_shape(o: &Object) -> Option<veylvik_cloth::ColliderShape> {
     use veylvik_cloth::ColliderShape;
     let mesh = match &o.geometry {
         Geometry::Shape {

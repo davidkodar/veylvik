@@ -158,7 +158,7 @@ fn inverse(world: &math::Mat4) -> math::Mat4 {
 fn measure(object: &Object, grid: usize) -> (Kind, [f32; 3], Option<std::sync::Arc<Map>>) {
     use veylvik_document::nodes::ShapeKind;
     // Cloth changes its shape every moment: particles pass it by.
-    if object.cloth.is_some() {
+    if object.shaped.is_some() {
         return (Kind::Box, [0.0; 3], None);
     }
     match &object.geometry {

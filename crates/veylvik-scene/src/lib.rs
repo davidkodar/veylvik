@@ -10,7 +10,7 @@ pub mod pick;
 mod rigid;
 mod shot;
 mod view;
-pub use cloth::{ClothShape, bake_cloth, cloth_bake_state, has_cloth_bake, keep_cloth_bake};
+pub use cloth::{bake_cloth, cloth_bake_state, has_cloth_bake, keep_cloth_bake};
 pub use flutter::{Flutter, flutter};
 use math::{Mat4, mul, rotate, scale, translate};
 pub use rigid::{
@@ -121,9 +121,9 @@ pub struct Object {
     /// A piece's cut faces' own look (a Fracture node's Inside): drawn as a second
     /// object once the scene is put together, moved as one body until then.
     pub inside: Option<Box<Surface>>,
-    /// A plane or card a Cloth node has made a sheet of: its mesh in the world as it
-    /// lies now (`world` is then the identity), drawn instead of its flat shape.
-    pub cloth: Option<std::sync::Arc<ClothShape>>,
+    /// A mesh a simulation made of it as it is now (a sheet of cloth, a body of liquid),
+    /// in the world (`world` is then the identity): drawn instead of its own shape.
+    pub shaped: Option<std::sync::Arc<Shaped>>,
 }
 /// A picture cast through a camera onto an object.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -398,11 +398,23 @@ pub fn home_camera(width: u32, height: u32) -> Camera {
         orbit: None,
     }
 }
+/// A mesh a simulation made, as it is at one moment, in the world.
+pub struct Shaped {
+    /// Names it: the same thing of the same setup at the same moment.
+    pub key: u64,
+    pub mesh: Mesh,
+    pub bounds: ([f32; 3], [f32; 3]),
+}
+impl std::fmt::Debug for Shaped {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Shaped({:016x})", self.key)
+    }
+}
 impl Object {
     /// The corners of the box around its geometry, in its own frame.
     pub fn local_bounds(&self) -> ([f32; 3], [f32; 3]) {
-        if let Some(cloth) = &self.cloth {
-            return cloth.bounds;
+        if let Some(shaped) = &self.shaped {
+            return shaped.bounds;
         }
         local_bounds(&self.geometry)
     }
@@ -672,7 +684,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
             projection: None,
             flutter: None,
             inside: None,
-            cloth: None,
+            shaped: None,
         }),
         Operation::Text3d(t) => {
             let source =
@@ -775,7 +787,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                     projection: None,
                     flutter: None,
                     inside: None,
-                    cloth: None,
+                    shaped: None,
                 });
             }
         }
@@ -812,7 +824,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
             projection: None,
             flutter: None,
             inside: None,
-            cloth: None,
+            shaped: None,
         }),
         Operation::Model3d(m) if !m.model.is_empty() => {
             let play = if m.clip == 0 {
@@ -872,7 +884,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 projection: None,
                 flutter: None,
                 inside: None,
-                cloth: None,
+                shaped: None,
             });
         }
         Operation::Model3d(_) => {}
@@ -902,7 +914,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
             projection: None,
             flutter: None,
             inside: None,
-            cloth: None,
+            shaped: None,
         }),
         Operation::GaussianSplats(_) => {}
         Operation::Figure3d(f) => {
@@ -942,7 +954,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 projection: None,
                 flutter: None,
                 inside: None,
-                cloth: None,
+                shaped: None,
             });
         }
         Operation::Flutter3d(f) => {
@@ -1245,8 +1257,8 @@ pub fn mesh(object: &Object) -> Result<Mesh> {
 }
 fn built(object: &Object) -> Result<Mesh> {
     use veylvik_mesh::Primitive as P;
-    if let Some(cloth) = &object.cloth {
-        return Ok(cloth.mesh.clone());
+    if let Some(shaped) = &object.shaped {
+        return Ok(shaped.mesh.clone());
     }
     // A flat plane or card that flutters is cut into a grid it can bend along.
     if object.flutter.is_some() {

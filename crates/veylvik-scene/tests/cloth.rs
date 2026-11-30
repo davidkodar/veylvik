@@ -53,7 +53,7 @@ fn points(scene: &Scene) -> Vec<[f32; 3]> {
     scene
         .objects
         .iter()
-        .filter_map(|o| o.cloth.as_ref())
+        .filter_map(|o| o.shaped.as_ref())
         .flat_map(|c| c.mesh.vertices.iter().map(|v| v.position))
         .collect()
 }
@@ -69,7 +69,7 @@ fn a_curtain_hangs_from_its_top_edge_and_the_wind_blows_it_out() {
     });
     // Before Start it is the plane itself; after, a sheet of cloth.
     let before = evaluate(&doc, calm, seconds(-0.5)).unwrap();
-    assert!(before.objects[0].cloth.is_none());
+    assert!(before.objects[0].shaped.is_none());
     let hanging = points(&evaluate(&doc, calm, seconds(2.0)).unwrap());
     assert_eq!(hanging.len(), 24 * 16);
     // The top edge stays where it was, 200 above the frame's middle.
@@ -163,4 +163,22 @@ fn a_cloth_bake_is_read_back_as_simulated_and_set_aside_when_the_sheet_changes()
         points(&evaluate(&doc, flag, seconds(2.0)).unwrap()),
         simulated
     );
+}
+
+#[test]
+fn a_plane_on_the_colliders_input_is_a_shelf_the_cloth_lies_on_not_more_cloth() {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let sheet = plane(&mut doc, 300.0, 300.0, -100.0, true);
+    let shelf = plane(&mut doc, 800.0, 800.0, 100.0, true);
+    let draped = cloth(&mut doc, sheet, Some(shelf), |c| c.floor = false);
+    let scene = evaluate(&doc, draped, seconds(2.0)).unwrap();
+    // The shelf is drawn as it is; only the sheet is cloth.
+    assert_eq!(
+        scene.objects.iter().filter(|o| o.shaped.is_some()).count(),
+        1
+    );
+    // The sheet lies on the shelf at 640 (540 + 100), not fallen past it.
+    let p = points(&scene);
+    let lowest = p.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
+    assert!(lowest < 640.0 && lowest > 630.0, "{lowest}");
 }
