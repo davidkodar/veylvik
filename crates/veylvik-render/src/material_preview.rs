@@ -307,14 +307,11 @@ impl Renderer {
         };
         self.queue
             .write_buffer(&uniform, 0, &bytemuck::bytes_of(&params)[..48]);
-        use wgpu::util::DeviceExt;
-        let lighting = self
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("Sample lighting"),
-                contents: bytemuck::bytes_of(&lighting),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+        let lighting = self.filled(
+            "Sample lighting",
+            bytemuck::bytes_of(&lighting),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let no_shot = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Sample without a shot"),
             size: 16,

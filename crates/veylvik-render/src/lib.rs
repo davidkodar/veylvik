@@ -1841,25 +1841,50 @@ fn crop(full: Vec<[f32; 4]>, region: Region, width: u32, height: u32) -> Rendere
 
 /// A buffer holding `contents`, or the card's refusal: a mapped buffer the card had no
 /// room for panics when written, so the room is asked for first and filled after.
-fn filled(
+/// Every buffer made from data goes through here, never `create_buffer_init`.
+pub fn filled(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     label: &str,
     contents: &[u8],
     usage: wgpu::BufferUsages,
 ) -> Result<wgpu::Buffer> {
+    let align = wgpu::COPY_BUFFER_ALIGNMENT;
+    let size = (contents.len() as u64).div_ceil(align) * align;
     let scope = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some(label),
-        size: contents.len() as u64,
+        size,
         usage: usage | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
     if let Some(e) = pollster::block_on(scope.pop()) {
         return Err(Error::OutOfMemory(format!("{label}: {e}")));
     }
-    queue.write_buffer(&buffer, 0, contents);
+    // A new buffer is zeroed, so only the data itself is written: a tail short of the
+    // copy alignment goes in padded with zeros.
+    let whole = contents.len() - contents.len() % align as usize;
+    if whole > 0 {
+        queue.write_buffer(&buffer, 0, &contents[..whole]);
+    }
+    if whole < contents.len() {
+        let mut tail = [0u8; wgpu::COPY_BUFFER_ALIGNMENT as usize];
+        tail[..contents.len() - whole].copy_from_slice(&contents[whole..]);
+        queue.write_buffer(&buffer, whole as u64, &tail);
+    }
     Ok(buffer)
+}
+
+impl Renderer {
+    /// [`filled`] on this renderer's card.
+    pub fn filled(
+        &self,
+        label: &str,
+        contents: &[u8],
+        usage: wgpu::BufferUsages,
+    ) -> Result<wgpu::Buffer> {
+        filled(&self.device, &self.queue, label, contents, usage)
+    }
 }
 
 /// Shared headless/window Vulkan setup with optional DMA-BUF ownership support.

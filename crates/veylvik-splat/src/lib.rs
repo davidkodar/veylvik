@@ -1,7 +1,7 @@
 //! Gaussian splats: a scanned scene as up to millions of soft, coloured, see-through ellipsoids, read from the .ply files capture tools write, and drawn on the GPU sorted back to front over a 3D scene's solids.
 mod gpu;
 mod ply;
-pub use gpu::{Draw, Prepared, Renderer, Uploaded};
+pub use gpu::{Draw, OUT_OF_MEMORY, Prepared, Renderer, Uploaded};
 pub use ply::write as write_ply;
 
 /// Reads splats from a file's bytes: a .ply (its header says so) or a .splat (32 bytes

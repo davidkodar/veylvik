@@ -9,7 +9,6 @@ impl Renderer {
         pixels: &[[f32; 4]],
         neutral: bool,
     ) -> Result<Vec<[f32; 4]>> {
-        use wgpu::util::DeviceExt;
         if width < 2
             || height < 2
             || width > 8192
@@ -133,13 +132,11 @@ impl Renderer {
                 cache: None,
             });
         let bytes = 701096 * 16;
-        let output = self
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("Filtered studio environment"),
-                contents: &vec![0; bytes],
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-            });
+        let output = self.filled(
+            "Filtered studio environment",
+            &vec![0; bytes],
+            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        )?;
         let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Filtered environment readback"),
             size: bytes as u64,
@@ -155,13 +152,11 @@ impl Renderer {
             mipmap_filter: wgpu::MipmapFilterMode::Linear,
             ..Default::default()
         });
-        let options = self
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("Environment bake options"),
-                contents: bytemuck::cast_slice(&[u32::from(neutral), 0, 0, 0]),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+        let options = self.filled(
+            "Environment bake options",
+            bytemuck::cast_slice(&[u32::from(neutral), 0, 0, 0]),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Environment bake"),
             layout: &pipeline.get_bind_group_layout(0),

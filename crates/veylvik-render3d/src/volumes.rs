@@ -2,7 +2,6 @@
 use crate::{Engine, error};
 use veylvik_render::Result;
 use veylvik_trace::{Medium, VolumeShape};
-use wgpu::util::DeviceExt;
 
 /// Steps along each camera ray through the media.
 const STEPS: f32 = 64.0;
@@ -91,6 +90,7 @@ impl Engine {
     pub(crate) fn through_volumes(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         scene: &veylvik_scene::Scene,
         camera: &veylvik_scene::Camera,
@@ -137,16 +137,20 @@ impl Engine {
                 STEPS,
             ],
         };
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("3D volumes"),
-            contents: bytemuck::bytes_of(&fog),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let media = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("3D media"),
-            contents: bytemuck::cast_slice(&media),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let uniform = veylvik_render::filled(
+            device,
+            queue,
+            "3D volumes",
+            bytemuck::bytes_of(&fog),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
+        let media = veylvik_render::filled(
+            device,
+            queue,
+            "3D media",
+            bytemuck::cast_slice(&media),
+            wgpu::BufferUsages::STORAGE,
+        )?;
         let scene_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("3D volumes scene"),
             layout: &pipeline.get_bind_group_layout(0),

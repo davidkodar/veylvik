@@ -154,7 +154,7 @@ impl Renderer {
         } else {
             None
         };
-        let none = self.nothing();
+        let none = self.nothing()?;
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("particle copies"),
             size: u64::from(count.max(1)) * 48,
@@ -166,13 +166,12 @@ impl Renderer {
         if p.extra[0] > 1.0 {
             p.extra[0] = 1.0;
         }
-        let uniform = self.uniform_of(&p);
+        let uniform = self.uniform_of(&p)?;
         let mut encoder = self.device.create_command_encoder(&Default::default());
         // With a target, a field or an obstacle the settings are read as the particles' own
         // picture reads them: through the prepare (the target's tile sums) and fields (the
         // running table, the field's slope, the obstacle) passes; else as they are.
         let settings = if target.is_some() || field.is_some() || obstacle.is_some() {
-            use wgpu::util::DeviceExt;
             let frame = u64::from(width) * u64::from(height) * 16;
             let work = |label| {
                 self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -184,13 +183,11 @@ impl Renderer {
             };
             let (prepared, fields) = (work("copies' target tiles"), work("copies' fields"));
             let texels: Vec<[f32; 4]> = data.pixels().to_vec();
-            let data_buffer = self
-                .device
-                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("copies' settings"),
-                    contents: bytemuck::cast_slice(&texels),
-                    usage: wgpu::BufferUsages::STORAGE,
-                });
+            let data_buffer = self.filled(
+                "copies' settings",
+                bytemuck::cast_slice(&texels),
+                wgpu::BufferUsages::STORAGE,
+            )?;
             let features = nodes::particles::features_of(me);
             for (kernel, inputs, out) in [
                 (
@@ -219,7 +216,7 @@ impl Renderer {
             }
             fields
         } else {
-            self.settings_buffer(width, height, &data)
+            self.settings_buffer(width, height, &data)?
         };
         let first = match (&state, emitter) {
             (Some(state), _) => state,

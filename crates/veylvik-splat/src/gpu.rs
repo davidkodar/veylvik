@@ -1,6 +1,5 @@
 //! Splats on the GPU: uploaded once, then for each view projected, sorted back to front and drawn into a render pass whose depth the scene's solids filled.
 use crate::{STRIDE, Splats};
-use wgpu::util::DeviceExt;
 
 /// The programs: preprocess, one step of the sort, and the draw for one target format.
 pub struct Renderer {
@@ -147,16 +146,23 @@ impl Renderer {
         }
     }
     /// The splats on the GPU, with room to sort them.
-    pub fn upload(&self, device: &wgpu::Device, splats: &Splats) -> Uploaded {
+    pub fn upload(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        splats: &Splats,
+    ) -> Result<Uploaded, String> {
         let count = splats.count.max(1) as u32;
         let padded = count.next_power_of_two().max(2);
         // Readable by other renderers too: the path tracer copies sets together.
         let storage = |label, bytes: &[u8]| {
-            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some(label),
-                contents: bytes,
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-            })
+            filled(
+                device,
+                queue,
+                label,
+                bytes,
+                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            )
         };
         let mut data = splats.data.clone();
         data.resize(count as usize * STRIDE, 0.0);
@@ -186,33 +192,36 @@ impl Renderer {
             steps[k * 256..k * 256 + 4].copy_from_slice(&step.to_le_bytes());
             steps[k * 256 + 4..k * 256 + 8].copy_from_slice(&block.to_le_bytes());
         }
-        Uploaded {
+        Ok(Uploaded {
             count: splats.count as u32,
             padded,
             degree: splats.degree,
             coefficients: splats.coefficients() as u32,
-            splats: storage("splats", bytemuck::cast_slice(&data)),
-            rest: storage("splat colours", bytemuck::cast_slice(&rest)),
+            splats: storage("splats", bytemuck::cast_slice(&data))?,
+            rest: storage("splat colours", bytemuck::cast_slice(&rest))?,
             keys: room("splat keys", u64::from(padded) * 4),
             values: room("splat order", u64::from(padded) * 4),
             projected: room("splats on screen", u64::from(padded) * 48),
-            steps: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("splat sort steps"),
-                contents: &steps,
-                usage: wgpu::BufferUsages::UNIFORM,
-            }),
+            steps: filled(
+                device,
+                queue,
+                "splat sort steps",
+                &steps,
+                wgpu::BufferUsages::UNIFORM,
+            )?,
             passes,
-        }
+        })
     }
     /// Projects and sorts `splats` for `view`, into `encoder` (outside any render
     /// pass); then `draw` draws them.
     pub fn prepare(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         splats: &Uploaded,
         view: &Draw,
-    ) -> Prepared {
+    ) -> Result<Prepared, String> {
         let frame = Frame {
             view: columns(&view.view),
             projection: columns(&view.projection),
@@ -231,11 +240,13 @@ impl Renderer {
                 0.0,
             ],
         };
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("splat view"),
-            contents: bytemuck::bytes_of(&frame),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let uniform = filled(
+            device,
+            queue,
+            "splat view",
+            bytemuck::bytes_of(&frame),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let group = |pipeline: &wgpu::BindGroupLayout,
                      entries: &[(u32, wgpu::BindingResource<'_>)]| {
             let entries: Vec<wgpu::BindGroupEntry<'_>> = entries
@@ -295,7 +306,7 @@ impl Renderer {
                 pass.dispatch_workgroups(groups, 1, 1);
             }
         }
-        Prepared {
+        Ok(Prepared {
             group: group(
                 &self.draw.get_bind_group_layout(0),
                 &[
@@ -305,7 +316,7 @@ impl Renderer {
                 ],
             ),
             count: splats.count,
-        }
+        })
     }
     /// Draws prepared splats into `pass` (whose depth holds the solids), back to front.
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>, prepared: &Prepared) {
@@ -319,4 +330,42 @@ impl Renderer {
 }
 fn whole(buffer: &wgpu::Buffer) -> wgpu::BindingResource<'_> {
     buffer.as_entire_binding()
+}
+
+/// Begins every error this crate gives when the card has no room left: the caller can
+/// free memory and try again rather than give up on the card.
+pub const OUT_OF_MEMORY: &str = "Out of graphics memory";
+
+/// A buffer holding `contents`, or the card's refusal: a buffer mapped at creation that
+/// the card had no room for panics when written, so the room is asked for first and the
+/// data written through the queue after.
+pub(crate) fn filled(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    label: &str,
+    contents: &[u8],
+    usage: wgpu::BufferUsages,
+) -> Result<wgpu::Buffer, String> {
+    let align = wgpu::COPY_BUFFER_ALIGNMENT;
+    let size = (contents.len() as u64).div_ceil(align) * align;
+    let scope = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size,
+        usage: usage | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    if let Some(e) = pollster::block_on(scope.pop()) {
+        return Err(format!("{OUT_OF_MEMORY}: {label}: {e}"));
+    }
+    let whole = contents.len() - contents.len() % align as usize;
+    if whole > 0 {
+        queue.write_buffer(&buffer, 0, &contents[..whole]);
+    }
+    if whole < contents.len() {
+        let mut tail = [0u8; wgpu::COPY_BUFFER_ALIGNMENT as usize];
+        tail[..contents.len() - whole].copy_from_slice(&contents[whole..]);
+        queue.write_buffer(&buffer, whole as u64, &tail);
+    }
+    Ok(buffer)
 }

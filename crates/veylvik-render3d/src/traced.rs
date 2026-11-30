@@ -34,7 +34,8 @@ impl Engine {
         } = job;
         let expanded = self.expand(scene, models)?;
         let scene = &expanded;
-        let (panorama, strength, turn) = self.surroundings(device, encoder, scene, images)?;
+        let (panorama, strength, turn) =
+            self.surroundings(device, queue, encoder, scene, images)?;
         // Looks see the scene's environment as the interactive renderer's looks do.
         let look_environment = scene
             .environment
@@ -76,7 +77,7 @@ impl Engine {
                 if object.instanced.is_some() {
                     continue;
                 }
-                let set = self.splat_set(device, data)?;
+                let set = self.splat_set(device, queue, data)?;
                 let at = match sets.iter().position(|(s, _)| Arc::ptr_eq(s, &set)) {
                     Some(at) => at,
                     None => {
@@ -128,7 +129,7 @@ impl Engine {
                     number(buffer, *w, *h)
                 }),
                 _ if s.catcher => None,
-                _ => match self.part_texture(device, &object.geometry)? {
+                _ => match self.part_texture(device, queue, &object.geometry)? {
                     Some((buffer, w, h)) => {
                         flags |= STRAIGHT;
                         Some(number(&buffer, w, h))

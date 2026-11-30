@@ -12,7 +12,6 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use veylvik_render::{Result, SceneJob, SceneRenderer};
 use veylvik_scene::{Geometry, Light, math};
-use wgpu::util::DeviceExt;
 
 const SAMPLES: u32 = 4;
 const COLOUR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
@@ -181,7 +180,14 @@ struct SkyUniform {
     more: [f32; 4],
 }
 fn error(message: impl ToString) -> veylvik_render::Error {
-    veylvik_render::Error::Message(message.to_string())
+    let message = message.to_string();
+    // The path tracer and the splats say so when the card is full: that is survivable.
+    if message.starts_with(veylvik_trace::gpu::OUT_OF_MEMORY)
+        || message.starts_with(veylvik_splat::OUT_OF_MEMORY)
+    {
+        return veylvik_render::Error::OutOfMemory(message);
+    }
+    veylvik_render::Error::Message(message)
 }
 /// Row-major to WGSL's column-major layout.
 fn columns(m: &math::Mat4) -> [[f32; 4]; 4] {
@@ -299,6 +305,7 @@ impl Engine {
     pub(crate) fn splat_set(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         data: &std::sync::Arc<veylvik_splat::Splats>,
     ) -> Result<std::sync::Arc<veylvik_splat::Uploaded>> {
         let programs = self.splat_programs(device);
@@ -311,7 +318,7 @@ impl Engine {
             .position(|(s, _)| std::sync::Arc::ptr_eq(s, data));
         let set = match found {
             Some(at) => sets.remove(at).1,
-            None => std::sync::Arc::new(programs.upload(device, data)),
+            None => std::sync::Arc::new(programs.upload(device, queue, data).map_err(error)?),
         };
         sets.insert(0, (data.clone(), set.clone()));
         sets.truncate(KEPT_SPLATS);
@@ -493,6 +500,7 @@ impl Engine {
     fn surroundings(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         scene: &veylvik_scene::Scene,
         images: &[veylvik_render::ScenePicture<'_>],
@@ -502,6 +510,7 @@ impl Engine {
             Some(source) => match images.iter().find(|(id, ..)| *id == source) {
                 Some((_, image, [across, down], identity)) => Some(self.panorama(
                     device,
+                    queue,
                     encoder,
                     image,
                     [*across, *down],
@@ -571,6 +580,7 @@ impl Engine {
     fn render_into(&self, job: SceneJob<'_>, targets: &Targets) -> Result<()> {
         let SceneJob {
             device,
+            queue,
             encoder,
             scene,
             camera,
@@ -701,6 +711,7 @@ impl Engine {
         for (layer, matrix) in &cast {
             self.depth_pass(
                 device,
+                queue,
                 encoder,
                 scene,
                 matrix,
@@ -727,7 +738,7 @@ impl Engine {
             for (k, toward) in shadow::sky_directions().iter().enumerate() {
                 let (matrix, offset) =
                     shadow::parallel(toward.map(|v| -v), centre, radius, shadow::SKY_SIZE);
-                self.depth_pass(device, encoder, scene, &matrix, &sky_maps.layers[k])?;
+                self.depth_pass(device, queue, encoder, scene, &matrix, &sky_maps.layers[k])?;
                 ambient.views[k] = AmbientView {
                     matrix: columns(&matrix),
                     direction: [toward[0], toward[1], toward[2], offset],
@@ -741,11 +752,13 @@ impl Engine {
                 radius * 3.0,
             ];
         }
-        let ambient = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("3D ambient occlusion"),
-            contents: bytemuck::bytes_of(&ambient),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let ambient = veylvik_render::filled(
+            device,
+            queue,
+            "3D ambient occlusion",
+            bytemuck::bytes_of(&ambient),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let lights: Vec<LightUniform> = scene
             .lights
             .iter()
@@ -761,20 +774,24 @@ impl Engine {
                 .find(|(node, _)| *node == light.node)
                 .map_or(0.0, |(_, n)| *n as f32);
         }
-        let light_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("3D lights"),
-            contents: if lights.is_empty() {
+        let light_buffer = veylvik_render::filled(
+            device,
+            queue,
+            "3D lights",
+            if lights.is_empty() {
                 &[0; std::mem::size_of::<LightUniform>()]
             } else {
                 bytemuck::cast_slice(&lights)
             },
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-        let empty = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("no image"),
-            contents: &[0; 16],
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+            wgpu::BufferUsages::STORAGE,
+        )?;
+        let empty = veylvik_render::filled(
+            device,
+            queue,
+            "no image",
+            &[0; 16],
+            wgpu::BufferUsages::STORAGE,
+        )?;
         // Solid objects first; cards after them, far to near, blended over.
         let mut order: Vec<&veylvik_scene::Object> = scene.objects.iter().collect();
         let distance = |o: &veylvik_scene::Object| {
@@ -807,7 +824,8 @@ impl Engine {
             .and_then(|e| e.image)
             .and_then(|source| images.iter().find(|(id, ..)| *id == source))
             .map(|(_, image, size, _)| (*image, *size));
-        let (panorama, strength, turn) = self.surroundings(device, encoder, scene, images)?;
+        let (panorama, strength, turn) =
+            self.surroundings(device, queue, encoder, scene, images)?;
         let environment = panorama.as_ref().unwrap_or(environment);
         let look_environment = surround.map(|e| veylvik_render::EnvironmentOverride {
             strength: e.intensity,
@@ -822,7 +840,7 @@ impl Engine {
         let mut draws = Vec::new();
         let mut looks = Vec::new();
         for object in order {
-            let (vertices, indices, count) = self.mesh(device, object)?;
+            let (vertices, indices, count) = self.mesh(device, queue, object)?;
             if count == 0 {
                 continue;
             }
@@ -846,23 +864,20 @@ impl Engine {
                 let (params, lighting) =
                     veylvik_render::material_uniforms(look, width, height, time, look_environment)?;
                 let buffer = |label, bytes: &[u8], usage| {
-                    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                        label: Some(label),
-                        contents: bytes,
-                        usage,
-                    })
+                    veylvik_render::filled(device, queue, label, bytes, usage)
                 };
-                let p = buffer("look parameters", &params, wgpu::BufferUsages::UNIFORM);
-                let studio = buffer("look lighting", &lighting, wgpu::BufferUsages::UNIFORM);
-                let scratch = buffer("look scratch", &[0; 16], wgpu::BufferUsages::STORAGE);
+                let p = buffer("look parameters", &params, wgpu::BufferUsages::UNIFORM)?;
+                let studio = buffer("look lighting", &lighting, wgpu::BufferUsages::UNIFORM)?;
+                let scratch = buffer("look scratch", &[0; 16], wgpu::BufferUsages::STORAGE)?;
                 // An Image texture look shows the shape's Texture input, once across it.
                 let picture = object
                     .texture
                     .filter(|_| look.kind == veylvik_document::MaterialKind::Texture)
                     .and_then(|source| images.iter().find(|(id, ..)| *id == source))
                     .map(|(_, image, size, _)| {
-                        self.look_picture(device, encoder, image, *size, [width, height])
-                    });
+                        self.look_picture(device, queue, encoder, image, *size, [width, height])
+                    })
+                    .transpose()?;
                 let material = device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("3D look material"),
                     layout: &self.material_layout,
@@ -898,7 +913,7 @@ impl Engine {
                     "3D look object",
                     bytemuck::bytes_of(&uniform),
                     wgpu::BufferUsages::UNIFORM,
-                );
+                )?;
                 let object_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("3D look object"),
                     layout: &self.look_layout,
@@ -932,7 +947,7 @@ impl Engine {
                 looks.push((material, object_bind, vertices, indices, count));
                 continue;
             }
-            let texture = self.part_texture(device, &object.geometry)?;
+            let texture = self.part_texture(device, queue, &object.geometry)?;
             // A picture cast through a camera: drawn lit, the picture in place of a texture.
             let cast = object.projection.as_ref().and_then(|cast| {
                 images
@@ -1045,11 +1060,13 @@ impl Engine {
                     ]
                 }),
             };
-            let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("3D object"),
-                contents: bytemuck::bytes_of(&uniform),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+            let uniform = veylvik_render::filled(
+                device,
+                queue,
+                "3D object",
+                bytemuck::bytes_of(&uniform),
+                wgpu::BufferUsages::UNIFORM,
+            )?;
             let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("3D object"),
                 layout: &self.layout,
@@ -1119,7 +1136,7 @@ impl Engine {
                     continue;
                 };
                 let programs = self.splat_programs(device);
-                let set = self.splat_set(device, data)?;
+                let set = self.splat_set(device, queue, data)?;
                 // Centred on the box most of its splats lie in, its largest side `size`.
                 let (middle, side) = data.extent();
                 let model = math::mul(
@@ -1129,70 +1146,84 @@ impl Engine {
                         &math::translate(middle.map(|v| -v)),
                     ),
                 );
-                let prepared = programs.prepare(
-                    device,
-                    encoder,
-                    &set,
-                    &veylvik_splat::Draw {
-                        view: math::rigid_inverse(&camera.world),
-                        projection: projection(&camera, width, height),
-                        model,
-                        width,
-                        height,
-                        focal: veylvik_scene::home_distance(
+                let prepared = programs
+                    .prepare(
+                        device,
+                        queue,
+                        encoder,
+                        &set,
+                        &veylvik_splat::Draw {
+                            view: math::rigid_inverse(&camera.world),
+                            projection: projection(&camera, width, height),
+                            model,
+                            width,
+                            height,
+                            focal: veylvik_scene::home_distance(
+                                width,
+                                camera.focal_length,
+                                camera.sensor_width,
+                            ),
+                            eye,
+                            brightness: *brightness,
+                        },
+                    )
+                    .map_err(error)?;
+                splatted.push(prepared);
+            }
+        }
+        let sky = surround
+            .filter(|e| e.background)
+            .map(|e| {
+                let uniform = SkyUniform {
+                    camera: columns(&camera.world),
+                    view: [
+                        width as f32,
+                        height as f32,
+                        veylvik_scene::home_distance(
                             width,
                             camera.focal_length,
                             camera.sensor_width,
                         ),
-                        eye,
-                        brightness: *brightness,
-                    },
-                );
-                splatted.push(prepared);
-            }
-        }
-        let sky = surround.filter(|e| e.background).map(|e| {
-            let uniform = SkyUniform {
-                camera: columns(&camera.world),
-                view: [
-                    width as f32,
-                    height as f32,
-                    veylvik_scene::home_distance(width, camera.focal_length, camera.sensor_width),
-                    strength,
-                ],
-                more: [
-                    turn,
-                    e.blur * 8.0,
-                    sharp.map_or(0.0, |(_, size)| size[0] as f32),
-                    sharp.map_or(0.0, |(_, size)| size[1] as f32),
-                ],
-            };
-            let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("3D sky"),
-                contents: bytemuck::bytes_of(&uniform),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
-            device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("3D sky"),
-                layout: &self.sky.get_bind_group_layout(0),
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: uniform.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: environment.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: sharp
-                            .map_or(environment, |(image, _)| image)
-                            .as_entire_binding(),
-                    },
-                ],
+                        strength,
+                    ],
+                    more: [
+                        turn,
+                        e.blur * 8.0,
+                        sharp.map_or(0.0, |(_, size)| size[0] as f32),
+                        sharp.map_or(0.0, |(_, size)| size[1] as f32),
+                    ],
+                };
+                let uniform = veylvik_render::filled(
+                    device,
+                    queue,
+                    "3D sky",
+                    bytemuck::bytes_of(&uniform),
+                    wgpu::BufferUsages::UNIFORM,
+                )?;
+                Ok::<_, veylvik_render::Error>(
+                    device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("3D sky"),
+                        layout: &self.sky.get_bind_group_layout(0),
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 0,
+                                resource: uniform.as_entire_binding(),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 1,
+                                resource: environment.as_entire_binding(),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 2,
+                                resource: sharp
+                                    .map_or(environment, |(image, _)| image)
+                                    .as_entire_binding(),
+                            },
+                        ],
+                    }),
+                )
             })
-        });
+            .transpose()?;
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("3D scene"),
@@ -1250,6 +1281,7 @@ impl Engine {
         } else {
             self.through_volumes(
                 device,
+                queue,
                 encoder,
                 scene,
                 &camera,
@@ -1269,11 +1301,13 @@ impl Engine {
         let shown = fogged.as_ref().unwrap_or(resolved);
         // Read the render out into a frame: the picture, or each pixel's distance.
         let read_out = |encoder: &mut wgpu::CommandEncoder, into: &wgpu::Buffer, as_depth: bool| {
-            let lens = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("3D lens"),
-                contents: bytemuck::cast_slice(&lens(&camera, scene, width, blend, as_depth)),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+            let lens = veylvik_render::filled(
+                device,
+                queue,
+                "3D lens",
+                bytemuck::cast_slice(&lens(&camera, scene, width, blend, as_depth)),
+                wgpu::BufferUsages::UNIFORM,
+            )?;
             let copy = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("3D resolve copy"),
                 layout: &self.copy.get_bind_group_layout(0),
@@ -1300,14 +1334,15 @@ impl Engine {
             pass.set_pipeline(&self.copy);
             pass.set_bind_group(0, &copy, &[]);
             pass.dispatch_workgroups(width.div_ceil(8), height.div_ceil(8), 1);
+            Ok::<(), veylvik_render::Error>(())
         };
         let Some((second, second_depth)) = also else {
-            read_out(encoder, target, show_depth);
+            read_out(encoder, target, show_depth)?;
             return Ok(());
         };
         if !both {
-            read_out(encoder, target, show_depth);
-            read_out(encoder, second, second_depth);
+            read_out(encoder, target, show_depth)?;
+            read_out(encoder, second, second_depth)?;
             return Ok(());
         }
         // The picture first, while the depth holds the solid objects only, as a picture's
@@ -1317,7 +1352,7 @@ impl Engine {
         } else {
             (target, second)
         };
-        read_out(encoder, picture, false);
+        read_out(encoder, picture, false)?;
         if !solid_cards.is_empty() {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("3D cards into the depth"),
@@ -1351,7 +1386,7 @@ impl Engine {
                 pass.draw_indexed(0..*count, 0, 0..*times);
             }
         }
-        read_out(encoder, distance, true);
+        read_out(encoder, distance, true)?;
         Ok(())
     }
 }

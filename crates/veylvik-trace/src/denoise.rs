@@ -1,6 +1,5 @@
 //! The denoiser (denoise.wgsl): a path traced picture is gathered with its guides into a buffer of its own, then smoothed in five passes of widening reach straight into the picture. The buffers are kept for the next frame of the same size; a picture being gathered across a shutter's moments holds its buffers until its last moment.
 use std::sync::Mutex;
-use wgpu::util::DeviceExt;
 
 /// Brightness may differ by this many standard deviations of the noise.
 const BRIGHTNESS: f32 = 4.0;
@@ -156,13 +155,14 @@ impl Denoiser {
     pub(crate) fn finish(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         work: Work,
         target: &wgpu::Buffer,
         width: u32,
         height: u32,
         samples: u32,
-    ) {
+    ) -> Result<(), String> {
         let tune = [samples as f32, BRIGHTNESS, FACING, DISTANCE];
         let stages: Vec<Stage> = std::iter::once(Stage {
             size: [width, height, 0, 0],
@@ -183,11 +183,13 @@ impl Denoiser {
             let at = k * UNIFORM_STEP as usize;
             uniforms[at..at + std::mem::size_of::<Stage>()].copy_from_slice(bytemuck::bytes_of(s));
         }
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("denoiser passes"),
-            contents: &uniforms,
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let uniform = crate::gpu::filled(
+            device,
+            queue,
+            "denoiser passes",
+            &uniforms,
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let pixels = u64::from(width) * u64::from(height);
         // Two ways round: smoothing from ping into pong, and back.
         let group = |source: &wgpu::Buffer, into: &wgpu::Buffer| {
@@ -246,6 +248,7 @@ impl Denoiser {
             idle.truncate(1);
             idle.push(work);
         }
+        Ok(())
     }
     pub(crate) fn held_bytes(&self) -> u64 {
         let idle = self

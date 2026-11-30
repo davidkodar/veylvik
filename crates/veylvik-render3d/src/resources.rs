@@ -2,14 +2,15 @@
 use crate::{ENVIRONMENT_TEXELS, Engine, GpuMesh, MESH_CACHE, error};
 use veylvik_render::Result;
 use veylvik_scene::Geometry;
-use wgpu::util::DeviceExt;
 
 impl Engine {
     /// Convert a premultiplied panorama of `width` x `height` (or, with `frame`,
     /// an ordinary frame of the shot) into the studio environment layout, on `encoder`; returns the buffer to light with.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn panorama(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         image: &wgpu::Buffer,
         [width, height]: [u32; 2],
@@ -45,11 +46,13 @@ impl Engine {
             *converted = None;
         }
         let params = |level: u32| {
-            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("panorama level"),
-                contents: bytemuck::cast_slice(&[width, height, level, u32::from(frame)]),
-                usage: wgpu::BufferUsages::UNIFORM,
-            })
+            veylvik_render::filled(
+                device,
+                queue,
+                "panorama level",
+                bytemuck::cast_slice(&[width, height, level, u32::from(frame)]),
+                wgpu::BufferUsages::UNIFORM,
+            )
         };
         let mut run = |pipeline: &wgpu::ComputePipeline,
                        bindings: &[(u32, &wgpu::Buffer)],
@@ -71,14 +74,14 @@ impl Engine {
             pass.set_bind_group(0, &bind, &[]);
             pass.dispatch_workgroups(size.0.div_ceil(8), size.1.div_ceil(8), 1);
         };
-        let first = params(0);
+        let first = params(0)?;
         run(
             &self.resample,
             &[(0, &first), (1, image), (2, &target)],
             (1024, 512),
         );
         for level in 1..=8u32 {
-            let p = params(level);
+            let p = params(level)?;
             run(
                 &self.reduce,
                 &[(0, &p), (2, &target)],
@@ -96,22 +99,25 @@ impl Engine {
     pub(crate) fn look_picture(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         image: &wgpu::Buffer,
         size: [u32; 2],
         frame: [u32; 2],
-    ) -> wgpu::Buffer {
+    ) -> Result<wgpu::Buffer> {
         let target = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("3D look picture"),
             size: u64::from(frame[0]) * u64::from(frame[1]) * 16,
             usage: wgpu::BufferUsages::STORAGE,
             mapped_at_creation: false,
         });
-        let params = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("3D look picture"),
-            contents: bytemuck::cast_slice(&[size[0], size[1], frame[0], frame[1]]),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let params = veylvik_render::filled(
+            device,
+            queue,
+            "3D look picture",
+            bytemuck::cast_slice(&[size[0], size[1], frame[0], frame[1]]),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("3D look picture"),
             layout: &self.straight.get_bind_group_layout(0),
@@ -127,7 +133,7 @@ impl Engine {
         pass.set_bind_group(0, &bind, &[]);
         pass.dispatch_workgroups(frame[0].div_ceil(8), frame[1].div_ceil(8), 1);
         drop(pass);
-        target
+        Ok(target)
     }
     /// An object's mesh in its own space, as drawn and path traced: a model part from the
     /// loaded model at the object's size (waved across the whole model when it flutters),
@@ -172,6 +178,7 @@ impl Engine {
     pub(crate) fn mesh(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         object: &veylvik_scene::Object,
     ) -> Result<(wgpu::Buffer, wgpu::Buffer, u32)> {
         // A fluttering object's mesh changes with its waves and their moment.
@@ -206,16 +213,20 @@ impl Engine {
             bytemuck::cast_slice(&vertices)
         };
         let entry = GpuMesh {
-            vertices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("3D vertices"),
-                contents: vertex_bytes,
-                usage: wgpu::BufferUsages::VERTEX,
-            }),
-            indices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("3D indices"),
-                contents: bytemuck::cast_slice(&indices),
-                usage: wgpu::BufferUsages::INDEX,
-            }),
+            vertices: veylvik_render::filled(
+                device,
+                queue,
+                "3D vertices",
+                vertex_bytes,
+                wgpu::BufferUsages::VERTEX,
+            )?,
+            indices: veylvik_render::filled(
+                device,
+                queue,
+                "3D indices",
+                bytemuck::cast_slice(&indices),
+                wgpu::BufferUsages::INDEX,
+            )?,
             count: if mesh.vertices.is_empty() {
                 0
             } else {
@@ -308,6 +319,7 @@ impl Engine {
     pub(crate) fn part_texture(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         geometry: &Geometry,
     ) -> Result<Option<(wgpu::Buffer, u32, u32)>> {
         let Geometry::Model {
@@ -343,12 +355,13 @@ impl Engine {
         if cache.len() >= 256 {
             cache.clear();
         }
-        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("3D model texture"),
-            contents: bytemuck::cast_slice(&texture.pixels),
-            // The path tracer copies it in with the scene's other pictures.
-            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-        });
+        let buffer = veylvik_render::filled(
+            device,
+            queue,
+            "3D model texture",
+            bytemuck::cast_slice(&texture.pixels),
+            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        )?;
         cache.insert(key, (buffer.clone(), texture.clone()));
         Ok(Some((buffer, texture.width, texture.height)))
     }

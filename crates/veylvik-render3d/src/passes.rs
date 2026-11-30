@@ -189,6 +189,7 @@ impl Engine {
         tracer
             .passes(PassJob {
                 device,
+                queue,
                 encoder,
                 scene: &packed,
                 textures: &textures,

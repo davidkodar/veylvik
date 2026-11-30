@@ -171,14 +171,11 @@ impl Renderer {
             state[2 * k] = s;
             state[2 * k + 1] = [0.0, 0.0, 0.0, f32::from(u8::from(s[3] >= 0.0))];
         }
-        use wgpu::util::DeviceExt;
-        let buffer = self
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("baked flock"),
-                contents: bytemuck::cast_slice(&state),
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-            });
+        let buffer = self.filled(
+            "baked flock",
+            bytemuck::cast_slice(&state),
+            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        )?;
         Ok(Some((buffer, u64::from(most) * 32)))
     }
     /// For baking: where each particle of flock `id` is at `time`, and its generation
@@ -417,9 +414,9 @@ impl Renderer {
         if emitter.is_some() {
             p.extra[0] = -1.0;
         }
-        let settings = self.settings_buffer(width, height, &data);
-        let uniform = self.uniform_of(&p);
-        let none = self.nothing();
+        let settings = self.settings_buffer(width, height, &data)?;
+        let uniform = self.uniform_of(&p)?;
+        let none = self.nothing()?;
         let gather = self.kernel_group(&uniform, &none, before, grid, &settings, &none);
         let step = self.kernel_group(
             &uniform,
@@ -436,7 +433,7 @@ impl Renderer {
         if particles.grains {
             let mut parting = p;
             parting.values[3] = 2.0;
-            let parting = self.uniform_of(&parting);
+            let parting = self.uniform_of(&parting)?;
             for (from, to) in [(before, after), (after, before)].repeat(PARTING / 2) {
                 let gather = self.kernel_group(&parting, &none, from, grid, &settings, &none);
                 passes.extend([
@@ -466,7 +463,7 @@ impl Renderer {
             relaxing.values[3] = 0.0;
             let mut last = p;
             last.values[3] = 1.0;
-            let (relaxing, last) = (self.uniform_of(&relaxing), self.uniform_of(&last));
+            let (relaxing, last) = (self.uniform_of(&relaxing)?, self.uniform_of(&last)?);
             let into = |from: &wgpu::Buffer, to: &wgpu::Buffer, uniform: &wgpu::Buffer| {
                 (
                     self.kernel_group(uniform, &none, from, grid, &settings, &none),
@@ -513,8 +510,7 @@ impl Renderer {
         width: u32,
         height: u32,
         data: &crate::Image,
-    ) -> wgpu::Buffer {
-        use wgpu::util::DeviceExt;
+    ) -> Result<wgpu::Buffer> {
         let tiles = nodes::particles::tiles_of(width, height) as usize;
         let mut settings = vec![[0.0f32; 4]; tiles];
         settings.extend(
@@ -523,30 +519,21 @@ impl Renderer {
                 .flat_map(|t| [t[0], t[1], t[2]])
                 .map(|v| [0.0, 0.0, 0.0, v]),
         );
-        self.device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("particle settings"),
-                contents: bytemuck::cast_slice(&settings),
-                usage: wgpu::BufferUsages::STORAGE,
-            })
+        self.filled(
+            "particle settings",
+            bytemuck::cast_slice(&settings),
+            wgpu::BufferUsages::STORAGE,
+        )
     }
-    pub(crate) fn uniform_of(&self, p: &Params) -> wgpu::Buffer {
-        use wgpu::util::DeviceExt;
-        self.device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("particle parameters"),
-                contents: &bytemuck::bytes_of(p)[..48],
-                usage: wgpu::BufferUsages::UNIFORM,
-            })
+    pub(crate) fn uniform_of(&self, p: &Params) -> Result<wgpu::Buffer> {
+        self.filled(
+            "particle parameters",
+            &bytemuck::bytes_of(p)[..48],
+            wgpu::BufferUsages::UNIFORM,
+        )
     }
-    pub(crate) fn nothing(&self) -> wgpu::Buffer {
-        use wgpu::util::DeviceExt;
-        self.device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("nothing"),
-                contents: &[0u8; 16],
-                usage: wgpu::BufferUsages::STORAGE,
-            })
+    pub(crate) fn nothing(&self) -> Result<wgpu::Buffer> {
+        self.filled("nothing", &[0u8; 16], wgpu::BufferUsages::STORAGE)
     }
     /// The kernels' bind group for a pass of particle work outside a plan's passes.
     pub(crate) fn kernel_group(

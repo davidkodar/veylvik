@@ -1,7 +1,6 @@
 //! The tracer on the GPU: one compute program over the packed scene, run in passes of a few samples each, sent to the GPU one at a time so a long picture never holds the GPU in one piece, averaging into the picture as it goes, or, to be denoised, into a buffer of its own with each pixel's guides (denoise.rs). Mesh geometry stays on the GPU while the same meshes are in the scene; placings, surfaces, the top tree and lights are sent each frame.
 use crate::scene::{GLASS, Mat4, Packed, SPLATS};
 use std::sync::Mutex;
-use wgpu::util::DeviceExt;
 
 /// A light as the tracer reads it, 80 bytes: position and kind (0 point, 1 spot, 2 sun,
 /// 3 area); direction and the cosine of a spot's outer half-angle; colour times strength
@@ -154,14 +153,21 @@ fn storage(binding: u32, read_only: bool) -> wgpu::BindGroupLayoutEntry {
 }
 /// A storage buffer holding `data`, or one zeroed element when it is empty (bindings
 /// may not be empty).
-fn buffer<T: bytemuck::Pod>(device: &wgpu::Device, label: &str, data: &[T]) -> wgpu::Buffer {
+fn buffer<T: bytemuck::Pod>(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    label: &str,
+    data: &[T],
+) -> Result<wgpu::Buffer, String> {
     let one = [T::zeroed()];
     let data = if data.is_empty() { &one[..] } else { data };
-    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some(label),
-        contents: bytemuck::cast_slice(data),
-        usage: wgpu::BufferUsages::STORAGE,
-    })
+    filled(
+        device,
+        queue,
+        label,
+        bytemuck::cast_slice(data),
+        wgpu::BufferUsages::STORAGE,
+    )
 }
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -415,7 +421,7 @@ impl Tracer {
             None => None,
         };
         let gathered = settings.denoise.map_or(0, |g| g.gathered);
-        let geometry = self.geometry_for(device, scene)?;
+        let geometry = self.geometry_for(device, queue, scene)?;
         let g = geometry.as_ref().expect("geometry was just made");
         let (pictures, places) = pictures(device, encoder, textures)?;
         let (mut data, offsets, [lights_at, textures_at, looks_at]) =
@@ -424,13 +430,14 @@ impl Tracer {
         data.extend(media.iter().flatten());
         let none = splats
             .is_none()
-            .then(|| buffer(device, "no splats", &[0.0f32; 4]));
+            .then(|| buffer(device, queue, "no splats", &[0.0f32; 4]))
+            .transpose()?;
         let (splat_data, splat_rest) = match (&splats, &none) {
             (Some(s), _) => (s.data, s.rest),
             (None, Some(none)) => (none, none),
             (None, None) => unreachable!("one or the other"),
         };
-        let data = buffer(device, "path tracer frame", &data);
+        let data = buffer(device, queue, "path tracer frame", &data)?;
         // Shadow rays look for glass to pass through only when there is some.
         let has_glass = scene.surfaces.iter().any(|s| s.flags & GLASS != 0);
         // Rays look for splats only when there are some.
@@ -489,11 +496,13 @@ impl Tracer {
             uniforms[at..at + std::mem::size_of::<Frame>()]
                 .copy_from_slice(bytemuck::bytes_of(&frame));
         }
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("path tracer passes"),
-            contents: &uniforms,
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let uniform = filled(
+            device,
+            queue,
+            "path tracer passes",
+            &uniforms,
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let bind = self.bind(
             device,
             &uniform,
@@ -573,13 +582,14 @@ impl Tracer {
             if g.last {
                 self.denoiser.finish(
                     device,
+                    queue,
                     encoder,
                     work,
                     target,
                     width,
                     height,
                     gathered + samples,
-                );
+                )?;
             } else {
                 self.denoiser.hold(target, work);
             }
@@ -590,6 +600,7 @@ impl Tracer {
     pub(crate) fn geometry_for(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         scene: &Packed,
     ) -> Result<std::sync::MutexGuard<'_, Option<Geometry>>, String> {
         let mut geometry = self
@@ -599,8 +610,8 @@ impl Tracer {
         if geometry.as_ref().is_none_or(|g| g.meshes != scene.meshes) {
             let mut both: Vec<[f32; 4]> = bytemuck::cast_slice(&scene.nodes).to_vec();
             both.extend_from_slice(&scene.vertices);
-            let vertices = buffer(device, "path tracer geometry", &both);
-            let triangles = buffer(device, "path tracer triangles", &scene.triangles);
+            let vertices = buffer(device, queue, "path tracer geometry", &both)?;
+            let triangles = buffer(device, queue, "path tracer triangles", &scene.triangles)?;
             let bytes = vertices.size() + triangles.size();
             *geometry = Some(Geometry {
                 meshes: scene.meshes.clone(),
@@ -716,4 +727,42 @@ pub(crate) fn pictures(
         encoder.copy_buffer_to_buffer(t.buffer, 0, &pictures, u64::from(place[0]) * 16, bytes);
     }
     Ok((pictures, places))
+}
+
+/// Begins every error this crate gives when the card has no room left: the caller can
+/// free memory and try again rather than give up on the card.
+pub const OUT_OF_MEMORY: &str = "Out of graphics memory";
+
+/// A buffer holding `contents`, or the card's refusal: a buffer mapped at creation that
+/// the card had no room for panics when written, so the room is asked for first and the
+/// data written through the queue after.
+pub(crate) fn filled(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    label: &str,
+    contents: &[u8],
+    usage: wgpu::BufferUsages,
+) -> Result<wgpu::Buffer, String> {
+    let align = wgpu::COPY_BUFFER_ALIGNMENT;
+    let size = (contents.len() as u64).div_ceil(align) * align;
+    let scope = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size,
+        usage: usage | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    if let Some(e) = pollster::block_on(scope.pop()) {
+        return Err(format!("{OUT_OF_MEMORY}: {label}: {e}"));
+    }
+    let whole = contents.len() - contents.len() % align as usize;
+    if whole > 0 {
+        queue.write_buffer(&buffer, 0, &contents[..whole]);
+    }
+    if whole < contents.len() {
+        let mut tail = [0u8; wgpu::COPY_BUFFER_ALIGNMENT as usize];
+        tail[..contents.len() - whole].copy_from_slice(&contents[whole..]);
+        queue.write_buffer(&buffer, whole as u64, &tail);
+    }
+    Ok(buffer)
 }

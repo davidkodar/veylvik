@@ -1,7 +1,6 @@
 //! Render passes of the packed scene for compositing (normals, position, motion, Cryptomatte objects): 16 rays through each pixel on a 4 x 4 grid meet the nearest solid surface, with no lighting, lens or shutter, so a pixel's objects come with their exact shares of it.
 use crate::gpu::{Frame, Texture, Tracer, View, frame_data, pictures};
 use crate::scene::{Mat4, Packed};
-use wgpu::util::DeviceExt;
 
 /// Which render pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +26,7 @@ pub struct Moved<'a> {
 }
 pub struct PassJob<'a> {
     pub device: &'a wgpu::Device,
+    pub queue: &'a wgpu::Queue,
     pub encoder: &'a mut wgpu::CommandEncoder,
     pub scene: &'a Packed,
     /// The pictures surfaces name by number (cards are met where theirs is opaque).
@@ -49,6 +49,7 @@ impl Tracer {
     pub fn passes(&self, job: PassJob<'_>) -> Result<(), String> {
         let PassJob {
             device,
+            queue,
             encoder,
             scene,
             textures,
@@ -71,7 +72,7 @@ impl Tracer {
         if matches!(pass, Pass::Objects | Pass::ObjectsMore) && ids.len() != placings {
             return Err("an objects pass needs an id for every placing".into());
         }
-        let geometry = self.geometry_for(device, scene)?;
+        let geometry = self.geometry_for(device, queue, scene)?;
         let g = geometry.as_ref().expect("geometry was just made");
         let (pictures, places) = pictures(device, encoder, textures)?;
         let (mut data, offsets, [lights_at, textures_at, looks_at]) =
@@ -106,7 +107,7 @@ impl Tracer {
                 .ok_or("the camera's placing squashes space flat")?;
             data.extend(rows(&to_camera));
         }
-        let data = data_buffer(device, &data);
+        let data = data_buffer(device, queue, &data)?;
         let frame = Frame {
             camera: rows(&camera),
             lens: [view.focal, width as f32, height as f32, 0.0],
@@ -129,12 +130,14 @@ impl Tracer {
                 cameras_at,
             ],
         };
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("render pass frame"),
-            contents: bytemuck::bytes_of(&frame),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let none = data_buffer(device, &[[0.0f32; 4]]);
+        let uniform = crate::gpu::filled(
+            device,
+            queue,
+            "render pass frame",
+            bytemuck::bytes_of(&frame),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
+        let none = data_buffer(device, queue, &[[0.0f32; 4]])?;
         let bind = self.bind(
             device,
             &uniform,
@@ -160,10 +163,16 @@ impl Tracer {
         Ok(())
     }
 }
-fn data_buffer(device: &wgpu::Device, data: &[[f32; 4]]) -> wgpu::Buffer {
-    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("render pass data"),
-        contents: bytemuck::cast_slice(data),
-        usage: wgpu::BufferUsages::STORAGE,
-    })
+fn data_buffer(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    data: &[[f32; 4]],
+) -> Result<wgpu::Buffer, String> {
+    crate::gpu::filled(
+        device,
+        queue,
+        "render pass data",
+        bytemuck::cast_slice(data),
+        wgpu::BufferUsages::STORAGE,
+    )
 }

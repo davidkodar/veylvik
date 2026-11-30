@@ -501,12 +501,14 @@ mod tests {
                     | wgpu::TextureUsages::COPY_SRC,
                 view_formats: &[],
             });
-            use wgpu::util::DeviceExt;
-            let size = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: None,
-                contents: bytemuck::cast_slice(&[width, height, 0, 0]),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+            let size = veylvik_render::filled(
+                device,
+                queue,
+                "a host's display size",
+                bytemuck::cast_slice(&[width, height, 0, 0]),
+                wgpu::BufferUsages::UNIFORM,
+            )
+            .map_err(|e| e.to_string())?;
             let view = texture.create_view(&Default::default());
             let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,

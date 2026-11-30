@@ -2,7 +2,6 @@ use crate::viewer::ViewTransform;
 use eframe::{egui, egui_wgpu};
 use std::sync::Arc;
 use veylvik_render::{GpuFrame, Renderer};
-use wgpu::util::DeviceExt;
 
 /// What of the picture the viewer shows; anything but Colour is drawn as grey.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -199,7 +198,7 @@ impl Display {
         frame: Arc<GpuFrame>,
         settings: ViewSettings,
         transform: ViewTransform,
-    ) -> Arc<DisplayFrame> {
+    ) -> veylvik_render::Result<Arc<DisplayFrame>> {
         self.frame_as(renderer, frame, settings, transform, false)
     }
     /// As [`Display::frame`]; `baked` says the frame is a played picture kept as the
@@ -212,7 +211,7 @@ impl Display {
         asked: ViewSettings,
         transform: ViewTransform,
         baked: bool,
-    ) -> Arc<DisplayFrame> {
+    ) -> veylvik_render::Result<Arc<DisplayFrame>> {
         let settings = if baked {
             ViewSettings {
                 exposure: 0.0,
@@ -237,34 +236,32 @@ impl Display {
             Some(texture) => 512 | if texture.format().is_srgb() { 1024 } else { 0 },
             None => 0,
         };
-        let uniform = renderer
-            .device()
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("viewer size"),
-                contents: bytemuck::cast_slice(&[
-                    frame.width(),
-                    frame.height(),
-                    u32::from(self.format.is_srgb())
-                        | (u32::from(settings.alpha) << 1)
-                        | (u32::from(settings.filmic) << 2)
-                        | (u32::from(settings.fast_filter) << 3)
-                        | ((settings.channel as u32) << 4)
-                        | ((u32::from(settings.backdrop) & 3) << 7)
-                        | (u32::from(settings.video_curve) << 11)
-                        | ((settings.hdr as u32) << 12)
-                        | host_flags,
-                    exposure.to_bits(),
-                    frame.region().x,
-                    frame.region().y,
-                    frame.region().width,
-                    frame.region().height,
-                    transform.0[0].to_bits(),
-                    transform.0[1].to_bits(),
-                    transform.0[2].to_bits(),
-                    transform.0[3].to_bits(),
-                ]),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+        let uniform = renderer.filled(
+            "viewer size",
+            bytemuck::cast_slice(&[
+                frame.width(),
+                frame.height(),
+                u32::from(self.format.is_srgb())
+                    | (u32::from(settings.alpha) << 1)
+                    | (u32::from(settings.filmic) << 2)
+                    | (u32::from(settings.fast_filter) << 3)
+                    | ((settings.channel as u32) << 4)
+                    | ((u32::from(settings.backdrop) & 3) << 7)
+                    | (u32::from(settings.video_curve) << 11)
+                    | ((settings.hdr as u32) << 12)
+                    | host_flags,
+                exposure.to_bits(),
+                frame.region().x,
+                frame.region().y,
+                frame.region().width,
+                frame.region().height,
+                transform.0[0].to_bits(),
+                transform.0[1].to_bits(),
+                transform.0[2].to_bits(),
+                transform.0[3].to_bits(),
+            ]),
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let host_view = host_picture.as_ref().map_or_else(
             || self.nothing.clone(),
             |t| t.create_view(&Default::default()),
@@ -289,7 +286,7 @@ impl Display {
                     },
                 ],
             });
-        Arc::new(DisplayFrame {
+        Ok(Arc::new(DisplayFrame {
             pipeline: self.pipeline.clone(),
             bind,
             frame,
@@ -297,7 +294,7 @@ impl Display {
             settings: asked,
             transform,
             baked,
-        })
+        }))
     }
 }
 pub struct DisplayFrame {
@@ -1152,7 +1149,7 @@ mod tests {
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
         let mut display = Display::new(device, format);
         display.set_host(host);
-        let frame = display.frame(renderer, frame, settings, transform);
+        let frame = display.frame(renderer, frame, settings, transform).unwrap();
         let target = device.create_texture(&wgpu::TextureDescriptor {
             label: None,
             size: wgpu::Extent3d {

@@ -237,15 +237,20 @@ impl Studio {
             std::sync::Arc::ptr_eq(&frame.frame, &shown.frame) && frame.settings == settings
         });
         if !current {
-            self.layouts.second = Some(self.display.frame_as(
+            match self.display.frame_as(
                 &self.renderer,
                 shown.frame.clone(),
                 settings,
                 ViewTransform::default(),
                 shown.baked,
-            ));
+            ) {
+                Ok(frame) => self.layouts.second = Some(frame),
+                Err(e) => self.fail(e),
+            }
         }
-        let frame = self.layouts.second.clone().unwrap();
+        let Some(frame) = self.layouts.second.clone() else {
+            return;
+        };
         let doc = self.project.document.snapshot();
         let aspect = doc.width as f32 / doc.height.max(1) as f32;
         let (mut close, mut toggle) = (false, false);

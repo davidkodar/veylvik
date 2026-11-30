@@ -8,7 +8,6 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use veylvik_render::GpuFrame;
-use wgpu::util::DeviceExt;
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Measure {
     cols: u32,
@@ -122,7 +121,8 @@ impl Engine {
         source: Arc<GpuFrame>,
         view: ViewSettings,
         measure: Measure,
-    ) -> Arc<ScopeFrame> {
+    ) -> veylvik_render::Result<Arc<ScopeFrame>> {
+        let room = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
         let bins = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("scope bins"),
             size: measure.words() * 4,
@@ -131,9 +131,16 @@ impl Engine {
                 | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("scope input"),
-            contents: bytemuck::cast_slice(&[
+        if let Some(e) = pollster::block_on(room.pop()) {
+            return Err(veylvik_render::Error::OutOfMemory(format!(
+                "scope bins: {e}"
+            )));
+        }
+        let uniform = veylvik_render::filled(
+            device,
+            &self.queue,
+            "scope input",
+            bytemuck::cast_slice(&[
                 source.width(),
                 source.height(),
                 u32::from(view.filmic),
@@ -147,8 +154,8 @@ impl Engine {
                 u32::from(measure.low_pass),
                 0,
             ]),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("scope accumulation"),
             layout: &self.compute.get_bind_group_layout(0),
@@ -167,7 +174,7 @@ impl Engine {
                 },
             ],
         });
-        Arc::new(ScopeFrame {
+        Ok(Arc::new(ScopeFrame {
             engine: self.clone(),
             source,
             view,
@@ -175,7 +182,7 @@ impl Engine {
             bins,
             bind,
             prepared: AtomicBool::new(false),
-        })
+        }))
     }
 }
 struct ScopeFrame {
@@ -233,10 +240,12 @@ impl Paint {
         mode: usize,
         intensity: f32,
         size: [u32; 2],
-    ) -> Self {
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("scope plot"),
-            contents: bytemuck::cast_slice(&[
+    ) -> veylvik_render::Result<Self> {
+        let uniform = veylvik_render::filled(
+            device,
+            &frame.engine.queue,
+            "scope plot",
+            bytemuck::cast_slice(&[
                 mode as u32,
                 u32::from(frame.engine.srgb),
                 intensity.to_bits(),
@@ -246,8 +255,8 @@ impl Paint {
                 frame.measure.samples(&frame.source),
                 0,
             ]),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+            wgpu::BufferUsages::UNIFORM,
+        )?;
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("scope plot"),
             layout: &frame.engine.draw.get_bind_group_layout(0),
@@ -262,7 +271,7 @@ impl Paint {
                 },
             ],
         });
-        Self { frame, bind }
+        Ok(Self { frame, bind })
     }
 }
 impl egui_wgpu::CallbackTrait for Paint {
@@ -358,7 +367,10 @@ impl Studio {
    let changed=self.scopes.frame.as_ref().is_none_or(|f| f.view!=settings || f.measure!=measure);
    let new_source=self.scopes.frame.as_ref().is_none_or(|f| !Arc::ptr_eq(&f.source,&source.frame));
    if changed || new_source && (!self.transport.playing || self.scopes.updated.elapsed()>=std::time::Duration::from_millis(66)) {
-    self.scopes.frame=Some(self.scopes.engine.frame(self.renderer.device(),source.frame.clone(),settings,measure));
+    match self.scopes.engine.frame(self.renderer.device(),source.frame.clone(),settings,measure) {
+     Ok(frame) => self.scopes.frame=Some(frame),
+     Err(e) => {self.fail(e); return;}
+    }
     self.scopes.updated=std::time::Instant::now();
    }
    let frame=self.scopes.frame.as_ref().unwrap().clone();
@@ -411,23 +423,23 @@ fn plot(
         let side = chart.width().min(chart.height());
         chart = egui::Rect::from_center_size(chart.center(), egui::vec2(side, side));
     }
-    painter.add(egui_wgpu::Callback::new_paint_callback(
-        chart,
-        Paint::new(
-            device,
-            frame,
-            mode,
-            intensity,
-            [
-                (chart.width() * ui.ctx().pixels_per_point())
-                    .round()
-                    .max(1.) as u32,
-                (chart.height() * ui.ctx().pixels_per_point())
-                    .round()
-                    .max(1.) as u32,
-            ],
-        ),
-    ));
+    let Ok(paint) = Paint::new(
+        device,
+        frame,
+        mode,
+        intensity,
+        [
+            (chart.width() * ui.ctx().pixels_per_point())
+                .round()
+                .max(1.) as u32,
+            (chart.height() * ui.ctx().pixels_per_point())
+                .round()
+                .max(1.) as u32,
+        ],
+    ) else {
+        return;
+    };
+    painter.add(egui_wgpu::Callback::new_paint_callback(chart, paint));
     let grid = egui::Stroke::new(
         1.0_f32,
         egui::Color32::from_rgba_unmultiplied(180, 145, 75, 65),
@@ -659,16 +671,18 @@ mod tests {
                 )
                 .unwrap(),
         );
-        let frame = engine.frame(
-            renderer.device(),
-            source,
-            ViewSettings::default(),
-            Measure {
-                cols: 256,
-                step: 1,
-                low_pass: true,
-            },
-        );
+        let frame = engine
+            .frame(
+                renderer.device(),
+                source,
+                ViewSettings::default(),
+                Measure {
+                    cols: 256,
+                    step: 1,
+                    low_pass: true,
+                },
+            )
+            .unwrap();
         let mut encoder = renderer
             .device()
             .create_command_encoder(&Default::default());
@@ -749,12 +763,14 @@ mod tests {
                 step: 1,
                 low_pass: false,
             };
-            let frame = engine.frame(
-                renderer.device(),
-                source.clone(),
-                ViewSettings::default(),
-                measure,
-            );
+            let frame = engine
+                .frame(
+                    renderer.device(),
+                    source.clone(),
+                    ViewSettings::default(),
+                    measure,
+                )
+                .unwrap();
             let mut encoder = renderer
                 .device()
                 .create_command_encoder(&Default::default());

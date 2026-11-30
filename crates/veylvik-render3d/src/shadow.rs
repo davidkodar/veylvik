@@ -247,12 +247,12 @@ impl crate::Engine {
     pub(crate) fn depth_pass(
         &self,
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
         encoder: &mut wgpu::CommandEncoder,
         scene: &Scene,
         matrix: &math::Mat4,
         target: &wgpu::TextureView,
     ) -> veylvik_render::Result<()> {
-        use wgpu::util::DeviceExt;
         let mut casts = Vec::new();
         for object in &scene.objects {
             // Copies at particles cast no shadows (they are not where the object is).
@@ -262,18 +262,20 @@ impl crate::Engine {
             {
                 continue;
             }
-            let (vertices, indices, count) = self.mesh(device, object)?;
+            let (vertices, indices, count) = self.mesh(device, queue, object)?;
             if count == 0 {
                 continue;
             }
-            let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("3D depth object"),
-                contents: bytemuck::bytes_of(&crate::ShadowUniform {
+            let uniform = veylvik_render::filled(
+                device,
+                queue,
+                "3D depth object",
+                bytemuck::bytes_of(&crate::ShadowUniform {
                     model: crate::columns(&object.world),
                     light: crate::columns(matrix),
                 }),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+                wgpu::BufferUsages::UNIFORM,
+            )?;
             let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("3D depth object"),
                 layout: &self.shadow_pipeline.get_bind_group_layout(0),
@@ -330,7 +332,6 @@ impl crate::Engine {
         job: veylvik_render::ShadowJob<'_>,
     ) -> veylvik_render::Result<()> {
         use veylvik_render::{SHADOW_HEADER, SHADOW_LIGHTS, SHADOW_VALUES};
-        use wgpu::util::DeviceExt;
         let side = job.side;
         let scene = self.expand(job.scene, job.models)?;
         let maps = {
@@ -367,7 +368,14 @@ impl crate::Engine {
                 let Some((matrix, _)) = view(&seen, centre, radius) else {
                     continue;
                 };
-                self.depth_pass(job.device, job.encoder, &scene, &matrix, &maps.layers[k])?;
+                self.depth_pass(
+                    job.device,
+                    job.queue,
+                    job.encoder,
+                    &scene,
+                    &matrix,
+                    &maps.layers[k],
+                )?;
                 for (row, values) in matrix.iter().enumerate() {
                     header[SHADOW_VALUES * k + 4 * row..SHADOW_VALUES * k + 4 * row + 4]
                         .copy_from_slice(values);
@@ -401,13 +409,13 @@ impl crate::Engine {
                 );
             }
         }
-        let values = job
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("particle shadow views"),
-                contents: bytemuck::cast_slice(&header),
-                usage: wgpu::BufferUsages::COPY_SRC,
-            });
+        let values = veylvik_render::filled(
+            job.device,
+            job.queue,
+            "particle shadow views",
+            bytemuck::cast_slice(&header),
+            wgpu::BufferUsages::COPY_SRC,
+        )?;
         job.encoder
             .copy_buffer_to_buffer(&values, 0, job.target, 0, (header.len() * 4) as u64);
         Ok(())

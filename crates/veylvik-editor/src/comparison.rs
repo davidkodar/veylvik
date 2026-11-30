@@ -195,9 +195,12 @@ impl Studio {
             let mut transform = transform;
             transform.0[2] *= size.x / image.x;
             transform.0[3] *= size.y / image.y;
-            let frame =
+            let Ok(frame) =
                 self.display
-                    .frame(&self.renderer, source.frame.clone(), settings, transform);
+                    .frame(&self.renderer, source.frame.clone(), settings, transform)
+            else {
+                continue;
+            };
             let clip = if side {
                 pane
             } else if i == 0 {

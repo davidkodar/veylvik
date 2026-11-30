@@ -3607,16 +3607,19 @@ impl Studio {
             match scheduler.try_take() {
                 Ok(Some(result)) if self.wanted == Some(result.ticket) => {
                     self.preview_pending = false;
-                    match result.frame {
-                        Ok(frame) => {
-                            let flow_report = frame.flow_report();
-                            self.displayed = Some(self.display.frame_as(
-                                &self.renderer,
-                                frame,
-                                self.effective_view(),
-                                viewer::ViewTransform::default(),
-                                result.screen_ready,
-                            ));
+                    let shown = result.frame.and_then(|frame| {
+                        self.display.frame_as(
+                            &self.renderer,
+                            frame,
+                            self.effective_view(),
+                            viewer::ViewTransform::default(),
+                            result.screen_ready,
+                        )
+                    });
+                    match shown {
+                        Ok(shown) => {
+                            let flow_report = shown.frame.flow_report();
+                            self.displayed = Some(shown);
                             self.displayed_ticket = Some(result.ticket);
                             self.pictures_shown += 1;
                             self.displayed_time = Some(result.request.time);
@@ -4082,13 +4085,16 @@ impl Studio {
                             )
                         });
                         if frame.settings != self.effective_view() || frame.transform != transform {
-                            self.displayed = Some(self.display.frame_as(
+                            match self.display.frame_as(
                                 &self.renderer,
                                 frame.frame.clone(),
                                 self.effective_view(),
                                 transform,
                                 frame.baked,
-                            ));
+                            ) {
+                                Ok(shown) => self.displayed = Some(shown),
+                                Err(e) => self.fail(e),
+                            }
                         }
                         ui.painter().with_clip_rect(canvas).add(
                             egui_wgpu::Callback::new_paint_callback(
