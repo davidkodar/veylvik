@@ -930,7 +930,7 @@ fn replaces_hosts_composition(action: &Leave, project_files: bool) -> bool {
 }
 #[cfg(test)]
 mod leave_tests {
-    use super::{asks_before, Leave};
+    use super::{Leave, asks_before};
     #[test]
     fn a_starter_scene_asks_before_it_replaces_a_hosts_composition() {
         // In a host (Klipp's Veylvik page): asked, saved or not.
@@ -1693,7 +1693,11 @@ impl Studio {
             self.fail("Finish or cancel the current file operation first.");
             return;
         }
-        if asks_before(&action, self.project.dirty() || self.draft_dirty, self.capabilities.project_files) {
+        if asks_before(
+            &action,
+            self.project.dirty() || self.draft_dirty,
+            self.capabilities.project_files,
+        ) {
             self.confirm = Some(action);
         } else {
             self.leave_now(action, ctx);
@@ -3515,7 +3519,10 @@ impl Studio {
         if let Some(e) = self.materials.error.take() {
             self.fail(e);
         }
-        if let Some(action) = self.confirm.filter(|a| replaces_hosts_composition(a, self.capabilities.project_files)) {
+        if let Some(action) = self
+            .confirm
+            .filter(|a| replaces_hosts_composition(a, self.capabilities.project_files))
+        {
             egui::Window::new("Replace this composition?")
                 .collapsible(false)
                 .pivot(egui::Align2::CENTER_CENTER)

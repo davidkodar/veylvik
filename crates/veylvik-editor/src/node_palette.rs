@@ -337,7 +337,10 @@ mod tests {
         controls.open_at(NodePosition { x: 0.0, y: 0.0 });
         controls.query = query.into();
         let input = || egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1920.0, 8000.0))),
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1920.0, 8000.0),
+            )),
             ..Default::default()
         };
         // A few frames: a window sizes itself over the first ones.
@@ -355,7 +358,10 @@ mod tests {
         // The list (at most 280), the search field, the hint line and
         // the description's box: under 450 whatever the description.
         let particles = window_height("particles");
-        assert!(particles < 450.0, "the Add node window is {particles} px tall with Particles chosen");
+        assert!(
+            particles < 450.0,
+            "the Add node window is {particles} px tall with Particles chosen"
+        );
     }
     #[test]
     fn search_prefers_names_supports_tokens_and_keeps_import_actions() {

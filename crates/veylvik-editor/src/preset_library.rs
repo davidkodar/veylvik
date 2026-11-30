@@ -481,7 +481,11 @@ impl Studio {
 /// What the preview of an effect's example scene is called: an example,
 /// named as one, so its title and backdrop aren't taken for what Apply adds.
 fn example_caption(id: &str) -> String {
-    format!("Example scene: {}. {}", veylvik_presets::showcase::title(id), veylvik_presets::showcase::description(id))
+    format!(
+        "Example scene: {}. {}",
+        veylvik_presets::showcase::title(id),
+        veylvik_presets::showcase::description(id)
+    )
 }
 
 #[cfg(test)]
@@ -489,9 +493,19 @@ mod detail_tests {
     #[test]
     fn an_effects_example_is_called_an_example() {
         let caption = super::example_caption("embers");
-        assert!(caption.starts_with("Example scene: Gilded inferno."), "{caption}");
-        let entry = veylvik_document::presets::builtin::ALL.iter().find(|e| e.id == "embers").unwrap();
+        assert!(
+            caption.starts_with("Example scene: Gilded inferno."),
+            "{caption}"
+        );
+        let entry = veylvik_document::presets::builtin::ALL
+            .iter()
+            .find(|e| e.id == "embers")
+            .unwrap();
         assert_eq!(entry.label, "Embers");
-        assert!(entry.description.contains("sparks"), "the effect's own words: {}", entry.description);
+        assert!(
+            entry.description.contains("sparks"),
+            "the effect's own words: {}",
+            entry.description
+        );
     }
 }

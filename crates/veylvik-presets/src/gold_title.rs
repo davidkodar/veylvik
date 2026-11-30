@@ -356,13 +356,23 @@ mod tests {
         let after = doc.snapshot();
         assert_eq!(after.output, built.output);
         assert_ne!(after.output, picture, "the title is the new output");
-        assert_eq!(after.display, before.display, "the picture keeps its display");
+        assert_eq!(
+            after.display, before.display,
+            "the picture keeps its display"
+        );
         let labelled = |label: &str| after.nodes.values().find(|n| n.label == label);
         for gone in ["Wall", "Backdrop", "Shadow on the wall"] {
-            assert!(labelled(gone).is_none(), "{gone} is not made over a picture");
+            assert!(
+                labelled(gone).is_none(),
+                "{gone} is not made over a picture"
+            );
         }
         let over = labelled("Gold title over the picture").expect("the merge onto the picture");
-        assert_eq!(over.inputs.get("background"), Some(&picture), "the picture is under the letters");
+        assert_eq!(
+            over.inputs.get("background"),
+            Some(&picture),
+            "the picture is under the letters"
+        );
         // Everything of the picture stays.
         assert!(before.nodes.keys().all(|id| after.nodes.contains_key(id)));
         doc.undo(doc.revision()).unwrap();
