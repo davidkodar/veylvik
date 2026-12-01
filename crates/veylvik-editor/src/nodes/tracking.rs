@@ -10,7 +10,7 @@ impl Inspect for veylvik_document::nodes::PlanarTrack {
         let veylvik_document::nodes::PlanarTrack { data } = self;
         {
             ui.label(format!("{} tracked frames", data.samples.len()));
-            ui.weak("Connect this node to a Planar warp's track input. The source image passes through unchanged.");
+            ui.weak("Connect it to the Track input of a Planar warp (to pin a picture on the surface), a Path or Paint (masks and strokes that ride the surface) or a Light rig. The source image passes through unchanged.");
         }
     }
 }

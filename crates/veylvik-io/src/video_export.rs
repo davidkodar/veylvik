@@ -277,7 +277,9 @@ impl Backend {
         match self {
             Self::Nvenc => "NVIDIA NVENC",
             Self::Vaapi(_) => "VA-API",
-            Self::Software => "Software fallback",
+            // ProRes and DNxHR have no hardware encoder: this is their usual encoder,
+            // not a sign that something failed.
+            Self::Software => "CPU encoder",
         }
     }
     fn command(&self, s: &Settings, destination: Option<&Path>) -> Command {

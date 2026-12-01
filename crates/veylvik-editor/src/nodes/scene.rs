@@ -487,13 +487,13 @@ impl Inspect for veylvik_document::nodes::Cloth3d {
         use veylvik_document::nodes::ClothPin::*;
         ui.weak("From Start on, the planes and image cards on its Scene input are cloth: they hang, drape over the other solids and the Colliders, fold and blow in the wind. Settings are read once, at Start.");
         match cx.sheets_and_solids {
-            Some((0, 0)) | Option::None => {
+            Some((0, 0, _)) | Option::None => {
                 ui.colored_label(
                     ui.visuals().warn_fg_color,
                     "Nothing to make cloth of: connect a scene with a plane or an image card.",
                 );
             }
-            Some((0, _)) => {
+            Some((0, _, _)) => {
                 ui.colored_label(
                     ui.visuals().warn_fg_color,
                     "Nothing here becomes cloth: only planes and image cards do. Solids stay solid, and the cloth drapes over them.",
@@ -503,7 +503,7 @@ impl Inspect for veylvik_document::nodes::Cloth3d {
         }
         if cx
             .sheets_and_solids
-            .is_some_and(|(sheets, solids)| sheets + solids > 0)
+            .is_some_and(|(_, _, unturned)| unturned > 0)
             && ui
                 .button("Lay it flat to drape")
                 .on_hover_text("Makes the 3D shapes on its Scene input that are not turned yet planes lying nearly flat, so the cloth falls on its face and drapes over what is below (an upright sheet lands on its edge and crumples)")

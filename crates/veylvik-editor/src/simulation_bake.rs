@@ -49,7 +49,7 @@ impl Studio {
             Ok(Simulated) => "Simulated: it moves the same way in this version of Veylvik. Bake it to keep it exactly as it is.".into(),
             Ok(Unread) => format!("The bake {bake} cannot be read: it is simulated"),
             Ok(Stale) => format!("The {moves} changed since it was baked: it is simulated until you bake it again"),
-            Ok(Baked(seconds)) => format!("Baked: {seconds:.1} seconds from Start, read from {bake}"),
+            Ok(Baked(seconds)) => format!("Baked: {seconds:.1} seconds from Start, read from {bake}. The motion is the bake's: changed settings show once you Bake again or Simulate again."),
             Err(e) => e.0,
         })
     }

@@ -50,9 +50,9 @@ pub(crate) struct InspectCx<'a> {
     pub plated: bool,
     /// The node on this node's Outline input (the words of a 3D text).
     pub outline: Option<veylvik_document::NodeId>,
-    /// On the scene feeding the node's Scene input: flat sheets (planes, image cards)
-    /// and other 3D objects.
-    pub sheets_and_solids: Option<(usize, usize)>,
+    /// On the scene feeding the node's Scene input: flat sheets (planes, image cards),
+    /// other 3D objects, and 3D shapes not turned yet.
+    pub sheets_and_solids: Option<(usize, usize, usize)>,
 }
 impl InspectCx<'_> {
     /// Whether `port` is connected.

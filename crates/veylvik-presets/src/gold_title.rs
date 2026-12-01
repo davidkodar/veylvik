@@ -238,13 +238,16 @@ fn build(
             let glow_shape = scene.add(
             "Beam shape",
             &ELLIPSE,
-            json!({"x": c(cx), "y": c(cy), "radius_x": c(600.0 * s), "radius_y": c(45.0 * s), "feather": c(300.0 * s)}),
+            json!({"x": c(cx), "y": c(cy), "radius_x": c(300.0 * s), "radius_y": c(22.5 * s), "feather": c(150.0 * s)}),
             &[],
         )?;
+            // Drawn at half size and turned at twice it: the soft beam has not faded out
+            // at its picture's edges, and turned at its own size those edges would show
+            // as straight cuts in two corners; scaled up they lie far outside the frame.
             let glow_turned = scene.add(
                 "Beam angle",
                 &AFFINE,
-                json!({"pivot_x": c(cx), "pivot_y": c(cy), "rotation": c(-28.0)}),
+                json!({"pivot_x": c(cx), "pivot_y": c(cy), "rotation": c(-28.0), "scale_x": c(2.0), "scale_y": c(2.0)}),
                 &[("image", glow_shape)],
             )?;
             let black = scene.add("Black", &SOLID, json!({"color": [0.0, 0.0, 0.0, 1.0]}), &[])?;

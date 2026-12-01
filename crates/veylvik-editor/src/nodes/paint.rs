@@ -16,6 +16,24 @@ pub(crate) enum Lifetime {
 }
 impl Lifetime {
     const ALL: [Self; 3] = [Self::ThisFrame, Self::FromHere, Self::Always];
+    /// What a stroke showing from `from` until `until` is, when it is one of these (a
+    /// stroke for one frame runs to the next frame; any other span is none of them).
+    fn of(
+        from: Option<veylvik_document::Time>,
+        until: Option<veylvik_document::Time>,
+        frame_rate: veylvik_document::Time,
+    ) -> Option<Self> {
+        match (from, until) {
+            (None, None) => Some(Self::Always),
+            (Some(_), None) => Some(Self::FromHere),
+            (Some(from), Some(until)) => {
+                let frames =
+                    (until.seconds().ok()? - from.seconds().ok()?) * frame_rate.seconds().ok()?;
+                ((frames - 1.0).abs() < 1e-6).then_some(Self::ThisFrame)
+            }
+            (None, Some(_)) => None,
+        }
+    }
     fn label(self) -> &'static str {
         match self {
             Self::ThisFrame => "This frame",
@@ -109,12 +127,18 @@ impl Inspect for veylvik_document::nodes::Paint {
                 ui.label("Opacity");
                 ui.add(egui::Slider::new(&mut brush.opacity, 0.0..=1.0));
                 ui.end_row();
-                if brush.kind == StrokeKind::Paint {
-                    ui.label("Colour");
-                    ui.color_edit_button_rgb(&mut brush.colour);
-                    ui.end_row();
-                }
-                ui.label("Shows");
+                // Always there (greyed unless painting), so choosing a kind never moves
+                // the rows below it under the pointer.
+                ui.label("Colour");
+                ui.add_enabled_ui(brush.kind == StrokeKind::Paint, |ui| {
+                    ui.color_edit_button_rgb(&mut brush.colour)
+                })
+                .response
+                .on_disabled_hover_text(
+                    "Paint strokes only: clone and reveal take the picture's colours",
+                );
+                ui.end_row();
+                ui.label("New strokes show");
                 ui.horizontal(|ui| {
                     for lifetime in Lifetime::ALL {
                         ui.selectable_value(&mut brush.lifetime, lifetime, lifetime.label());
@@ -157,14 +181,37 @@ impl Inspect for veylvik_document::nodes::Paint {
         egui::ScrollArea::vertical()
             .max_height(180.0)
             .show(ui, |ui| {
-                for (n, stroke) in self.strokes.iter().enumerate().rev() {
+                for (n, stroke) in self.strokes.iter_mut().enumerate().rev() {
                     ui.horizontal(|ui| {
                         ui.label(format!(
                             "{} · {:.0} px · {} points",
                             stroke.kind.label(),
                             stroke.size,
                             stroke.points.len()
-                        ));
+                        ))
+                        .on_hover_text("Size is in the frame the stroke was painted against (a tracked stroke: the track's first frame)");
+                        // Each stroke keeps its own frames, changed here at any time.
+                        let now = Lifetime::of(stroke.from, stroke.until, cx.frame_rate);
+                        let mut chosen = now;
+                        egui::ComboBox::from_id_salt(("paint-stroke-frames", n))
+                            .selected_text(now.map_or("Some frames", Lifetime::label))
+                            .show_ui(ui, |ui| {
+                                for lifetime in Lifetime::ALL {
+                                    ui.selectable_value(&mut chosen, Some(lifetime), lifetime.label());
+                                }
+                            });
+                        if chosen != now
+                            && let Some(lifetime) = chosen
+                        {
+                            let at = stroke.from.unwrap_or(cx.time);
+                            (stroke.from, stroke.until) = Brush {
+                                lifetime,
+                                ..Brush::default()
+                            }
+                            .span(at, cx.frame_rate);
+                            cx.dirty = true;
+                            cx.preview_soon = true;
+                        }
                         if ui.small_button("Remove").clicked() {
                             removed = Some(n);
                         }
@@ -176,5 +223,25 @@ impl Inspect for veylvik_document::nodes::Paint {
             cx.dirty = true;
             cx.preview_soon = true;
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use veylvik_document::Time;
+    #[test]
+    fn a_strokes_frames_read_back_as_the_choice_that_made_them() {
+        let rate = Time { ticks: 24, rate: 1 };
+        let at = Time::at_frame(10, rate).unwrap();
+        for lifetime in Lifetime::ALL {
+            let (from, until) = Brush {
+                lifetime,
+                ..Brush::default()
+            }
+            .span(at, rate);
+            assert_eq!(Lifetime::of(from, until, rate), Some(lifetime));
+        }
+        let longer = Time::at_frame(13, rate).unwrap();
+        assert_eq!(Lifetime::of(Some(at), Some(longer), rate), None);
     }
 }
