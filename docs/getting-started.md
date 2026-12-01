@@ -1,7 +1,8 @@
 # Getting started
 
 A first session with Veylvik: open an example, find your way round Studio, make a title that
-draws itself on, add shapes and motion, and export a video. It takes about half an hour. The
+draws itself on, add shapes and motion, and export a video. It takes about half an hour; the
+sections after it go on to 3D, particles, simulations and your own footage. The
 [features](features.md) page lists everything Veylvik does, and the [reference](reference.md)
 has the exact behaviour behind each part.
 
@@ -15,7 +16,7 @@ veylvik open examples/title-draw-on.veylvik
 ```
 
 or start **Veylvik Studio** from your launcher and choose **File → Open**. Press **Space** to
-play. The four examples are small enough to read node by node:
+play. The examples are small enough to read node by node:
 
 | Example | What it shows |
 |---|---|
@@ -23,6 +24,13 @@ play. The four examples are small enough to read node by node:
 | `shapes-and-rings.veylvik` | One Shapes node holding a badge, and a turning ring of dots made by repeating one dot |
 | `growing-tree.veylvik` | A Growth node growing a glowing tree, generation by generation |
 | `along-a-path.veylvik` | A shape travelling a dashed route, a label moving with it as its child, and marks marching along the route |
+| `gold-letters.veylvik` | Gold 3D letters dropping into place one by one beside a chrome ball, the camera pushing in with shallow focus |
+| `particle-word.veylvik` | A burst of dust gathering into a word, standing formed, then blowing away on the wind |
+| `breaking-word.veylvik` | A 3D word breaking into letters and pieces with glowing cut faces, falling onto the floor |
+| `cloth.veylvik` | A sheet falling and draping over a ball and a box, and a banner streaming from a pole in gusting wind |
+
+The examples are made by code (`crates/veylvik-presets/src/examples.rs`), so they open in every
+later version of Veylvik; a test renders each of them.
 
 ## Find your way round Studio
 
@@ -88,6 +96,78 @@ marching ants and the trim draws lines on.
 
 Keys are set with the diamond beside a setting, or automatically once you turn on **Edit →
 Automatic keyframes**. The **Animate** page shows them on the timeline with their curves.
+
+## A 3D scene
+
+Open `gold-letters.veylvik` and switch to the **3D** page. A 3D scene is made of nodes too, joined
+on scene wires instead of picture wires:
+
+- **Words** is an ordinary text node; **Title in 3D** (Add → 3D → **3D text**) extrudes it, with a
+  bevel, a gold colour, Metallic 1 and a low Roughness. Its **Letters** settings drop each letter
+  in, one after another.
+- **Chrome ball** and **Floor** are **3D shapes** (a sphere and a plane laid flat). **Sun** is a
+  **Light** that casts shadows, **Studio** an **Environment** that lights and reflects from all
+  round.
+- **Camera** has two keys on its position, so it pushes in. **Aim at** keeps it pointed at the
+  title wherever it moves, and **Focus on** with an **F-stop** of 2.8 keeps the title sharp and the
+  ball soft.
+- **Scene** (**Merge scenes**) gathers the parts, and **Render scene** turns the scene into a
+  picture, which is merged over the background like any other layer.
+
+In the 3D page's viewer, **Navigate** lets you orbit, pan and dolly round the scene without
+touching the camera, and **Scene camera** goes back to looking through it. For the final picture,
+set Render scene's **Quality** to **Path traced**: true reflections, soft shadows and light
+bouncing between objects, at the cost of render time. The **Library** has materials for 3D text
+and shapes, and the **Templates** tab has a ready-made gold title.
+
+## Particles
+
+Open `particle-word.veylvik`. **Dust** is a **Particles** node (Add → Generators) with the text node
+**Word to form** connected to its **Target**: each particle is given a place on the word and steers
+there over the last part of its life. **Release** (at 5 s) lets every particle go at once, and the
+**Wind** carries them off. The word itself is never merged into the picture; it only tells the
+particles where to go.
+
+**Start from a look**, at the top of the Particles inspector, sets a node up as sparks, embers,
+snow, rain, magic dust, confetti, fireworks or a flock, among others. Particles can also be born
+from a picture's shape (**Emitter**), from a 3D object's surface (**Emit from**), and lit by a 3D
+scene's lights.
+
+## Simulations
+
+Simulations move 3D objects by physics, from their **Start** time on. The same setup always moves
+the same way, so scrubbing and rendering agree.
+
+- `breaking-word.veylvik`: **Fracture** cuts the 3D word into letters and then pieces (**Inside
+  look** gives the cut faces a glowing colour of their own), and **Rigid bodies** throws them with a
+  **Burst** and lets them fall onto **Floor**, connected to its **Colliders** input so they land on
+  it. The camera aims at a **Marker**, an empty point in the scene: aimed at the word itself, it
+  would follow the middle of the pieces as they scatter.
+- `cloth.veylvik`: two **Cloth** nodes. **Sheet cloth** drops a plane onto the ball and box on its
+  Colliders input; **Banner cloth** pins a plane's left edge to the pole and blows it with wind and
+  gusts.
+- **Fluid** (Add → 3D) turns closed solids into liquid that pours, splashes and settles.
+
+The first look at a late frame takes a moment while the simulation works up to it; after that it
+is kept. Once a simulation looks right, save the project and press **Bake** in the node's
+inspector: the motion is written beside the project and played back from then on, exactly as it
+is, in later versions of Veylvik too.
+
+## Your own footage
+
+**File → Import media** adds a video, image sequence or still as a footage node (pasting a copied
+file with Ctrl+V works too). From there:
+
+- **Planar tracking** follows a flat surface (a sign, a screen, a wall) so a graphic sits on it:
+  see [planar tracking](planar-tracking.md).
+- **Solve camera** (beside the viewer) works out how the real camera moved, so 3D objects stay put
+  in a moving shot; it adds a ground that catches shadows when it finds one, and offers a test
+  cube to check the fit.
+- **Select subject** (Tools menu) cuts a person or object out with a local AI model, hair
+  included: see [subject segmentation](subject-segmentation.md).
+- **Chroma key** (Add → Keying) keys a green or blue screen.
+
+[Video footage](video-footage.md) explains how Veylvik reads colour, HDR and log footage.
 
 ## Export
 

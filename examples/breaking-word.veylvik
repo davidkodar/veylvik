@@ -1,0 +1,825 @@
+{
+  "frame_count": 168,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "height": 1080,
+  "nodes": {
+    "0170146c-8c79-48f3-93d7-32120a4d9daa": {
+      "id": "0170146c-8c79-48f3-93d7-32120a4d9daa",
+      "inputs": {},
+      "label": "Camera",
+      "operation": {
+        "aim_at": "6b2f797f-3054-4eb9-aea3-6273f2152979",
+        "f_stop": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "focal_length": {
+          "kind": "constant",
+          "value": 50.0
+        },
+        "focus_distance": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "focus_on": null,
+        "orbit": null,
+        "placement": {
+          "position": [
+            0.0,
+            -260.0,
+            520.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "sensor_width": {
+          "kind": "constant",
+          "value": 36.0
+        },
+        "type": "camera_3d"
+      },
+      "position": {
+        "x": 2300.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "0aee80dd-8e75-4ecb-ac3f-697bd15cdd03": {
+      "id": "0aee80dd-8e75-4ecb-ac3f-697bd15cdd03",
+      "inputs": {},
+      "label": "Sun",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.949999988079071,
+          0.8799999952316284
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 2.200000047683716
+        },
+        "kind": "sun",
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            50.0,
+            -25.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": true,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "0b12af75-796b-4b01-9054-24dfef9270bb": {
+      "id": "0b12af75-796b-4b01-9054-24dfef9270bb",
+      "inputs": {
+        "background": "71122ef9-7579-4865-a14b-7063674d3360",
+        "foreground": "3455d4b1-ac21-48b0-ad5e-9f7f2bed5168"
+      },
+      "label": "Over",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 2990.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "3455d4b1-ac21-48b0-ad5e-9f7f2bed5168": {
+      "id": "3455d4b1-ac21-48b0-ad5e-9f7f2bed5168",
+      "inputs": {
+        "scene": "4e2689f4-b9e9-4a0f-ab49-73661fc29637"
+      },
+      "label": "Render",
+      "operation": {
+        "blur_samples": {
+          "kind": "constant",
+          "value": 6.0
+        },
+        "bounces": 4,
+        "camera": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "denoise": true,
+        "depth": false,
+        "motion_blur": {
+          "kind": "constant",
+          "value": 180.0
+        },
+        "occlusion": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "pass": "picture",
+        "quality": "preview",
+        "samples": 64,
+        "type": "render_scene"
+      },
+      "position": {
+        "x": 2760.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "3eb5c355-048c-4d38-8cd4-adce85f0dde6": {
+      "id": "3eb5c355-048c-4d38-8cd4-adce85f0dde6",
+      "inputs": {},
+      "label": "Studio",
+      "operation": {
+        "background": false,
+        "blur": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "frame": false,
+        "intensity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "environment_3d"
+      },
+      "position": {
+        "x": 1840.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "494823de-1e9e-4c35-84fc-743b9ce06903": {
+      "id": "494823de-1e9e-4c35-84fc-743b9ce06903",
+      "inputs": {},
+      "label": "Floor",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.10000000149011612,
+          0.10000000149011612,
+          0.10999999940395355
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "plane",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "placement": {
+          "position": [
+            0.0,
+            200.0,
+            0.0
+          ],
+          "rotation": [
+            90.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.6000000238418579
+        },
+        "shadow_catcher": false,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 5000.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 4000.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "4e2689f4-b9e9-4a0f-ab49-73661fc29637": {
+      "id": "4e2689f4-b9e9-4a0f-ab49-73661fc29637",
+      "inputs": {
+        "scene": "64b964c9-a903-4d39-932f-894c7a832d54",
+        "scene_2": "494823de-1e9e-4c35-84fc-743b9ce06903",
+        "scene_3": "0aee80dd-8e75-4ecb-ac3f-697bd15cdd03",
+        "scene_4": "cf9eadcd-eb0d-4092-bf6c-1f30e54600bf",
+        "scene_5": "0170146c-8c79-48f3-93d7-32120a4d9daa",
+        "scene_6": "3eb5c355-048c-4d38-8cd4-adce85f0dde6",
+        "scene_7": "6b2f797f-3054-4eb9-aea3-6273f2152979"
+      },
+      "label": "Scene",
+      "operation": {
+        "type": "merge_scenes"
+      },
+      "position": {
+        "x": 2530.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "59a3fd2a-0aec-4592-b00b-d5a29447c9d4": {
+      "id": "59a3fd2a-0aec-4592-b00b-d5a29447c9d4",
+      "inputs": {
+        "outline": "9614a03f-15c5-4eba-bd2b-03cc754eae20"
+      },
+      "label": "Word in 3D",
+      "operation": {
+        "aim_at": null,
+        "bevel": {
+          "kind": "constant",
+          "value": 7.0
+        },
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.949999988079071,
+          0.699999988079071,
+          0.3199999928474426
+        ],
+        "depth": {
+          "kind": "constant",
+          "value": 75.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "letters": {
+          "distance": 600.0,
+          "duration": 0.6000000238418579,
+          "ease": true,
+          "exit": null,
+          "motion": "none",
+          "stagger": 0.05999999865889549,
+          "start": 0.0,
+          "unit": "character"
+        },
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.2800000011920929
+        },
+        "round_bevel": true,
+        "type": "text_3d"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "64b964c9-a903-4d39-932f-894c7a832d54": {
+      "id": "64b964c9-a903-4d39-932f-894c7a832d54",
+      "inputs": {
+        "colliders": "494823de-1e9e-4c35-84fc-743b9ce06903",
+        "scene": "748b41a5-53a7-4116-add3-6aca7dd7d579"
+      },
+      "label": "Fall",
+      "operation": {
+        "bounce": {
+          "kind": "constant",
+          "value": 0.25
+        },
+        "burst": {
+          "kind": "constant",
+          "value": 450.0
+        },
+        "burst_reach": {
+          "kind": "constant",
+          "value": 600.0
+        },
+        "burst_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "burst_y": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "burst_z": {
+          "kind": "constant",
+          "value": -100.0
+        },
+        "detail": 48,
+        "drag": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "floor": false,
+        "floor_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "friction": {
+          "kind": "constant",
+          "value": 0.6000000238418579
+        },
+        "gravity": {
+          "kind": "constant",
+          "value": 3000.0
+        },
+        "seed": 0,
+        "spin": {
+          "kind": "constant",
+          "value": 1.5
+        },
+        "start": {
+          "kind": "constant",
+          "value": 1.2000000476837158
+        },
+        "type": "rigid_bodies_3d"
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "6b2f797f-3054-4eb9-aea3-6273f2152979": {
+      "id": "6b2f797f-3054-4eb9-aea3-6273f2152979",
+      "inputs": {},
+      "label": "Look here",
+      "operation": {
+        "placement": {
+          "position": [
+            0.0,
+            120.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "type": "marker_3d"
+      },
+      "position": {
+        "x": 2070.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "71122ef9-7579-4865-a14b-7063674d3360": {
+      "id": "71122ef9-7579-4865-a14b-7063674d3360",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          0.029999999329447746,
+          0.029999999329447746,
+          0.03999999910593033,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "748b41a5-53a7-4116-add3-6aca7dd7d579": {
+      "id": "748b41a5-53a7-4116-add3-6aca7dd7d579",
+      "inputs": {
+        "scene": "59a3fd2a-0aec-4592-b00b-d5a29447c9d4"
+      },
+      "label": "Break",
+      "operation": {
+        "focus": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "impact_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "impact_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "impact_z": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "inside": true,
+        "inside_colour": [
+          0.8999999761581421,
+          0.25,
+          0.05000000074505806
+        ],
+        "inside_glow": {
+          "kind": "constant",
+          "value": 2.5
+        },
+        "inside_roughness": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "pieces": 8,
+        "seed": 4,
+        "split": "letters_then_pieces",
+        "type": "fracture_3d"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "9614a03f-15c5-4eba-bd2b-03cc754eae20": {
+      "id": "9614a03f-15c5-4eba-bd2b-03cc754eae20",
+      "inputs": {},
+      "label": "Words",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "VEYLVIK",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 280.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 560.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "a7e4cc91-7834-4c6e-a1ae-72f799257b86": {
+      "id": "a7e4cc91-7834-4c6e-a1ae-72f799257b86",
+      "inputs": {
+        "image": "0b12af75-796b-4b01-9054-24dfef9270bb"
+      },
+      "label": "Glow",
+      "operation": {
+        "intensity": {
+          "kind": "constant",
+          "value": 0.4000000059604645
+        },
+        "knee": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "radius": {
+          "kind": "constant",
+          "value": 30.0
+        },
+        "streak": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "threshold": {
+          "kind": "constant",
+          "value": 1.2000000476837158
+        },
+        "tint": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "type": "bloom"
+      },
+      "position": {
+        "x": 3220.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "cf9eadcd-eb0d-4092-bf6c-1f30e54600bf": {
+      "id": "cf9eadcd-eb0d-4092-bf6c-1f30e54600bf",
+      "inputs": {},
+      "label": "Rim",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.699999988079071,
+          0.4000000059604645
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "kind": "sun",
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            35.0,
+            150.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "seed": 0,
+        "shadows": true,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 1610.0,
+        "y": 0.0
+      },
+      "version": 1
+    }
+  },
+  "output": "a7e4cc91-7834-4c6e-a1ae-72f799257b86",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

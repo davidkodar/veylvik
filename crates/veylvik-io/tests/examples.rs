@@ -12,16 +12,18 @@ fn the_example_projects_open_and_are_made_by_the_examples_builder() {
         let path = folder().join(name);
         let opened =
             Composition::load(&path).unwrap_or_else(|e| panic!("{name} does not open: {}", e.0));
-        // Compared without node ids, which are new each time the builder runs.
+        // Compared without node ids, which are new each time the builder runs: a setting
+        // that names a node (Aim at, Focus on) is compared by that node's label.
         let shape = |c: &Composition| {
             let mut nodes: Vec<_> = c
                 .nodes
                 .values()
                 .map(|n| {
-                    (
-                        n.label.clone(),
-                        serde_json::to_string(&n.operation).unwrap(),
-                    )
+                    let mut operation = serde_json::to_string(&n.operation).unwrap();
+                    for (id, named) in &c.nodes {
+                        operation = operation.replace(&id.to_string(), &named.label);
+                    }
+                    (n.label.clone(), operation)
                 })
                 .collect();
             nodes.sort();
@@ -42,6 +44,10 @@ fn the_example_projects_open_and_are_made_by_the_examples_builder() {
 #[ignore = "requires Vulkan"]
 fn the_example_projects_render() {
     let renderer = veylvik_render::Renderer::new().unwrap();
+    renderer.set_scene_renderer(std::sync::Arc::new(veylvik_render3d::Engine::with_cache(
+        renderer.device(),
+        None,
+    )));
     for (name, _) in veylvik_presets::examples::all().unwrap() {
         let composition = Composition::load(&folder().join(name)).unwrap();
         let plan = veylvik_render::Plan::compile(&composition).unwrap();

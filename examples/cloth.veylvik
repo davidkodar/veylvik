@@ -1,0 +1,1015 @@
+{
+  "frame_count": 192,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "height": 1080,
+  "nodes": {
+    "0e9ac514-cff5-4b04-87a8-e53384eaeed8": {
+      "id": "0e9ac514-cff5-4b04-87a8-e53384eaeed8",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          0.03500000014901161,
+          0.03999999910593033,
+          0.054999999701976776,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "1c0f5e91-09c6-4900-8e75-251dfa63762e": {
+      "id": "1c0f5e91-09c6-4900-8e75-251dfa63762e",
+      "inputs": {},
+      "label": "Pole",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.75,
+          0.75,
+          0.7799999713897705
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "cylinder",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "placement": {
+          "position": [
+            -210.0,
+            240.0,
+            -450.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.25
+        },
+        "shadow_catcher": false,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 17.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 750.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 17.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "1e32bb69-ef1a-4d84-9e52-f44fdbbae58d": {
+      "id": "1e32bb69-ef1a-4d84-9e52-f44fdbbae58d",
+      "inputs": {},
+      "label": "Sun",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.949999988079071,
+          0.8799999952316284
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 2.4000000953674316
+        },
+        "kind": "sun",
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            42.0,
+            -35.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": true,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 2300.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "246023ff-38fb-40fd-b248-3999e35de51c": {
+      "id": "246023ff-38fb-40fd-b248-3999e35de51c",
+      "inputs": {},
+      "label": "Ball",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.8500000238418579,
+          0.800000011920929,
+          0.699999988079071
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "sphere",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "placement": {
+          "position": [
+            310.0,
+            400.0,
+            60.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.4000000059604645
+        },
+        "shadow_catcher": false,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 280.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 280.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 280.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "5913a9aa-3c41-42d0-a5c6-4631fb1d17c0": {
+      "id": "5913a9aa-3c41-42d0-a5c6-4631fb1d17c0",
+      "inputs": {
+        "colliders": "caeea064-36b2-438d-9006-fc57b86f9f73",
+        "scene": "a7ec2203-7843-42a9-b2e3-5c396693739d"
+      },
+      "label": "Sheet cloth",
+      "operation": {
+        "air": {
+          "kind": "constant",
+          "value": 1.5
+        },
+        "bend": {
+          "kind": "constant",
+          "value": 0.15000000596046448
+        },
+        "detail": 52,
+        "drag": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "floor": true,
+        "floor_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "friction": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "gravity": {
+          "kind": "constant",
+          "value": 3000.0
+        },
+        "gusts": {
+          "kind": "constant",
+          "value": 0.30000001192092896
+        },
+        "pin": "none",
+        "seed": 0,
+        "self_collision": true,
+        "start": {
+          "kind": "constant",
+          "value": 1.2000000476837158
+        },
+        "stretch": {
+          "kind": "constant",
+          "value": 0.05000000074505806
+        },
+        "thickness": {
+          "kind": "constant",
+          "value": 3.0
+        },
+        "type": "cloth_3d",
+        "wind_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "wind_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "wind_z": {
+          "kind": "constant",
+          "value": 0.0
+        }
+      },
+      "position": {
+        "x": 2070.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "64a7f345-e9be-4f6d-81ab-6cd3df1edc51": {
+      "id": "64a7f345-e9be-4f6d-81ab-6cd3df1edc51",
+      "inputs": {},
+      "label": "Camera",
+      "operation": {
+        "aim_at": "d782f6f5-31a1-471e-a761-54726c6fee1c",
+        "f_stop": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "focal_length": {
+          "kind": "constant",
+          "value": 50.0
+        },
+        "focus_distance": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "focus_on": null,
+        "orbit": null,
+        "placement": {
+          "position": [
+            150.0,
+            -260.0,
+            125.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "sensor_width": {
+          "kind": "constant",
+          "value": 36.0
+        },
+        "type": "camera_3d"
+      },
+      "position": {
+        "x": 2760.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "65d597c9-66ca-459f-bf60-43ef5ff56f4d": {
+      "id": "65d597c9-66ca-459f-bf60-43ef5ff56f4d",
+      "inputs": {
+        "scene": "5913a9aa-3c41-42d0-a5c6-4631fb1d17c0",
+        "scene_2": "c2055c5b-25b7-4862-9244-8cdaac1a5fcc",
+        "scene_3": "1e32bb69-ef1a-4d84-9e52-f44fdbbae58d",
+        "scene_4": "64a7f345-e9be-4f6d-81ab-6cd3df1edc51",
+        "scene_5": "c6942fa4-b9b0-453e-b50e-7789d292afe5",
+        "scene_6": "caeea064-36b2-438d-9006-fc57b86f9f73",
+        "scene_7": "1c0f5e91-09c6-4900-8e75-251dfa63762e"
+      },
+      "label": "Scene",
+      "operation": {
+        "type": "merge_scenes"
+      },
+      "position": {
+        "x": 2990.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "75563067-3b12-4e44-8753-1fd4c9fb3d91": {
+      "id": "75563067-3b12-4e44-8753-1fd4c9fb3d91",
+      "inputs": {},
+      "label": "Floor",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.14000000059604645,
+          0.12999999523162842,
+          0.11999999731779099
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "plane",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "placement": {
+          "position": [
+            0.0,
+            540.0,
+            0.0
+          ],
+          "rotation": [
+            90.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.8500000238418579
+        },
+        "shadow_catcher": false,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 4500.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 3500.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "75f0dda7-aa04-4e86-a2e3-c49776274007": {
+      "id": "75f0dda7-aa04-4e86-a2e3-c49776274007",
+      "inputs": {
+        "scene": "65d597c9-66ca-459f-bf60-43ef5ff56f4d"
+      },
+      "label": "Render",
+      "operation": {
+        "blur_samples": {
+          "kind": "constant",
+          "value": 6.0
+        },
+        "bounces": 4,
+        "camera": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "denoise": true,
+        "depth": false,
+        "motion_blur": {
+          "kind": "constant",
+          "value": 180.0
+        },
+        "occlusion": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "pass": "picture",
+        "quality": "preview",
+        "samples": 64,
+        "type": "render_scene"
+      },
+      "position": {
+        "x": 3220.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "a7ec2203-7843-42a9-b2e3-5c396693739d": {
+      "id": "a7ec2203-7843-42a9-b2e3-5c396693739d",
+      "inputs": {},
+      "label": "Sheet",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.07999999821186066,
+          0.2199999988079071,
+          0.699999988079071
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "plane",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "placement": {
+          "position": [
+            430.0,
+            -130.0,
+            80.0
+          ],
+          "rotation": [
+            90.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.75
+        },
+        "shadow_catcher": false,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 650.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 650.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c2055c5b-25b7-4862-9244-8cdaac1a5fcc": {
+      "id": "c2055c5b-25b7-4862-9244-8cdaac1a5fcc",
+      "inputs": {
+        "colliders": "1c0f5e91-09c6-4900-8e75-251dfa63762e",
+        "scene": "c89c974e-3f7a-43be-8ffb-1aa8d1985c8a"
+      },
+      "label": "Banner cloth",
+      "operation": {
+        "air": {
+          "kind": "constant",
+          "value": 1.5
+        },
+        "bend": {
+          "kind": "constant",
+          "value": 0.15000000596046448
+        },
+        "detail": 44,
+        "drag": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "floor": false,
+        "floor_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "friction": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "gravity": {
+          "kind": "constant",
+          "value": 3000.0
+        },
+        "gusts": {
+          "kind": "constant",
+          "value": 0.4000000059604645
+        },
+        "pin": "left_edge",
+        "seed": 0,
+        "self_collision": true,
+        "start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "stretch": {
+          "kind": "constant",
+          "value": 0.05000000074505806
+        },
+        "thickness": {
+          "kind": "constant",
+          "value": 3.0
+        },
+        "type": "cloth_3d",
+        "wind_x": {
+          "kind": "constant",
+          "value": 2800.0
+        },
+        "wind_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "wind_z": {
+          "kind": "constant",
+          "value": 250.0
+        }
+      },
+      "position": {
+        "x": 1840.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c6942fa4-b9b0-453e-b50e-7789d292afe5": {
+      "id": "c6942fa4-b9b0-453e-b50e-7789d292afe5",
+      "inputs": {},
+      "label": "Fill",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          0.5,
+          0.6499999761581421,
+          1.0
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "kind": "sun",
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            20.0,
+            140.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": true,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 2530.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c89c974e-3f7a-43be-8ffb-1aa8d1985c8a": {
+      "id": "c89c974e-3f7a-43be-8ffb-1aa8d1985c8a",
+      "inputs": {},
+      "label": "Banner",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.75,
+          0.05000000074505806,
+          0.03999999910593033
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "plane",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "placement": {
+          "position": [
+            43.0,
+            10.0,
+            -450.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.699999988079071
+        },
+        "shadow_catcher": false,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 490.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 290.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c9c2fb67-a5a0-4718-8919-37ba290271a8": {
+      "id": "c9c2fb67-a5a0-4718-8919-37ba290271a8",
+      "inputs": {
+        "background": "0e9ac514-cff5-4b04-87a8-e53384eaeed8",
+        "foreground": "75f0dda7-aa04-4e86-a2e3-c49776274007"
+      },
+      "label": "Over",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 3450.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "caeea064-36b2-438d-9006-fc57b86f9f73": {
+      "id": "caeea064-36b2-438d-9006-fc57b86f9f73",
+      "inputs": {
+        "scene": "75563067-3b12-4e44-8753-1fd4c9fb3d91",
+        "scene_2": "246023ff-38fb-40fd-b248-3999e35de51c",
+        "scene_3": "d782f6f5-31a1-471e-a761-54726c6fee1c"
+      },
+      "label": "Solids",
+      "operation": {
+        "type": "merge_scenes"
+      },
+      "position": {
+        "x": 1610.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "d782f6f5-31a1-471e-a761-54726c6fee1c": {
+      "id": "d782f6f5-31a1-471e-a761-54726c6fee1c",
+      "inputs": {},
+      "label": "Box",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.44999998807907104,
+          0.5,
+          0.5799999833106995
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "cube",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "placement": {
+          "position": [
+            570.0,
+            445.0,
+            110.0
+          ],
+          "rotation": [
+            0.0,
+            30.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.4000000059604645
+        },
+        "shadow_catcher": false,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 190.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 190.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 190.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    }
+  },
+  "output": "c9c2fb67-a5a0-4718-8919-37ba290271a8",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

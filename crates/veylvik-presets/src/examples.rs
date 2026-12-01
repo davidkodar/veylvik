@@ -1,8 +1,10 @@
 //! The example projects in the repository's `examples` folder, built from document nodes so
-//! they can be made again whenever the format moves on: each shows one way of working with the
-//! motion design nodes, small enough to read node by node.
+//! they can be made again whenever the format moves on: each shows one way of working (motion
+//! design here, 3D, particles and simulations in `scenes`), small enough to read node by node.
 use serde_json::{Value, json};
 use veylvik_document::{Composition, Node, NodeId, Operation, Result, Time, registry};
+
+mod scenes;
 
 /// Every example: its file name and its composition.
 pub fn all() -> Result<Vec<(&'static str, Composition)>> {
@@ -11,6 +13,10 @@ pub fn all() -> Result<Vec<(&'static str, Composition)>> {
         ("shapes-and-rings.veylvik", shapes_and_rings()?),
         ("growing-tree.veylvik", growing_tree()?),
         ("along-a-path.veylvik", along_a_path()?),
+        ("gold-letters.veylvik", scenes::gold_letters()?),
+        ("particle-word.veylvik", scenes::particle_word()?),
+        ("breaking-word.veylvik", scenes::breaking_word()?),
+        ("cloth.veylvik", scenes::cloth()?),
     ])
 }
 
