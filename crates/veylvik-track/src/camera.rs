@@ -473,9 +473,31 @@ pub fn scene(doc: &Composition, request: &Request, outcome: &Outcome) -> Result<
     commands.push(Command::Put {
         node: Box::new(grain),
     });
+    let over_id = over.id;
     commands.push(Command::Put {
         node: Box::new(over),
     });
+    // The 3D goes into the picture at once: whatever showed the footage shows it with
+    // the 3D over it (the output, or a node that read it), so an export has the 3D in
+    // it. What reads the footage to analyse it (a planar track, a grain plate) keeps
+    // the plain footage.
+    for consumer in doc.nodes.values() {
+        if matches!(consumer.operation, Operation::PlanarTrack(_)) {
+            continue;
+        }
+        for (port, from) in &consumer.inputs {
+            if *from == request.source && port != "plate" {
+                commands.push(Command::Connect {
+                    id: consumer.id,
+                    input: port.clone(),
+                    source: Some(over_id),
+                });
+            }
+        }
+    }
+    if doc.output == request.source {
+        commands.push(Command::Output { id: over_id });
+    }
     let points = solved
         .points
         .iter()

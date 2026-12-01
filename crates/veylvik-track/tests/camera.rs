@@ -284,6 +284,25 @@ fn tracks_rendered_footage_and_solves_its_camera() {
     );
     let mut project = Document::new(doc.clone()).unwrap();
     project.apply(project.revision(), &built.commands).unwrap();
+    // What showed the footage shows it with the 3D over it.
+    let composite: veylvik_document::NodeId =
+        built.report["composite"].as_str().unwrap().parse().unwrap();
+    if doc.output == request.source {
+        assert_eq!(project.snapshot().output, composite);
+    }
+    for node in project.snapshot().nodes.values() {
+        if node.id != composite
+            && !matches!(node.operation, veylvik_document::Operation::PlanarTrack(_))
+        {
+            assert!(
+                node.inputs
+                    .iter()
+                    .all(|(port, from)| *from != request.source || port == "plate"),
+                "{} still reads the plain footage",
+                node.label
+            );
+        }
+    }
     let (mut sum, mut n) = (0.0, 0usize);
     for f in (0..FRAMES).step_by(3) {
         let at = Time::at_frame(f as i64, rate).unwrap();
