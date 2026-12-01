@@ -1530,6 +1530,9 @@ fn reads_as_motion(node: &Node, port: &str) -> bool {
         || ((port == "path" || port == "parent") && matches!(node.operation, Operation::Affine(_)))
         // A Repeat node's path to spread its copies along.
         || (port == "path" && matches!(node.operation, Operation::Repeat(_)))
+        // A 3D text's outline: the words' (or shapes') outline is extruded, the picture of
+        // them is never seen through it.
+        || (port == "outline" && matches!(node.operation, Operation::Text3d(_)))
 }
 /// Whether a node's result depends on nodes it reads as motion: it is never shared with a
 /// twin of the same settings nor passed over as doing nothing.
