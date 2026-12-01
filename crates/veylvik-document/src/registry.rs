@@ -473,6 +473,11 @@ impl NodeType {
         if self.type_id == "image_card" || self.type_id == "volume_3d" {
             value["colour"] = json!([1.0_f32, 1.0_f32, 1.0_f32]);
         }
+        // A volume glows hydrogen's red where it is thin and oxygen's teal in its cores.
+        if self.type_id == "volume_3d" {
+            value["glow_colour"] = json!([1.0_f32, 0.25_f32, 0.3_f32]);
+            value["core_colour"] = json!([0.3_f32, 0.85_f32, 0.8_f32]);
+        }
         // A new Material is gold, lit and finished to look like it.
         if self.type_id == "material"
             && let Ok(crate::Operation::Material(mut material)) =

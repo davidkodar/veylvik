@@ -314,7 +314,7 @@ impl Engine {
             (None, None) => None,
         };
         // The scene's volumes, as the preview reads them.
-        let media: Vec<[[f32; 4]; 8]> = scene
+        let media: Vec<[[f32; 4]; 10]> = scene
             .volumes
             .iter()
             .filter_map(|v| crate::volumes::medium(v).packed())

@@ -3,7 +3,7 @@
 // eight vec4s (MEDIUM_VEC4S, packed by veylvik-trace's `Medium`) from its own buffer and
 // calls `medium_of`. Distances are scene units (pixels at the home view); density is the
 // medium's extinction per unit of length in the world.
-const MEDIUM_VEC4S: u32 = 8u;
+const MEDIUM_VEC4S: u32 = 10u;
 struct Medium {
     // World to the volume's own box frame, as rows (x = dot(row, (p, 1))).
     to_box: mat3x4<f32>,
@@ -25,9 +25,15 @@ struct Medium {
     seed: u32,
     // How far the noise has drifted, in the box frame.
     drift: vec3<f32>,
+    // The light it gives off where thin, with its strength; the colour of its densest parts.
+    glow_colour: vec3<f32>,
+    glow: f32,
+    core_colour: vec3<f32>,
+    // How far its noise is drawn out into filaments and sheets (0 to 1).
+    wisps: f32,
 }
-fn medium_of(a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, a4: vec4<f32>, a5: vec4<f32>, a6: vec4<f32>, a7: vec4<f32>) -> Medium {
-    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz);
+fn medium_of(a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, a4: vec4<f32>, a5: vec4<f32>, a6: vec4<f32>, a7: vec4<f32>, a8: vec4<f32>, a9: vec4<f32>) -> Medium {
+    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a8.xyz, a8.w, a9.xyz, a9.w);
 }
 fn medium_local(m: Medium, p: vec3<f32>) -> vec3<f32> {
     return vec4<f32>(p, 1.0) * m.to_box;
@@ -80,6 +86,14 @@ fn medium_fbm(p: vec3<f32>, detail: f32, seed: u32) -> f32 {
     return sum / max(weight, 1e-6);
 }
 // The extinction (per world unit) at world point `p`.
+// How far inside its shape a point in its own frame is: 1 at the middle, 0 at the edge,
+// below 0 outside (the ground's bottom does not count as an edge).
+fn medium_edge(m: Medium, q: vec3<f32>) -> f32 {
+    if m.shape == 1u { return 1.0 - length(q / m.half); }
+    let a = abs(q) / m.half;
+    if m.shape == 2u { return 1.0 - max(max(a.x, a.z), select(0.0, a.y, q.y < 0.0)); }
+    return 1.0 - max(max(a.x, a.y), a.z);
+}
 fn medium_density(m: Medium, p: vec3<f32>) -> f32 {
     let q = medium_local(m, p);
     var edge: f32;
@@ -104,15 +118,39 @@ fn medium_density(m: Medium, p: vec3<f32>) -> f32 {
     if m.noise > 0.0 {
         // The noise, with more contrast, eats into the medium where it fades towards its
         // edges (as cloud renderers shape clouds): wisps at the edges, clumps inside.
-        let n = clamp((medium_fbm((q + m.drift) / m.noise_size, m.detail, m.seed) - 0.5) * 2.5 + 0.5, 0.0, 1.0);
+        let base = (q + m.drift) / m.noise_size;
+        var raw = medium_fbm(base, m.detail, m.seed);
+        if m.wisps > 0.0 {
+            // Bent through itself (two coarse noises push it about), then folded into
+            // ridges: stretched filaments and sheets, as glowing gas and torn smoke are.
+            let shove = vec3<f32>(
+                medium_fbm(base * 0.6 + vec3<f32>(31.4, 0.0, 0.0), 2.0, m.seed + 101u),
+                medium_fbm(base * 0.6 + vec3<f32>(0.0, 57.1, 0.0), 2.0, m.seed + 211u),
+                medium_fbm(base * 0.6 + vec3<f32>(0.0, 0.0, 93.7), 2.0, m.seed + 307u)) - vec3<f32>(0.5);
+            let bent = medium_fbm(base + shove * (2.4 * m.wisps), m.detail, m.seed + 409u);
+            let ridge = 1.0 - abs(2.0 * bent - 1.0);
+            raw = mix(raw, ridge * ridge * ridge * 0.9 + 0.05, m.wisps);
+        }
+        let n = clamp((raw - 0.5) * 2.5 + 0.5, 0.0, 1.0);
         let eroded = clamp((n - (1.0 - fade)) / max(fade, 1e-3), 0.0, 1.0);
         shaped = mix(fade, 2.0 * eroded, m.noise);
+        // Filaments thin out towards the edge instead of ending at it.
+        shaped *= mix(1.0, fade, m.wisps);
     }
     return m.sigma * falloff * shaped;
 }
 // The most extinction anywhere in the volume (for drawing free paths through it).
 fn medium_most(m: Medium) -> f32 {
     return m.sigma * (1.0 + m.noise);
+}
+// The light it gives off per world unit at world point `p`, where its extinction is
+// `sigma`: in proportion to how dense it is there (a slab 100 units thick at its own
+// density glows about Glow bright), in its core colour towards its middle and its glow
+// colour farther out, as a nebula's hot heart lights oxygen and its outskirts hydrogen.
+fn medium_glow(m: Medium, p: vec3<f32>, sigma: f32) -> vec3<f32> {
+    if m.glow <= 0.0 || m.sigma <= 0.0 { return vec3<f32>(0.0); }
+    let core = smoothstep(0.3, 0.85, medium_edge(m, medium_local(m, p)));
+    return mix(m.glow_colour, m.core_colour, core) * (m.glow * 0.01 * sigma / m.sigma);
 }
 // The share of light it scatters (the rest of what it stops is absorbed), by colour.
 fn medium_albedo(m: Medium) -> vec3<f32> {

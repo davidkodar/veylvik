@@ -101,7 +101,7 @@ pub struct Job<'a> {
     /// The Gaussian splats SPLATS surfaces show, if any.
     pub splats: Option<SplatBuffers<'a>>,
     /// The scene's volumes, each `crate::Medium::packed`.
-    pub media: &'a [[[f32; 4]; 8]],
+    pub media: &'a [[[f32; 4]; 10]],
 }
 /// Gaussian splats on the GPU: 16 floats each (place and opacity, size, turn, colour), and
 /// their spherical harmonics past the first, as surfaces' `SplatColour` places them.

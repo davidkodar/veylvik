@@ -56,16 +56,40 @@ pub struct Volume3d {
     pub drift_z: Scalar,
     /// How far in from its edges it fades, as a share of its half size.
     pub softness: Scalar,
+    /// Light it gives off itself, as glowing gas does (0: none): a slab 100 pixels thick
+    /// at its density glows about this bright, more where it is denser.
+    #[serde(default = "zero")]
+    pub glow: Scalar,
+    /// The colour it glows away from its middle (linear RGB), as hydrogen's red in a
+    /// nebula's outskirts.
+    #[serde(default = "thin_glow")]
+    pub glow_colour: Track3,
+    /// The colour it glows towards its middle, as oxygen's teal at a nebula's hot heart.
+    #[serde(default = "core_glow")]
+    pub core_colour: Track3,
+    /// How far the noise is drawn out into filaments and sheets instead of puffs (0 to 1),
+    /// as glowing gas and torn smoke are.
+    #[serde(default = "zero")]
+    pub wisps: Scalar,
     /// Which noise; the same seed always gives the same clumps.
     #[serde(default)]
     pub seed: u32,
 }
 
+fn zero() -> Scalar {
+    0.0.into()
+}
+fn thin_glow() -> Track3 {
+    [1.0, 0.25, 0.3].into()
+}
+fn core_glow() -> Track3 {
+    [0.3, 0.85, 0.8].into()
+}
 pub static VOLUME_3D: NodeType = NodeType {
     type_id: "volume_3d",
     version: 1,
     label: "Volume",
-    description: "Smoke, mist, haze or dust filling a shape in a 3D scene: a see-through medium that the scene's lights shine into and through, so it glows where it is lit, is dark where objects shade it (light shafts through haze) and dims what is behind it. Shape box fills a box size_x by size_y by size_z pixels, sphere the ellipsoid within it, and ground lies on the box's bottom and thins upwards over its height, as mist on a field. Density is how thick it is (light going 100 pixels through it is dimmed to e to the minus density); Colour is the colour of the light it scatters, and Absorption the share it swallows instead (0 white smoke, 1 black soot). Forward sets which way it scatters: up to 1 most light goes on the way it was going, so haze glows looking towards the light, 0 evenly, below 0 back. Noise breaks it into wisps and clumps, Noise size pixels across at the largest, with Detail layers of finer noise, drifting at drift_x, drift_y and drift_z pixels a second; Softness fades it in from its edges; Seed picks the noise. It is placed like any part of the scene (position 0 is the frame's middle at depth 0) and casts no shadows on objects. Outputs a scene.",
+    description: "Smoke, mist, haze or dust filling a shape in a 3D scene: a see-through medium that the scene's lights shine into and through, so it glows where it is lit, is dark where objects shade it (light shafts through haze) and dims what is behind it. Shape box fills a box size_x by size_y by size_z pixels, sphere the ellipsoid within it, and ground lies on the box's bottom and thins upwards over its height, as mist on a field. Density is how thick it is (light going 100 pixels through it is dimmed to e to the minus density); Colour is the colour of the light it scatters, and Absorption the share it swallows instead (0 white smoke, 1 black soot). Forward sets which way it scatters: up to 1 most light goes on the way it was going, so haze glows looking towards the light, 0 evenly, below 0 back. Noise breaks it into wisps and clumps, Noise size pixels across at the largest, with Detail layers of finer noise, drifting at drift_x, drift_y and drift_z pixels a second; Softness fades it in from its edges; Seed picks the noise. Wisps (0 to 1) draws the noise out into stretched filaments and sheets instead of puffs, as glowing gas and torn smoke are (it costs about twice the noise). Glow makes it give off light itself, as the gas of a nebula does, in proportion to how dense it is at each point: a slab 100 pixels thick glows about Glow bright; it glows Core colour towards its middle and Glow colour farther out (oxygen's teal at a nebula's hot heart and hydrogen's red in its outskirts, by default). Glowing light needs no scene light, is seen in front of and through the rest of the medium, and lights nothing else. It is placed like any part of the scene (position 0 is the frame's middle at depth 0) and casts no shadows on objects. Outputs a scene.",
     inputs: &[],
     optional: &[],
     output: PortKind::Scene,
@@ -86,6 +110,10 @@ pub static VOLUME_3D: NodeType = NodeType {
         scalar("drift_y", "pixels a second", -100_000.0, 100_000.0, 0.0),
         scalar("drift_z", "pixels a second", -100_000.0, 100_000.0, 0.0),
         scalar("softness", "factor", 0.0, 1.0, 0.3),
+        scalar("wisps", "factor", 0.0, 1.0, 0.0),
+        scalar("glow", "factor", 0.0, 1000.0, 0.0),
+        other("glow_colour", ParameterKind::Colour3, "linear RGB"),
+        other("core_colour", ParameterKind::Colour3, "linear RGB"),
         other("seed", ParameterKind::Seed, "integer"),
     ],
 };
@@ -95,6 +123,6 @@ node!(
     VOLUME_3D,
     [
         size_x, size_y, size_z, density, absorption, forward, noise, noise_size, detail, drift_x,
-        drift_y, drift_z, softness
+        drift_y, drift_z, softness, wisps, glow
     ]
 );

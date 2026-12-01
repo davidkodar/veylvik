@@ -125,3 +125,106 @@ fn haze_glows_where_lit_and_is_dark_in_an_objects_shadow() {
         glow[1]
     );
 }
+
+/// A volume that only swallows light (no scene lights reach it), glowing `glow`; with
+/// `wisps`, broken by noise drawn out into filaments.
+fn glowing(renderer: &Renderer, quality: SceneQuality, glow: f32) -> Vec<[f32; 4]> {
+    glowing_with(renderer, quality, glow, None)
+}
+fn glowing_with(
+    renderer: &Renderer,
+    quality: SceneQuality,
+    glow: f32,
+    wisps: Option<f32>,
+) -> Vec<[f32; 4]> {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let mut gas = op(&VOLUME_3D);
+    if let Operation::Volume3d(v) = &mut gas {
+        v.size_x = 400.0.into();
+        v.size_y = 300.0.into();
+        v.size_z = 200.0.into();
+        v.noise = 0.0.into();
+        v.softness = 0.0.into();
+        v.density = 0.5.into();
+        v.absorption = 1.0.into();
+        v.glow = glow.into();
+        if let Some(wisps) = wisps {
+            v.noise = 1.0.into();
+            v.noise_size = 60.0.into();
+            v.wisps = wisps.into();
+        }
+    }
+    let gas = add(&mut doc, gas, &[]);
+    let scene = add(&mut doc, op(&MERGE_SCENES), &[("scene", gas)]);
+    let mut render = op(&RENDER_SCENE);
+    if let Operation::RenderScene(r) = &mut render {
+        r.quality = quality;
+        r.samples = 256;
+    }
+    doc.output = add(&mut doc, render, &[("scene", scene)]);
+    renderer
+        .render_frame(
+            &Plan::compile(&doc).unwrap(),
+            RenderRequest::full(Time::new(0, 1).unwrap()),
+            &ImageInputs::default(),
+        )
+        .unwrap()
+        .pixels
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn a_glowing_volume_shines_by_itself_alike_in_the_preview_and_traced() {
+    let renderer = renderer();
+    let mut seen = Vec::new();
+    for quality in [SceneQuality::Preview, SceneQuality::PathTraced] {
+        let dark = mean(
+            &glowing(&renderer, quality, 0.0),
+            W / 2 - 10,
+            W / 2 + 10,
+            H / 2 - 10,
+            H / 2 + 10,
+        );
+        let glow = glowing(&renderer, quality, 1.0);
+        let lit = mean(&glow, W / 2 - 10, W / 2 + 10, H / 2 - 10, H / 2 + 10);
+        let outer = mean(&glow, 0, 12, H / 2 - 10, H / 2 + 10);
+        eprintln!("{quality:?}: without glow {dark:?}, with {lit:?}, towards the edge {outer:?}");
+        // Through 200 pixels at density 0.5 the glow adds up to about 2 x (1 - 1/e).
+        let light = |c: [f32; 4]| c[0] + c[1] + c[2];
+        assert!(light(lit) > 1.6 && light(lit) < 4.0, "{quality:?}: {lit:?}");
+        assert!(lit[0] > dark[0] + 0.5, "{quality:?}: {dark:?} {lit:?}");
+        // Oxygen's teal towards the middle, hydrogen's red farther out.
+        assert!(
+            lit[1] / lit[0] > outer[1] / outer[0] + 0.05,
+            "{quality:?}: middle {lit:?}, edge {outer:?}"
+        );
+        seen.push(lit[0]);
+    }
+    assert!(
+        (seen[0] - seen[1]).abs() < 0.15 * seen[1],
+        "preview and traced glow alike: {seen:?}"
+    );
+}
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn wispy_gas_is_drawn_out_alike_in_the_preview_and_traced() {
+    let renderer = renderer();
+    let whole = |p: &[[f32; 4]]| mean(p, 20, W - 20, 10, H - 10);
+    let puffs = glowing_with(&renderer, SceneQuality::Preview, 1.0, Some(0.0));
+    let wisps = glowing_with(&renderer, SceneQuality::Preview, 1.0, Some(1.0));
+    let traced = glowing_with(&renderer, SceneQuality::PathTraced, 1.0, Some(1.0));
+    let (a, b, c) = (whole(&puffs), whole(&wisps), whole(&traced));
+    eprintln!("puffs {a:?}, wisps {b:?}, traced wisps {c:?}");
+    // Drawn out, the gas is another shape: the picture changes a good deal.
+    let moved = puffs
+        .iter()
+        .zip(&wisps)
+        .filter(|(p, q)| (p[0] - q[0]).abs() > 0.05)
+        .count();
+    assert!(moved > (W * H / 4) as usize, "{moved}");
+    assert!(b[0] > 0.02, "it still glows: {b:?}");
+    assert!(
+        (b[0] - c[0]).abs() < 0.15 * c[0],
+        "preview {b:?} vs traced {c:?}"
+    );
+}

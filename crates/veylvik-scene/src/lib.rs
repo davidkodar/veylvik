@@ -241,6 +241,12 @@ pub struct Volume {
     pub drift: [f32; 3],
     pub softness: f32,
     pub seed: u32,
+    /// Light it gives off (0: none), and its colour where thin and where densest.
+    pub glow: f32,
+    pub glow_colour: [f32; 3],
+    pub core_colour: [f32; 3],
+    /// How far its noise is drawn out into filaments (0 to 1).
+    pub wisps: f32,
 }
 #[derive(Debug, Clone, Default)]
 pub struct Scene {
@@ -1196,6 +1202,10 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 ],
                 softness: v.softness.at(time)?.clamp(0.0, 1.0),
                 seed: v.seed,
+                glow: v.glow.at(time)?.max(0.0),
+                glow_colour: v.glow_colour.at(time)?.map(|c| c.max(0.0)),
+                core_colour: v.core_colour.at(time)?.map(|c| c.max(0.0)),
+                wisps: v.wisps.at(time)?.clamp(0.0, 1.0),
             });
         }
         // Nothing to draw: only a place to aim, focus and face at.

@@ -28,6 +28,10 @@ pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
         detail: v.detail,
         seed: v.seed,
         drift: v.drift,
+        glow: v.glow,
+        glow_colour: v.glow_colour,
+        core_colour: v.core_colour,
+        wisps: v.wisps,
     }
 }
 /// The scene's media packed for the shared WGSL, those whose placing can be undone.

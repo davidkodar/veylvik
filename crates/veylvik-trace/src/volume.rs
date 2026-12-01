@@ -31,10 +31,17 @@ pub struct Medium {
     pub detail: f32,
     pub seed: u32,
     pub drift: [f32; 3],
+    /// Light it gives off: per world unit at its density, in proportion to how dense it is
+    /// (0: none); its colour where thin and where densest.
+    pub glow: f32,
+    pub glow_colour: [f32; 3],
+    pub core_colour: [f32; 3],
+    /// How far its noise is drawn out into filaments and sheets (0 to 1).
+    pub wisps: f32,
 }
 impl Medium {
-    /// The eight vec4s `medium_of` reads, or None when its placing cannot be undone (flat).
-    pub fn packed(&self) -> Option<[[f32; 4]; 8]> {
+    /// The ten vec4s `medium_of` reads, or None when its placing cannot be undone (flat).
+    pub fn packed(&self) -> Option<[[f32; 4]; 10]> {
         let to_box = crate::scene::affine_inverse(&self.world)?;
         let shape = match self.shape {
             Shape::Box => 0.0,
@@ -63,6 +70,18 @@ impl Medium {
                 0.0,
             ],
             [dx, dy, dz, 0.0],
+            [
+                self.glow_colour[0],
+                self.glow_colour[1],
+                self.glow_colour[2],
+                self.glow.max(0.0),
+            ],
+            [
+                self.core_colour[0],
+                self.core_colour[1],
+                self.core_colour[2],
+                self.wisps.clamp(0.0, 1.0),
+            ],
         ])
     }
 }

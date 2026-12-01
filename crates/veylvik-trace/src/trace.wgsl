@@ -784,7 +784,7 @@ fn feathered(l: Light, x: f32, y: f32) -> f32 {
 // ---- volumes (volume.wgsl says what a medium is at a point) ----
 fn medium_k(k: u32) -> Medium {
     let b = frame.volumes.x + MEDIUM_VEC4S * k;
-    return medium_of(data[b], data[b + 1u], data[b + 2u], data[b + 3u], data[b + 4u], data[b + 5u], data[b + 6u], data[b + 7u]);
+    return medium_of(data[b], data[b + 1u], data[b + 2u], data[b + 3u], data[b + 4u], data[b + 5u], data[b + 6u], data[b + 7u], data[b + 8u], data[b + 9u]);
 }
 // Where along a ray before `far` the media lie, and the most extinction anywhere there.
 struct Reach { start: f32, end: f32, most: f32 }
@@ -824,9 +824,11 @@ fn media_through(o: vec3<f32>, d: vec3<f32>, far: f32) -> f32 {
 }
 // Where a ray is first scattered or absorbed by the media before `far` (delta tracking),
 // and by which medium; `found` false when it gets through.
-struct Event { t: f32, medium: u32, found: bool }
+// `glow` is the light the media give off along the way to the event (or through), an
+// unbiased estimate: at every tentative step, their glow over the most extinction.
+struct Event { t: f32, medium: u32, found: bool, glow: vec3<f32> }
 fn media_event(o: vec3<f32>, d: vec3<f32>, far: f32) -> Event {
-    var e = Event(far, 0u, false);
+    var e = Event(far, 0u, false, vec3<f32>(0.0));
     if frame.volumes.y == 0u { return e; }
     let r = media_reach(o, d, far);
     if r.end <= r.start || r.most <= 0.0 { return e; }
@@ -835,14 +837,20 @@ fn media_event(o: vec3<f32>, d: vec3<f32>, far: f32) -> Event {
         t -= log(1.0 - random()) / r.most;
         if t >= r.end { return e; }
         let p = o + d * t;
-        let total = media_density(p);
+        var total = 0.0;
+        for (var k = 0u; k < frame.volumes.y; k++) {
+            let m = medium_k(k);
+            let sigma = medium_density(m, p);
+            total += sigma;
+            e.glow += medium_glow(m, p, sigma) / r.most;
+        }
         if random() * r.most < total {
             // Which medium: in proportion to its share of the extinction here.
             var pick = random() * total;
             for (var k = 0u; k < frame.volumes.y; k++) {
                 pick -= medium_density(medium_k(k), p);
                 if pick <= 0.0 || k + 1u == frame.volumes.y {
-                    return Event(t, k, true);
+                    return Event(t, k, true, e.glow);
                 }
             }
         }
@@ -1130,6 +1138,12 @@ fn path(px: vec2<f32>) -> Seen {
         var stop = Stopped(vec3<f32>(0.0), min(h.t, lit.w), false);
         if has_splats() { stop = through_splats(o, d, min(h.t, lit.w)); }
         let event = media_event(o, d, stop.t);
+        // The media's own glow along the way, dimmed by what came before.
+        if any(event.glow > vec3<f32>(0.0)) {
+            var add = through * event.glow;
+            if limit > 0.0 && bounce > 0u { add = min(add, vec3<f32>(limit)); }
+            colour += add;
+        }
         if event.found {
             let m = medium_k(event.medium);
             let p = o + d * event.t;

@@ -19,7 +19,7 @@ struct Fog {
 
 fn medium_at(k: u32) -> Medium {
     let b = MEDIUM_VEC4S * k;
-    return medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u]);
+    return medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u]);
 }
 // The light reaching `p` from light `i` as irradiance on a surface facing it (its colour
 // times pi, as surfaces are lit), and the way to it; w is how far it is.
@@ -157,7 +157,8 @@ fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {
                 let depth = through_media(q, a.toward, a.far, jitter);
                 lit += a.light * seen * scattered_from(m.forward, -a.toward, -d, depth);
             }
-            scattered += albedo * lit;
+            // Its own glow, a source along the ray like the light it scatters.
+            scattered += albedo * lit + medium_glow(m, q, sigma);
         }
         // This step's light, dimmed by what lies before it, and its own dimming.
         let dim = exp(-extinction * step);
