@@ -150,13 +150,23 @@ impl Recovery {
             Err(error) => (Vec::new(), Some(error.to_string())),
         };
         let error = failure.or(error);
+        // Opens by itself for copies it has not offered before: once offered, a copy
+        // waits under File > Recover unsaved work instead of covering every start.
+        let offered = offered(&store);
+        let others: Vec<NodeId> = entries
+            .iter()
+            .map(|entry| entry.id)
+            .filter(|id| *id != project.session && Some(*id) != project.recovery_origin)
+            .collect();
+        let new = others.iter().any(|id| !offered.contains(id));
+        if new {
+            remember_offered(&store, &others);
+        }
         Self {
             enabled: true,
             interval: Duration::from_secs(10),
             store,
-            open: entries.iter().any(|entry| {
-                entry.id != project.session && Some(entry.id) != project.recovery_origin
-            }) || error.is_some(),
+            open: new || error.is_some(),
             entries,
             worker,
             id: project.session,
@@ -280,6 +290,21 @@ impl Recovery {
         restore
     }
 }
+/// The file naming the copies already offered at a start.
+fn offered_file(store: &Store) -> PathBuf {
+    store.directory().join("offered.txt")
+}
+fn offered(store: &Store) -> std::collections::BTreeSet<NodeId> {
+    std::fs::read_to_string(offered_file(store))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| line.trim().parse().ok())
+        .collect()
+}
+fn remember_offered(store: &Store, ids: &[NodeId]) {
+    let text: String = ids.iter().map(|id| format!("{id}\n")).collect();
+    let _ = std::fs::write(offered_file(store), text);
+}
 pub fn default_store() -> Result<Store, String> {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
@@ -322,6 +347,30 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    #[test]
+    fn copies_offered_once_do_not_open_the_window_again() {
+        let root =
+            std::env::temp_dir().join(format!("veylvik-recovery-offered-{}", NodeId::new_v4()));
+        let store = Store::new(root.clone());
+        store
+            .write(NodeId::new_v4(), &veylvik_document::demo(), &root)
+            .unwrap();
+        let project = Project::open(None).unwrap();
+        let first = Recovery::new(store.clone(), &project, egui::Context::default());
+        assert!(first.open);
+        drop(first);
+        let project = Project::open(None).unwrap();
+        let again = Recovery::new(store.clone(), &project, egui::Context::default());
+        assert!(!again.open, "an offered copy opened the window again");
+        // A new copy opens it again.
+        drop(again);
+        store
+            .write(NodeId::new_v4(), &veylvik_document::demo(), &root)
+            .unwrap();
+        let project = Project::open(None).unwrap();
+        assert!(Recovery::new(store.clone(), &project, egui::Context::default()).open);
+        std::fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn restored_work_keeps_one_copy_once_it_has_its_own() {
         let root =

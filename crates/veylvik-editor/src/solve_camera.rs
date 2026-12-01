@@ -323,17 +323,17 @@ impl Studio {
             .as_str()
             .and_then(|s| s.parse::<NodeId>().ok())
             .and_then(|id| doc.nodes.get(&id));
-        let size = doc.width as f32 / 8.0;
-        let at = match ground.map(|g| &g.operation) {
+        let time = self.project.time().map_err(|e| e.to_string())?;
+        let (at, size) = match ground.map(|g| &g.operation) {
             Some(Operation::Shape3d(g)) => {
-                let p = g
-                    .placement
-                    .position
-                    .at(self.project.time().map_err(|e| e.to_string())?)
-                    .map_err(|e| e.to_string())?;
-                [p[0], p[1] - size * 0.5, p[2]]
+                let size = doc.width as f32 / 8.0;
+                let p = g.placement.position.at(time).map_err(|e| e.to_string())?;
+                ([p[0], p[1] - size * 0.5, p[2]], size)
             }
-            _ => [0.0; 3],
+            // No ground: on a solved point seen near the middle of the frame at the
+            // playhead, sized to fill about an eighth of the frame there. (The scene's
+            // origin is where the camera starts: a cube there surrounds the camera.)
+            _ => in_view(doc, scene_id, time)?,
         };
         let default = |kind: &veylvik_document::registry::NodeType| -> Result<Operation, String> {
             serde_json::from_value(kind.default_operation()).map_err(|e| e.to_string())
@@ -386,4 +386,30 @@ impl Studio {
         self.request_preview();
         Ok(())
     }
+}
+/// A solved point seen near the middle of the frame at `time` from the solved scene's
+/// camera, and the size that fills an eighth of the frame's width there.
+fn in_view(
+    doc: &veylvik_document::Composition,
+    scene: NodeId,
+    time: veylvik_document::Time,
+) -> Result<([f32; 3], f32), String> {
+    let evaluated = veylvik_scene::evaluate(doc, scene, time).map_err(|e| e.0)?;
+    let camera = evaluated.camera(1, doc.width, doc.height);
+    let (w, h) = (doc.width as f32, doc.height as f32);
+    let mut seen: Vec<(f32, [f32; 3], f32)> = evaluated
+        .points
+        .iter()
+        .filter_map(|(_, p)| {
+            let ([x, y], depth) = camera.project(*p, doc.width, doc.height)?;
+            let off = ((x / w - 0.5).powi(2) + (y / h - 0.5).powi(2)).sqrt();
+            (off < 0.3).then_some((off, *p, depth))
+        })
+        .collect();
+    seen.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let &(_, point, depth) = seen
+        .first()
+        .ok_or("No solved point is in view here: move the playhead to a frame where points show")?;
+    let pixels = veylvik_scene::home_distance(doc.width, camera.focal_length, camera.sensor_width);
+    Ok((point, depth * (w / 8.0) / pixels))
 }

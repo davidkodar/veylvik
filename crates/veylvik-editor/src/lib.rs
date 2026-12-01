@@ -1178,6 +1178,20 @@ impl Studio {
             p.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         self.planar = planar::Controls::default();
+        // A camera solve or a subject cut-out belongs to the project it was made in: its
+        // window and result do not carry over (their buttons would act on nodes that are
+        // gone).
+        for active in [&self.solve.active, &self.subject.active]
+            .into_iter()
+            .flatten()
+        {
+            active
+                .cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.solve = solve_camera::Controls::default();
+        self.subject.open = false;
+        self.subject.source = None;
         self.occlusion = Default::default();
         self.project = project;
         self.playback_controls = playback::Playback::default();
@@ -2745,6 +2759,11 @@ impl Studio {
             let before = current;
             let named = crate::ofx_inspector::port_name(&self.draft.operation, port)
                 .unwrap_or_else(|| graph::port_label(port));
+            // A plugin's port it does not use takes nothing: no picker for it, unless
+            // something is still connected there (so it can be let go).
+            if named.ends_with("(not used)") && current.is_none() {
+                continue;
+            }
             egui::ComboBox::from_id_salt(("port", port))
                 .selected_text(format!(
                     "{named}{}: {label}",
@@ -2776,6 +2795,9 @@ impl Studio {
                     }
                 }
                 self.draft_dirty = true;
+                // Applied after the usual pause, like any other change in the inspector
+                // (it used to wait for Apply, and nothing said so).
+                self.queue_draft_preview(ui.ctx());
             }
         }
         ui.separator();

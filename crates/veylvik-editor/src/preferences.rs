@@ -759,7 +759,7 @@ impl Preferences {
                 ui.weak("Lets an assistant or script work in the open project on this computer. Takes effect the next time Veylvik starts; --no-control still turns it off for one session.");
                 ui.add_space(6.);
                 self.folder_row(ui, 2, "Cache folder", "Your cache folder");
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if ui.button("Clear the playback cache now").clicked() {
                         self.want_clear_cache = true;
                     }

@@ -105,7 +105,12 @@ impl Studio {
         }]) {
             Ok(()) => {
                 self.project.selected = id;
-                self.status = "Sound added: it plays from the first frame; drag its bar on the timeline (View > Layer bars) to place it".into();
+                self.status = if self.layer_bars.hidden {
+                    "Sound added: it plays from the first frame; turn on View > Layer bars and drag its bar on the timeline to place it"
+                } else {
+                    "Sound added: it plays from the first frame; drag its bar on the timeline to place it"
+                }
+                .into();
                 self.error = false;
                 self.refresh_draft();
             }
