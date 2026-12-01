@@ -105,7 +105,7 @@ fn kind<T: PartialEq + Copy>(
         // Tall enough that every choice shows without scrolling.
         egui::ComboBox::from_id_salt(label)
             .selected_text(current)
-            .height(24.0 * choices.len() as f32 + 16.0)
+            .height(f32::INFINITY)
             .show_ui(ui, |ui| {
                 for (choice, name) in choices {
                     changed |= ui.selectable_value(value, *choice, *name).changed();
@@ -594,17 +594,21 @@ impl Inspect for veylvik_document::nodes::Fluid3d {
                 .changed();
         });
         // Droplet is in pixels: small for a large frame, the liquid breaks into beads
-        // and takes far longer to work out.
+        // and takes far longer to work out. The line is always there (warning when the
+        // droplet is small), so typing a droplet never moves the field being typed in.
         let suits = crate::node_palette::FLUID_DROPLET * cx.frame[0] as f32 / 1920.0;
-        if self
+        let small = self
             .droplet
             .at(cx.time)
-            .is_ok_and(|d| d < 0.75 * suits && suits >= 4.0)
-        {
-            ui.weak(format!(
-                "Droplets this small for a {} pixel wide frame bead and work out slowly; about {suits:.0} keeps it flowing as one liquid.",
-                cx.frame[0]
-            ));
+            .is_ok_and(|d| d < 0.75 * suits && suits >= 4.0);
+        let line = format!(
+            "For a {} pixel wide frame a Droplet of about {suits:.0} keeps it flowing as one liquid; much smaller beads and works out slowly.",
+            cx.frame[0]
+        );
+        if small {
+            ui.colored_label(ui.visuals().warn_fg_color, line);
+        } else {
+            ui.weak(line);
         }
         if let Some(status) = cx.flock_bake {
             ui.weak(status);

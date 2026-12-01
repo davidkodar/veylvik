@@ -40,6 +40,7 @@ pub fn setting(name: &str, unit: &str) -> String {
         "pixels per second squared" => "px/s²",
         "degrees per second" => "°/s",
         "per second" => "/s",
+        "droplets per second" => "/s",
         other => other,
     };
     if short.is_empty() {

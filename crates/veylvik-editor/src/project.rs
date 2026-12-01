@@ -561,7 +561,7 @@ impl Project {
                     | Operation::Ellipse(_)
             );
         let in_line = if drawn {
-            self.layer_commands(id)
+            self.layer_commands(id, &format!("{} over scene", descriptor.label))
         } else {
             in_line
         };
@@ -702,7 +702,7 @@ impl Project {
     /// Commands that put new media `id` into the picture. Where the composition still
     /// stands on its empty starting background, the media takes that background's place,
     /// under everything already made; otherwise it is laid over the present output.
-    fn layer_commands(&self, id: NodeId) -> Vec<Command> {
+    fn layer_commands(&self, id: NodeId, label: &str) -> Vec<Command> {
         let doc = self.document.snapshot();
         let blank = doc.nodes.values().find(|node| {
             node.id != doc.output
@@ -732,7 +732,7 @@ impl Project {
             }
         }
         let merge = Node::new(
-            "Media over scene",
+            label,
             Operation::Merge(veylvik_document::nodes::Merge {}),
             &[("background", doc.output), ("foreground", id)],
         );
@@ -791,7 +791,7 @@ impl Project {
                 id: previous_output,
             });
         } else {
-            commands.extend(self.layer_commands(id));
+            commands.extend(self.layer_commands(id, "Media over scene"));
         }
         self.apply(&commands)?;
         self.selected = id;
