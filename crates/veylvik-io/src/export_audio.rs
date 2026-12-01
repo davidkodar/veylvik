@@ -39,6 +39,8 @@ pub struct Clip {
     pub at: f64,
     /// Level in decibels (0 keeps the file's own).
     pub gain_db: f32,
+    /// One channel: it plays at full level in both, as players play mono.
+    pub mono: bool,
 }
 /// Whether `path` names an audio file by its extension.
 pub fn is_audio(path: &Path) -> bool {
@@ -54,6 +56,8 @@ pub struct Probe {
     pub has_audio: bool,
     pub has_video: bool,
     pub duration: Option<f64>,
+    /// The first sound stream's channels.
+    pub channels: Option<u32>,
 }
 /// Places a footage node's sound inside the export window `[start, end)` (composition seconds).
 /// `timing` is (timeline start, source in, optional source out); `duration` the file's length.
@@ -78,6 +82,7 @@ pub fn place(
         to: source_in + (visible_to - at),
         at: visible_from - start,
         gain_db: 0.0,
+        mono: false,
     })
 }
 /// Footage nodes that feed the composition output, in graph order, each counted once.
@@ -106,7 +111,7 @@ pub fn probe(path: &Path) -> Result<Probe> {
                 "-v",
                 "error",
                 "-show_entries",
-                "stream=codec_type:format=duration",
+                "stream=codec_type,channels:format=duration",
                 "-of",
                 "json",
             ])
@@ -124,6 +129,12 @@ pub fn probe(path: &Path) -> Result<Probe> {
         duration: value["format"]["duration"]
             .as_str()
             .and_then(|d| d.parse().ok()),
+        channels: value["streams"].as_array().and_then(|s| {
+            s.iter()
+                .find(|s| s["codec_type"] == "audio")
+                .and_then(|s| s["channels"].as_u64())
+                .map(|c| c as u32)
+        }),
     })
 }
 /// Every audible footage clip within the export window of `doc`.
@@ -167,7 +178,12 @@ pub fn clips_within(
             footage.timing.source_in.seconds()?,
             footage.timing.source_out.map(|t| t.seconds()).transpose()?,
         );
-        clips.extend(place(&path, timing, probe.duration, window));
+        clips.extend(
+            place(&path, timing, probe.duration, window).map(|clip| Clip {
+                mono: probe.channels == Some(1),
+                ..clip
+            }),
+        );
     }
     // Every Sound node plays, wherever it sits in the graph; in id order so the mix
     // is the same every time.
@@ -195,6 +211,7 @@ pub fn clips_within(
         );
         if let Some(mut clip) = place(&path, timing, probe.duration, window) {
             clip.gain_db = sound.gain.at(sound.timing.start)?.clamp(-60.0, 12.0);
+            clip.mono = probe.channels == Some(1);
             clips.push(clip);
         }
     }
@@ -203,7 +220,7 @@ pub fn clips_within(
 /// FFmpeg filter graph: input 0 is the video, inputs 1.. the clips, then the music. The mix
 /// starts from generated silence of exactly `duration` and follows it, so the track always
 /// matches the video's length whatever the clips cover.
-pub fn graph(clips: &[Clip], music_gain_db: Option<f32>, duration: f64) -> String {
+pub fn graph(clips: &[Clip], music: Option<(f32, bool)>, duration: f64) -> String {
     let mut parts = vec![format!(
         "anullsrc=r=48000:cl=stereo,atrim=end={duration:.6}[base]"
     )];
@@ -211,28 +228,40 @@ pub fn graph(clips: &[Clip], music_gain_db: Option<f32>, duration: f64) -> Strin
     for (i, clip) in clips.iter().enumerate() {
         let delay = (clip.at * 1000.).round() as u64;
         parts.push(format!(
-            "[{}:a:0]atrim=start={:.6}:end={:.6},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume={:.2}dB,adelay=delays={delay}:all=1[a{i}]",
+            "[{}:a:0]atrim=start={:.6}:end={:.6},asetpts=PTS-STARTPTS,aresample=48000,{},volume={:.2}dB,adelay=delays={delay}:all=1[a{i}]",
             i + 1,
             clip.from,
             clip.to,
+            to_stereo(clip.mono),
             clip.gain_db
         ));
         labels.push_str(&format!("[a{i}]"));
     }
-    if let Some(gain) = music_gain_db {
+    if let Some((gain, mono)) = music {
         let n = clips.len();
         parts.push(format!(
-            "[{}:a:0]atrim=end={duration:.6},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume={gain:.2}dB[a{n}]",
-            n + 1
+            "[{}:a:0]atrim=end={duration:.6},asetpts=PTS-STARTPTS,aresample=48000,{},volume={gain:.2}dB[a{n}]",
+            n + 1,
+            to_stereo(mono)
         ));
         labels.push_str(&format!("[a{n}]"));
     }
-    let inputs = clips.len() + usize::from(music_gain_db.is_some()) + 1;
+    let inputs = clips.len() + usize::from(music.is_some()) + 1;
     // No automatic level reduction: footage keeps its recorded loudness when mixed.
     parts.push(format!(
         "{labels}amix=inputs={inputs}:normalize=0:duration=first[aout]"
     ));
     parts.join(";")
+}
+/// The filter that makes a sound stereo. Mono is copied to both channels at full level, as
+/// players play it (a plain upmix would spread it at -3 dB a side); more channels are mixed
+/// down the usual way.
+fn to_stereo(mono: bool) -> &'static str {
+    if mono {
+        "pan=stereo|c0=c0|c1=c0"
+    } else {
+        "aformat=channel_layouts=stereo"
+    }
 }
 /// Mixes `clips` and optional music into `video`, writing `output`. Returns false when cancelled.
 pub fn mux(
@@ -255,7 +284,11 @@ pub fn mux(
     }
     command
         .arg("-filter_complex")
-        .arg(graph(clips, music.map(|(_, gain)| gain), duration))
+        .arg(graph(
+            clips,
+            music.map(|(path, gain)| (gain, probe(path).is_ok_and(|p| p.channels == Some(1)))),
+            duration,
+        ))
         .args([
             "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar",
             "48000",
@@ -413,6 +446,7 @@ mod tests {
                 to: 4.,
                 at: 2.,
                 gain_db: 0.0,
+                mono: false,
             })
         );
         // Exporting 3..4 s keeps only that second, starting at export time 0.
@@ -424,6 +458,7 @@ mod tests {
                 to: 3.,
                 at: 0.,
                 gain_db: 0.0,
+                mono: false,
             })
         );
         // Untrimmed clips end with the file; a source out beyond it is clamped.
@@ -472,6 +507,7 @@ mod tests {
                 to: 4.,
                 at: 2.5,
                 gain_db: 0.0,
+                mono: false,
             },
             Clip {
                 path: "b.mov".into(),
@@ -479,9 +515,20 @@ mod tests {
                 to: 3.,
                 at: 0.,
                 gain_db: 0.0,
+                mono: false,
             },
         ];
-        let graph = graph(&clips, Some(-6.), 12.);
+        let mono = graph(
+            &[Clip {
+                mono: true,
+                ..clips[0].clone()
+            }],
+            Some((0., true)),
+            12.,
+        );
+        // Mono plays at full level in both channels, the music too.
+        assert_eq!(mono.matches("pan=stereo|c0=c0|c1=c0").count(), 2, "{mono}");
+        let graph = graph(&clips, Some((-6., false)), 12.);
         assert!(graph.contains("[1:a:0]atrim=start=1.000000:end=4.000000"));
         assert!(graph.contains("adelay=delays=2500:all=1[a0]"));
         assert!(graph.contains("[3:a:0]atrim=end=12.000000"));
