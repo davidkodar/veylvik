@@ -16,6 +16,8 @@ const MOST_BYTES: usize = 1 << 30;
 const NEIGHBOURS_EVERY: usize = 4;
 /// Points of the cloth one point is kept off at once.
 const MOST_NEIGHBOURS: usize = 24;
+/// The share of a weave thread's firmness it keeps against being squeezed.
+const SQUASH: f32 = 0.1;
 /// The air's speed, pixels a second in a 1920-wide frame, at which Air is the share of
 /// that speed a face loses each second (faster, more: drag grows with the square).
 const REFERENCE_SPEED: f32 = 1000.0;
@@ -84,6 +86,8 @@ struct Thread {
     b: u32,
     rest: f32,
     give: f32,
+    /// The share it gives back when pushed shorter than it is.
+    squash: f32,
 }
 /// Cloth sheets, colliders and their motion so far.
 pub struct World {
@@ -173,31 +177,45 @@ impl World {
                     });
             }
             let at = |i: usize, j: usize| (base + j * columns + i) as u32;
-            let thread = |world: &mut World, a: u32, b: u32, give: f32| {
+            // Cloth buckles rather than be pushed shorter: its weave threads give way to
+            // squeezing (a sheet landing on its edge folds down instead of bouncing up
+            // like a rod); the threads skipping one, which make it stiff against folding,
+            // hold both ways.
+            let thread = |world: &mut World, a: u32, b: u32, give: f32, squash: f32| {
                 let rest = length(sub(world.x[b as usize], world.x[a as usize]));
-                world.threads.push(Thread { a, b, rest, give });
+                world.threads.push(Thread {
+                    a,
+                    b,
+                    rest,
+                    give,
+                    squash,
+                });
                 rest
             };
+            let woven = |give: f32| (give, give * SQUASH);
             for j in 0..rows {
                 for i in 0..columns {
                     if i + 1 < columns {
-                        along += f64::from(thread(&mut world, at(i, j), at(i + 1, j), stretch));
+                        let (g, q) = woven(stretch);
+                        along += f64::from(thread(&mut world, at(i, j), at(i + 1, j), g, q));
                         threads_along += 1;
                     }
                     if j + 1 < rows {
-                        along += f64::from(thread(&mut world, at(i, j), at(i, j + 1), stretch));
+                        let (g, q) = woven(stretch);
+                        along += f64::from(thread(&mut world, at(i, j), at(i, j + 1), g, q));
                         threads_along += 1;
                     }
                     if i + 1 < columns && j + 1 < rows {
-                        thread(&mut world, at(i, j), at(i + 1, j + 1), stretch * 0.5);
-                        thread(&mut world, at(i + 1, j), at(i, j + 1), stretch * 0.5);
+                        let (g, q) = woven(stretch * 0.5);
+                        thread(&mut world, at(i, j), at(i + 1, j + 1), g, q);
+                        thread(&mut world, at(i + 1, j), at(i, j + 1), g, q);
                     }
                     if bend > 0.0 {
                         if i + 2 < columns {
-                            thread(&mut world, at(i, j), at(i + 2, j), bend);
+                            thread(&mut world, at(i, j), at(i + 2, j), bend, bend);
                         }
                         if j + 2 < rows {
-                            thread(&mut world, at(i, j), at(i, j + 2), bend);
+                            thread(&mut world, at(i, j), at(i, j + 2), bend, bend);
                         }
                     }
                     if i + 1 < columns && j + 1 < rows {
@@ -364,7 +382,8 @@ impl World {
             if l < 1e-9 {
                 continue;
             }
-            let shift = scaled(d, t.give * (l - t.rest) / (l * weights));
+            let give = if l < t.rest { t.squash } else { t.give };
+            let shift = scaled(d, give * (l - t.rest) / (l * weights));
             self.x[a] = add(self.x[a], scaled(shift, self.w[a]));
             self.x[b] = sub(self.x[b], scaled(shift, self.w[b]));
         }
@@ -395,7 +414,11 @@ impl World {
             if self.steps.is_multiple_of(NEIGHBOURS_EVERY) {
                 self.find_neighbours();
             }
+            // Each point takes the average of the pushes it gets, not their sum: in a
+            // heap a point has many neighbours, and pushed by each in turn it would leap
+            // many times its thickness in one step (and that leap would be its speed).
             let apart = self.apart;
+            let mut moves = vec![([0.0f32; 3], 0u32); n];
             for &(i, j) in &self.near {
                 let (i, j) = (i as usize, j as usize);
                 let weights = self.w[i] + self.w[j];
@@ -408,8 +431,22 @@ impl World {
                     continue;
                 }
                 let shift = scaled(d, (apart - l) / (l * weights));
-                self.x[i] = sub(self.x[i], scaled(shift, self.w[i]));
-                self.x[j] = add(self.x[j], scaled(shift, self.w[j]));
+                moves[i].0 = sub(moves[i].0, scaled(shift, self.w[i]));
+                moves[j].0 = add(moves[j].0, scaled(shift, self.w[j]));
+                moves[i].1 += 1;
+                moves[j].1 += 1;
+            }
+            for (x, (shift, count)) in self.x.iter_mut().zip(&moves) {
+                if *count > 0 {
+                    *x = add(*x, scaled(*shift, 1.0 / *count as f32));
+                }
+            }
+            // Pushed apart, a fold must not be pushed through the floor.
+            if let Some(floor) = floor {
+                let top = floor - thickness;
+                for x in &mut self.x {
+                    x[1] = x[1].min(top);
+                }
             }
         }
         self.steps += 1;
@@ -435,7 +472,11 @@ impl World {
                 'cells: for dx in -1..=1 {
                     for dy in -1..=1 {
                         for dz in -1..=1 {
-                            let Some(list) = cells.get(&[c[0] + dx, c[1] + dy, c[2] + dz]) else {
+                            let Some(list) = cells.get(&[
+                                c[0].saturating_add(dx),
+                                c[1].saturating_add(dy),
+                                c[2].saturating_add(dz),
+                            ]) else {
                                 continue;
                             };
                             for &j in list {
@@ -633,6 +674,48 @@ mod tests {
             }
         }
         assert!(closest > 4.0, "two layers came {closest} px close");
+    }
+    #[test]
+    fn an_upright_sheet_landing_on_its_edge_folds_onto_the_floor_and_stays_whole() {
+        // Stood on its edge and dropped, it lands edge first and crumples down; nothing
+        // may fly off or go through the floor.
+        let n = 48;
+        let mut local = Vec::new();
+        for j in 0..n {
+            for i in 0..n {
+                let (u, v) = (i as f32 / (n - 1) as f32, j as f32 / (n - 1) as f32);
+                local.push([(u - 0.5) * 300.0, (v - 0.5) * 300.0, 0.0]);
+            }
+        }
+        let sheet = Sheet {
+            columns: n,
+            rows: n,
+            pinned: vec![false; n * n],
+            local,
+            world: IDENTITY,
+            velocity: Vec::new(),
+        };
+        let mut world = World::new(
+            Settings {
+                air: 1.5,
+                gusts: 0.3,
+                bend: 0.15,
+                floor: Some(1080.0),
+                scale: 2.0,
+                ..settings()
+            },
+            vec![sheet],
+            Vec::new(),
+        );
+        world.advance(4.0, &mut still);
+        for t in [1.0, 2.0, 3.0, 4.0] {
+            for p in world.pose(0, t) {
+                assert!(
+                    p.iter().all(|v| v.is_finite()) && p[1] <= 1077.01 && p[1] > 700.0,
+                    "at {t} s a point is at {p:?}"
+                );
+            }
+        }
     }
     #[test]
     fn the_same_setup_moves_the_same_way_on_any_number_of_threads() {

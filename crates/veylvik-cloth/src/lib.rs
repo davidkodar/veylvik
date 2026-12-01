@@ -51,9 +51,10 @@ pub(crate) fn noise(p: V3, seed: u32) -> f32 {
     let f: V3 = std::array::from_fn(|k| p[k] - cell[k]);
     let ease = f.map(|t| t * t * (3.0 - 2.0 * t));
     let corner = |dx: i32, dy: i32, dz: i32| {
-        let mut h = (cell[0] as i32 + dx) as u32;
-        h = h.wrapping_mul(0x8da6_b343) ^ ((cell[1] as i32 + dy) as u32).wrapping_mul(0xd816_3841);
-        h ^= ((cell[2] as i32 + dz) as u32).wrapping_mul(0xcb1a_b31f)
+        let mut h = (cell[0] as i32).wrapping_add(dx) as u32;
+        h = h.wrapping_mul(0x8da6_b343)
+            ^ ((cell[1] as i32).wrapping_add(dy) as u32).wrapping_mul(0xd816_3841);
+        h ^= ((cell[2] as i32).wrapping_add(dz) as u32).wrapping_mul(0xcb1a_b31f)
             ^ seed.wrapping_mul(0x9e37_79b9);
         h ^= h >> 15;
         h = h.wrapping_mul(0x2c1b_3c6d);
