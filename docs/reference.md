@@ -3415,6 +3415,22 @@ copies. Failed restores leave the copy intact. Other sessions' copies are
 retained. Copies retain the 16 MiB document limit; up to 256 available records
 are listed, with no automatic deletion of older unsaved work.
 
+#### After a graphics card failure
+
+When the renderer gives up after a GPU failure (an error in a render, or work on the
+card that never finished) while the card itself still takes work, Studio makes a new
+renderer on the same card, says so in the status line and goes on. If that keeps
+happening (three times within a minute) it stops and asks you to save and start again.
+
+When the card is really lost (the driver reset it), the window is lost with it, since
+Studio draws with the same device. Studio then writes the unsaved work, unapplied
+inspector draft included, as a recovery copy at once, starts a new Studio and ends.
+The new one waits for the old one to close, opens the same project file with the
+unsaved work already in it, at the same frame, and says so; saving writes to that
+file and removes the copy. If the new Studio cannot start, the copy is listed under
+**File → Recover unsaved work…** the next time. Inside a host program (the Klipp
+page) the host's device is the host's to replace: the editor says what happened.
+
 Recovery does not include an unapplied inspector draft, undo history, source
 image bytes, or edits made since the last completed snapshot. It supplements
 normal saving. A recovery storage error is shown; normal project saving remains

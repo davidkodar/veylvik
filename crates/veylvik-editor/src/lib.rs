@@ -39,6 +39,7 @@ pub use clip_source::ClipSource;
 mod fill;
 mod flock_bake;
 mod gpu_errors;
+mod gpu_recovery;
 mod history_log;
 pub mod host;
 mod host_link;
@@ -154,6 +155,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // directory and --no-control turns it off for this session.
     let mut control_directory = None;
     let mut no_control = false;
+    let mut wait_for = None;
+    let mut restarted = false;
+    let mut resume = gpu_recovery::Resume {
+        recovery: None,
+        path: None,
+        frame: 0,
+    };
     let mut index = 0;
     while index < args.len() {
         if args[index] == "--control-dir"
@@ -166,6 +174,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         } else if args[index] == "--no-control" && control_directory.is_none() && !no_control {
             no_control = true;
             index += 1;
+        } else if let Some(name) = ["--wait-for", "--at-frame", "--recover"]
+            .into_iter()
+            .find(|name| args[index] == *name)
+            && index + 1 < args.len()
+        {
+            // Given by a Studio that starts again after the graphics card was lost.
+            let value = args[index + 1].to_string_lossy();
+            match name {
+                "--wait-for" => wait_for = Some(value.parse::<u32>()?),
+                "--at-frame" => resume.frame = value.parse()?,
+                _ => resume.recovery = Some(value.parse()?),
+            }
+            restarted = true;
+            index += 2;
         } else if path.is_none() && !args[index].to_string_lossy().starts_with("--") {
             path = Some(PathBuf::from(&args[index]));
             index += 1;
@@ -175,7 +197,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
     }
+    if let Some(pid) = wait_for {
+        gpu_recovery::wait_for(pid);
+    }
+    if restarted {
+        resume.path = path.clone();
+        gpu_recovery::set_resume(resume);
+    }
     let (instance, adapter, device, queue) = pollster::block_on(veylvik_render::create_gpu())?;
+    gpu_recovery::watch_device(&device);
     let setup = egui_wgpu::WgpuSetupExisting {
         instance,
         adapter,
@@ -676,17 +706,31 @@ impl Studio {
             LiveControl::Usual => (!preferences.values.live_control, None),
             LiveControl::Directory(directory) => (false, Some(directory.clone())),
         };
-        let render_limits = veylvik_io::runtime::RenderLimits::from_env_with_default(
-            (!preferences.values.gpu_budget_auto).then_some(preferences.values.gpu_budget_mib),
-        )?;
         // The host answers for media before the first project asks for any.
         files::set_host(setup.host.clone());
-        let project = match setup.opens {
-            Opens::File(path) => Project::open(path.as_deref())?,
-            Opens::Composition {
-                composition,
-                assets,
-            } => Project::hosted(*composition, assets)?,
+        // A Studio started again after the graphics card was lost takes up its work.
+        let resumed = setup
+            .capabilities
+            .own_window
+            .then(gpu_recovery::resume)
+            .flatten()
+            .map(|resume| gpu_recovery::resumed(&resume));
+        let (project, resumed_note) = match (resumed, setup.opens) {
+            (Some(Ok((project, told))), _) => (project, Some(Ok(told))),
+            (resumed, Opens::File(path)) => (
+                Project::open(path.as_deref())?,
+                resumed.map(|r| r.map(|_| String::new())),
+            ),
+            (
+                resumed,
+                Opens::Composition {
+                    composition,
+                    assets,
+                },
+            ) => (
+                Project::hosted(*composition, assets)?,
+                resumed.map(|r| r.map(|_| String::new())),
+            ),
         };
         // A project file given at start that reads files outside its folder: ask first.
         let trust_prompt = !project.outside.is_empty();
@@ -709,32 +753,20 @@ impl Studio {
             .capabilities
             .own_window
             .then(|| gpu_errors::Unwatched::watch(&setup.device, Some(setup.context.clone())));
+        let renewals = gpu_recovery::Renewals::new(setup.renderer.is_none());
         let renderer = match setup.renderer.clone() {
             // The host's renderer: one set of caches and one budget for both.
             Some(theirs) => theirs,
-            None => {
-                let mut renderer = Renderer::from_device(
-                    setup.device.clone(),
-                    setup.queue.clone(),
-                    setup.adapter.clone(),
-                )?;
-                render_limits.apply(&mut renderer);
-                // Compiled programs kept between runs: in a host, only when it names a folder.
-                if setup.capabilities.own_window
-                    && let Some(folder) = veylvik_render::default_pipeline_folder()
-                {
-                    let _ = renderer.use_pipeline_cache(&folder);
-                }
-                Arc::new(renderer)
-            }
+            // Compiled programs kept between runs: in a host, only when it names a folder.
+            None => gpu_recovery::own_renderer(
+                setup.device.clone(),
+                setup.queue.clone(),
+                setup.adapter.clone(),
+                &preferences.values,
+                setup.capabilities.own_window,
+            )?,
         };
-        renderer.ensure_scene_renderer(|| {
-            Arc::new(veylvik_render3d::Engine::with_cache(
-                renderer.device(),
-                renderer.pipeline_cache().as_ref(),
-            ))
-        });
-        renderer.ensure_effect_host(|| Arc::new(veylvik_io::ofx::Runner::new()));
+        gpu_recovery::equip(&renderer);
         let context = setup.context.clone();
         let scheduler = GpuPreviewScheduler::with_renderer(renderer.clone(), move || {
             context.request_repaint()
@@ -819,6 +851,7 @@ impl Studio {
             notice_until: None,
             retry_preview: None,
             unwatched,
+            renewals,
             last_render_ms: None,
             error: false,
             transport: Default::default(),
@@ -892,10 +925,18 @@ impl Studio {
         app.apply_preferences(None, &setup.context);
         // The shortcuts, read once: the menus show them every time they are built.
         app.commands.keys = Some(commands::Keys::load(&app.preferences.values.shortcuts));
-        if app.project.path.is_none() && app.capabilities.project_files {
+        if app.project.path.is_none() && app.capabilities.project_files && resumed_note.is_none() {
             app.launch(&setup.context);
         }
         app.request_preview();
+        match resumed_note {
+            Some(Ok(told)) => app.tell(told),
+            Some(Err(e)) => app.fail(format!(
+                "Veylvik started again after the graphics card was lost, but could not take up \
+                 the work ({e}); look in Recover unsaved work"
+            )),
+            None => {}
+        }
         Ok(app)
     }
 }
@@ -1019,6 +1060,8 @@ struct Studio {
     retry_preview: Option<std::time::Instant>,
     /// Errors the card reported that nothing was watching for (own window only).
     unwatched: Option<gpu_errors::Unwatched>,
+    /// New renderers made after GPU failures.
+    renewals: gpu_recovery::Renewals,
     last_render_ms: Option<f64>,
     error: bool,
     transport: transport::Transport,
@@ -3608,6 +3651,7 @@ impl Studio {
         {
             self.fail(told);
         }
+        self.renderer_tick(ui.ctx());
         self.track_recent();
         let files_ctx = ui.ctx().clone();
         self.run_asked_menu_items(&files_ctx);

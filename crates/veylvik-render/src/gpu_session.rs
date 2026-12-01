@@ -27,6 +27,38 @@ impl Renderer {
         pool.trim(self.pool_limit_bytes.min(available.saturating_sub(reserve)));
         Ok((pool, available))
     }
+    /// Why the renderer was marked unusable: the first failure, or `None` while it works.
+    pub fn failure(&self) -> Option<String> {
+        match self.pool.lock() {
+            Ok(pool) => pool.failed.clone(),
+            Err(_) => Some("renderer resource pool poisoned".into()),
+        }
+    }
+    /// Whether the device still takes work: a tiny submission must finish within two
+    /// seconds with nothing caught. A lost or hung device fails it. A renderer that only
+    /// gave up (an error in one render, a wait that ran out) passes, so a new renderer
+    /// made on the same device can go on.
+    pub fn device_works(&self) -> bool {
+        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let internal = self.device.push_error_scope(wgpu::ErrorFilter::Internal);
+        let probe = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("is the device still there"),
+            size: 16,
+            usage: wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        encoder.clear_buffer(&probe, 0, None);
+        let sent = self.queue.submit([encoder.finish()]);
+        let finished = self.device.poll(wgpu::PollType::Wait {
+            submission_index: Some(sent),
+            timeout: Some(std::time::Duration::from_secs(2)),
+        });
+        probe.destroy();
+        let internal = pollster::block_on(internal.pop());
+        let validation = pollster::block_on(validation.pop());
+        finished.is_ok() && internal.is_none() && validation.is_none()
+    }
     /// Trims the pool to the budget again after work.
     pub(crate) fn settle(&self, pool: &mut Pool) {
         let available = self.budget_bytes.saturating_sub(pool.stats().held_bytes);
@@ -173,6 +205,28 @@ mod tests {
         );
         renderer.wait(refused).unwrap();
         assert!(!renderer.device_failed());
+    }
+    #[test]
+    #[ignore = "requires Vulkan"]
+    fn a_renderer_that_gave_up_is_told_apart_from_a_lost_device() {
+        let renderer = Renderer::new().unwrap();
+        assert!(renderer.device_works() && renderer.failure().is_none());
+        // Gave up on a render: the device is whole, a new renderer on it can go on.
+        unusable(&mut renderer.pool.lock().unwrap(), "a render was given up");
+        assert!(renderer.device_failed());
+        assert_eq!(renderer.failure().as_deref(), Some("a render was given up"));
+        assert!(renderer.device_works());
+        let again = Renderer::from_device(
+            renderer.device().clone(),
+            renderer.queue().clone(),
+            renderer.adapter_info().clone(),
+        )
+        .unwrap();
+        assert!(!again.device_failed());
+        // Lost: nothing more is taken, and asking does not panic.
+        renderer.device().destroy();
+        assert!(!renderer.device_works());
+        assert!(!again.device_works());
     }
     #[test]
     #[ignore = "requires Vulkan"]

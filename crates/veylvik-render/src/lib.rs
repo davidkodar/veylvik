@@ -1216,6 +1216,9 @@ impl Renderer {
     pub fn device(&self) -> &wgpu::Device {
         &self.device
     }
+    pub fn adapter_info(&self) -> &wgpu::AdapterInfo {
+        &self.adapter
+    }
     pub fn queue(&self) -> &wgpu::Queue {
         &self.queue
     }

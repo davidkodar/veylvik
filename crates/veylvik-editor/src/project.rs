@@ -201,6 +201,25 @@ impl Project {
         project.load_available_inputs();
         Ok(project)
     }
+    /// A recovery copy taken up as the project file it came from (when that file is still
+    /// there): saving writes it back to that file. Used by a Studio started again after
+    /// the graphics card was lost.
+    pub fn resumed(
+        store: &veylvik_io::recovery::Store,
+        id: NodeId,
+        path: Option<&Path>,
+    ) -> Result<Self> {
+        let mut project = Self::recover(store, id)?;
+        if let Some(path) = path
+            && let Ok((_, stamp)) = veylvik_io::FileStamp::load(path)
+        {
+            let path = stamp.path().to_path_buf();
+            project.base = veylvik_io::document_base(&path)?;
+            project.path = Some(path);
+            project.stamp = Some(stamp);
+        }
+        Ok(project)
+    }
     pub fn dirty(&self) -> bool {
         self.saved_revision != Some(self.document.revision())
     }
