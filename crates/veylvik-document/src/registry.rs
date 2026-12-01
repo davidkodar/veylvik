@@ -556,6 +556,7 @@ pub static TYPES: &[&NodeType] = &[
     &crate::nodes::BLOOM,
     &crate::nodes::LIGHT_WRAP,
     &crate::nodes::ZOOM_BLUR,
+    &crate::nodes::DIFFRACTION_SPIKES,
     &crate::nodes::SHADER,
     &crate::nodes::OWN_SIZE,
     &crate::nodes::GRID_WARP,

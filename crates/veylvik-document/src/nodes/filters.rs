@@ -1,6 +1,6 @@
 //! Spatial filters and transforms of one image.
 #[allow(unused_imports)]
-use crate::registry::{NodeType, Parameter, ParameterKind, PortKind, other, scalar};
+use crate::registry::{NodeType, Parameter, ParameterKind, PortKind, integer, other, scalar};
 #[allow(unused_imports)]
 use crate::*;
 use serde::{Deserialize, Serialize};
@@ -488,6 +488,43 @@ pub static ZOOM_BLUR: NodeType = NodeType {
     ],
 };
 node!(ZoomBlur, ZOOM_BLUR, [amount, x, y]);
+
+/// Rays from bright light, as a telescope's mirror supports spread a star's light.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiffractionSpikes {
+    /// How many rays: 4 as Hubble's, 6 as JWST's, up to 16.
+    pub points: u32,
+    pub angle: Scalar,
+    pub length: Scalar,
+    pub intensity: Scalar,
+    pub threshold: Scalar,
+    pub fringe: Scalar,
+    pub secondary: Scalar,
+}
+pub static DIFFRACTION_SPIKES: NodeType = NodeType {
+    type_id: "diffraction_spikes",
+    version: 1,
+    label: "Diffraction spikes",
+    description: "Rays from bright light, as the struts holding a telescope's mirror spread a star's light: points (2 to 16) rays evenly round, turned by angle (degrees; 0 points the first ray right). Light above threshold (scene-linear, 1 = white) is spread along each ray over length pixels, fading out; intensity scales them. Fringe (0 to 1) shifts each ray from bluish near the light to reddish far out, as a lens's dispersion does. Secondary (0 to 1) adds a fainter pair across the first ray, as JWST's support strut does. 4 points at 45 degrees looks like Hubble; 6 points at 30 degrees with secondary 0.5 like JWST. The light is added; alpha is kept. Each bright 2 x 2 block draws its own rays, so the cost follows how much of the frame is above threshold: keep threshold above the ordinary picture.",
+    inputs: &["image"],
+    optional: &[],
+    output: PortKind::Image,
+    parameters: &[
+        integer("points", "rays", 2, 16, 6),
+        scalar("angle", "degrees", -360.0, 360.0, 30.0),
+        scalar("length", "pixels", 0.0, 2048.0, 160.0),
+        scalar("intensity", "factor", 0.0, 64.0, 1.0),
+        scalar("threshold", "factor", 0.0, 1000.0, 1.0),
+        scalar("fringe", "factor", 0.0, 1.0, 0.3),
+        scalar("secondary", "factor", 0.0, 1.0, 0.0),
+    ],
+};
+node!(
+    DiffractionSpikes,
+    DIFFRACTION_SPIKES,
+    [angle, length, intensity, threshold, fringe, secondary]
+);
 
 /// The background's light wrapping round a foreground's edges, as it does in a lens.
 #[derive(Debug, Clone, Serialize, Deserialize)]

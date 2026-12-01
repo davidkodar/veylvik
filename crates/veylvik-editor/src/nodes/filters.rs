@@ -141,6 +141,11 @@ impl Inspect for veylvik_document::nodes::ZoomBlur {
         ui.weak("Streaks the picture away from a point, as flying fast towards it does. X and Y place the point; key Amount to speed up and slow down.");
     }
 }
+impl Inspect for veylvik_document::nodes::DiffractionSpikes {
+    fn inspect(&mut self, ui: &mut egui::Ui, _cx: &mut InspectCx<'_>) {
+        ui.weak("Rays from the brightest light, as a telescope gives a star. 4 points at 45 degrees looks like Hubble; 6 at 30 with Secondary 0.5 like JWST. Only light above Threshold makes rays: keep it above the ordinary picture.");
+    }
+}
 impl Inspect for veylvik_document::nodes::LightWrap {
     fn inspect(&mut self, ui: &mut egui::Ui, _cx: &mut InspectCx<'_>) {
         ui.weak("The background's light spills onto the foreground's edges, so 3D or a cut-out subject sits in the shot. Connect the same background you merge it over afterwards.");

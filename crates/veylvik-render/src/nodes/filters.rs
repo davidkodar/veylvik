@@ -738,6 +738,49 @@ impl RenderNode for veylvik_document::nodes::ZoomBlur {
         Ok(())
     }
 }
+impl RenderNode for veylvik_document::nodes::DiffractionSpikes {
+    fn passes(&self) -> Passes {
+        use super::{From, Step};
+        static STEPS: [Step; 2] = [
+            Step {
+                kernel: Kernel::SpikesScatter,
+                inputs: [From::None, From::Port(0), From::None, From::None],
+            },
+            Step {
+                kernel: Kernel::SpikesResolve,
+                inputs: [From::Step(0), From::Port(0), From::None, From::None],
+            },
+        ];
+        Passes::chain(&STEPS)
+    }
+    fn shareable(&self) -> bool {
+        true
+    }
+    fn identity(&self) -> bool {
+        matches!(self.intensity, Scalar::Constant { value } if value == 0.0)
+            || matches!(self.length, Scalar::Constant { value } if value < 1.0)
+    }
+    fn params(
+        &self,
+        _cx: &Cx<'_>,
+        sample: &dyn Fn(&str) -> Result<f32>,
+        p: &mut Params,
+    ) -> Result<()> {
+        p.values = [
+            sample("threshold")?,
+            sample("length")?,
+            sample("intensity")?,
+            sample("angle")?.to_radians(),
+        ];
+        p.extra = [
+            self.points as f32,
+            sample("secondary")?,
+            sample("fringe")?,
+            0.0,
+        ];
+        Ok(())
+    }
+}
 impl RenderNode for veylvik_document::nodes::LightWrap {
     fn passes(&self) -> Passes {
         use super::{From, Step};

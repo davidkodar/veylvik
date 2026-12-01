@@ -194,6 +194,7 @@ pub(crate) const ADD_MENU: [(&str, &[&registry::NodeType]); 10] = [
             &registry::BLOOM,
             &veylvik_document::nodes::LIGHT_WRAP,
             &veylvik_document::nodes::ZOOM_BLUR,
+            &veylvik_document::nodes::DIFFRACTION_SPIKES,
             &registry::SHADER,
             &veylvik_document::nodes::OFX_EFFECT,
             &registry::MATCH_GRAIN,

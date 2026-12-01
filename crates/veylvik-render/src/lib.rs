@@ -592,7 +592,8 @@ impl Renderer {
                     include_str!("particle_system.wgsl"),
                     include_str!("particle_solids.wgsl"),
                     include_str!("particle_flock.wgsl"),
-                    include_str!("particle_instances.wgsl")
+                    include_str!("particle_instances.wgsl"),
+                    include_str!("spikes.wgsl")
                 )
                 .into(),
             ),
@@ -852,7 +853,7 @@ impl Renderer {
         kernel: Kernel,
         features: u32,
     ) -> Result<wgpu::ComputePipeline> {
-        let particle = kernel.entry().starts_with("particle_");
+        let particle = kernel.adds_light();
         let features = if particle {
             features & nodes::particles::ALL_FEATURES
         } else {
@@ -886,7 +887,7 @@ impl Renderer {
             .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some(kernel.entry()),
                 layout: Some(&self.pipeline_layout),
-                module: if kernel.entry().starts_with("particle_") {
+                module: if kernel.adds_light() {
                     &self.particle_shader
                 } else {
                     &self.shader
@@ -1545,7 +1546,10 @@ impl Renderer {
             // over its box only, since it is clear everywhere else.
             if matches!(
                 scheduled.kernel,
-                Kernel::ParticleSplat | Kernel::ParticleOcclusion | Kernel::ParticleLinks
+                Kernel::ParticleSplat
+                    | Kernel::ParticleOcclusion
+                    | Kernel::ParticleLinks
+                    | Kernel::SpikesScatter
             ) || areas[at_pass].is_some()
             {
                 encoder.clear_buffer(output, 0, None);

@@ -2472,6 +2472,15 @@ settles on the wrong kind of motion can still look sure. The
     are lit as its surface near it and, once they have drifted off, as the sheet
     they flow in, peeling off that surface: it spans their flow and the surface's
     direction across it.
+    **Coolest** and **Hottest** (kelvin) make particles stars: each takes a
+    temperature between them, cool ones far more often than hot as in the sky,
+    and is coloured by the light a body of that temperature gives (its place on
+    the Planckian locus, 1667 to 25000 K, at a luminance of one): 3000 K
+    orange-red, 6500 K white, 20000 K blue-white, times the particle's own
+    colour (leave it white for true star colours). Set one alone and every
+    particle takes that temperature. **Brightness spread** (0 to 1) spreads
+    their brightness by a power law: most faint, a few many times brighter,
+    the average unchanged. With Glow the bright few bloom into large stars.
     **Glint white** (0 to 1) gives the flashes the light's colour instead of the
     grain's: a metal flake's flash is nearly white even when the flake is
     crimson. With it up, lower Sparkle, or the white flashes swamp the grains'
@@ -2683,6 +2692,17 @@ settles on the wrong kind of motion can still look sure. The
   depth: a Render scene's **Motion blur** for 3D objects, and a Particles node's
   **Shutter**, which streaks each particle by the camera's own move. Far things
   then stay sharp while near ones streak.
+- **Diffraction spikes** (`diffraction_spikes`, input image): rays from bright
+  light, as the struts holding a telescope's mirror spread a star's light.
+  **Points** (2–16) rays evenly round, turned by **Angle**; light above
+  **Threshold** (scene-linear, 1 = white) spreads along each ray over **Length**
+  pixels, fading out, scaled by **Intensity**. **Fringe** shifts each ray from
+  bluish near the light to reddish far out; **Secondary** adds a fainter pair
+  across the first ray. 4 points at 45° looks like Hubble, 6 at 30° with
+  Secondary 0.5 like JWST. The light is added and alpha kept. Each bright 2 × 2
+  block draws its own rays, so the cost follows how much of the frame is above
+  Threshold: keep it above the ordinary picture (with Particles' Brightness
+  spread, only the rare bright stars cross it).
 - **Light wrap** (`light_wrap`, inputs image and background): lets the
   background's light spill onto a foreground's edges, so 3D or a cut-out
   subject sits in a shot instead of looking pasted on. The background is

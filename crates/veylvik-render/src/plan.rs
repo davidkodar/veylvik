@@ -25,6 +25,11 @@ macro_rules! kernels {
                 match self { $(Self::$variant => Dispatch::$dispatch),+ }
             }
             /// Whether it is a compute program of its own, compiled from the WGSL.
+            /// Whether it is in the particle module, whose output adds light atomically.
+            pub(crate) fn adds_light(self) -> bool {
+                let entry = self.entry();
+                entry.starts_with("particle_") || entry.starts_with("spikes_")
+            }
             pub(crate) fn is_program(self) -> bool {
                 match self { $(Self::$variant => kernels!(@program $kind)),+ }
             }
@@ -109,6 +114,10 @@ kernels! {
     ChromaApply => "chroma_apply", Area, program;
     Cryptomatte => "cryptomatte", Area, program;
     ZoomBlur => "zoom_blur", Area, program;
+    /// Each bright block of the picture adds its rays into a light sum (particle module).
+    SpikesScatter => "spikes_scatter", Frame, program;
+    /// The picture with the summed rays added.
+    SpikesResolve => "spikes_resolve", Frame, program;
     OwnSizeFit => "own_size_fit", Area, program;
     OwnSizeStretch => "own_size_stretch", Area, program;
     GridWarp => "grid_warp", Area, program;
@@ -183,6 +192,7 @@ mod kernel_table_tests {
         include_str!("lens.wgsl"),
         include_str!("lens_depth.wgsl"),
         include_str!("bloom.wgsl"),
+        include_str!("spikes.wgsl"),
         include_str!("warp.wgsl"),
         include_str!("paint.wgsl"),
         include_str!("depth_merge.wgsl"),
