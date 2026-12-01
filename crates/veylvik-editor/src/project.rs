@@ -217,6 +217,11 @@ impl Project {
             project.base = veylvik_io::document_base(&path)?;
             project.path = Some(path);
             project.stamp = Some(stamp);
+            // What the project keeps beside its file (bakes, mattes) is found from its
+            // folder: read again now that the folder is known.
+            project.inputs = ImageInputs::default();
+            project.asset_errors = Default::default();
+            project.load_available_inputs();
         }
         Ok(project)
     }
@@ -1107,6 +1112,16 @@ mod tests {
         store.write(id, &doc, &root).unwrap();
         let recovered = Project::recover(&store, id).unwrap();
         assert!(recovered.path.is_none() && recovered.dirty());
+        // A copy that knows its project file is taken up as that file, in its folder.
+        let known = NodeId::new_v4();
+        store.write_from(known, &doc, &root, Some(&path)).unwrap();
+        let back = Project::resumed(&store, known, store.origin(known).as_deref()).unwrap();
+        assert!(back.dirty());
+        assert_eq!(
+            back.path.as_deref(),
+            Some(path.canonicalize().unwrap().as_path())
+        );
+        assert_eq!(back.base, root.canonicalize().unwrap());
         assert_eq!(recovered.unavailable_assets().len(), 1);
         assert_eq!(recovered.document.snapshot().nodes.len(), 2);
         let replacement =

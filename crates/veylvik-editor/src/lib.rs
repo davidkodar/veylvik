@@ -1713,7 +1713,12 @@ impl Studio {
     fn file_started(&mut self, result: Result<(), String>) {
         match result {
             Ok(()) => {
-                self.tell("File operation in progress…");
+                // The status bar says a file operation is running while it does; written
+                // here it outlived a job that ends without a message of its own (opening,
+                // restoring), so the line shows what the job says or "Ready" when it ends.
+                self.status = "Ready".into();
+                self.error = false;
+                self.notice_until = None;
             }
             Err(e) => {
                 self.after_save = None;
@@ -1765,7 +1770,10 @@ impl Studio {
             Leave::Recover(id) => {
                 let store = self.recovery.store.clone();
                 let result = self.files.start(move || {
-                    Project::recover(&store, id)
+                    // Back to the file the work belongs to, when it is still there: what
+                    // the project keeps beside it (bakes, mattes, relative media) is found
+                    // again, and saving writes the file.
+                    Project::resumed(&store, id, store.origin(id).as_deref())
                         .map(|project| Completed::then(move |s, ctx| s.open_project(project, ctx)))
                         .map_err(|e| e.to_string())
                 });

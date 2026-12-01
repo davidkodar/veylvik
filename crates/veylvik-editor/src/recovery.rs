@@ -10,7 +10,8 @@ use std::{
 use veylvik_document::{Composition, NodeId};
 use veylvik_io::recovery::{Entry, Store};
 enum Action {
-    Save(Box<Composition>, PathBuf),
+    /// The work, the folder relative paths are taken from, and its project file.
+    Save(Box<Composition>, PathBuf, Option<PathBuf>),
     Clear,
 }
 #[derive(Default)]
@@ -27,7 +28,7 @@ impl Worker {
     fn new(
         store: Store,
         id: NodeId,
-        origin: Option<NodeId>,
+        mut origin: Option<NodeId>,
         ctx: egui::Context,
     ) -> std::io::Result<Self> {
         let lease = store.claim(id)?;
@@ -50,7 +51,19 @@ impl Worker {
                         }
                     };
                     let result = match action {
-                        Action::Save(document, base) => store.write(id, &document, &base),
+                        Action::Save(document, base, file) => {
+                            store
+                                .write_from(id, &document, &base, file.as_deref())
+                                .and_then(|()| {
+                                    // Restored work now has a copy of its own, holding all the
+                                    // one it came from held: that one is let go, so a crash
+                                    // after a restore does not list the same work twice.
+                                    match origin.take() {
+                                        Some(old) if store.available(old)? => store.remove(old),
+                                        _ => Ok(()),
+                                    }
+                                })
+                        }
                         Action::Clear => store.remove(id).and_then(|()| {
                             if let Some(origin) = origin {
                                 if store.available(origin)? {
@@ -182,6 +195,7 @@ impl Recovery {
                 worker.submit(Action::Save(
                     Box::new(project.document.snapshot().clone()),
                     project.base.clone(),
+                    project.path.clone(),
                 ));
                 self.last_revision = Some(project.document.revision());
                 self.last_request = Instant::now();
@@ -237,7 +251,9 @@ impl Recovery {
                     ui.push_id(entry.id, |ui| {
                         ui.horizontal(|ui| {
                             let age = entry.modified.elapsed().unwrap_or_default().as_secs() / 60;
-                            ui.label(format!("{} · {age} min ago", &entry.id.to_string()[..8]));
+                            // Named after its project; work never saved is "Unsaved composition".
+                            let name = entry.origin.as_deref().and_then(|p| p.file_stem()).map_or_else(|| "Unsaved composition".to_owned(), |n| n.to_string_lossy().into_owned());
+                            ui.label(format!("{name} · {age} min ago")).on_hover_text(entry.origin.as_ref().map_or_else(|| format!("Recovery copy {}", entry.id), |p| format!("{}\nRestored, saving writes it back there", p.display())));
                             if ui.add_enabled(enabled, egui::Button::new("Restore")).clicked() { restore = Some(entry.id); }
                             if ui.add_enabled(enabled, egui::Button::new("Discard")).on_hover_text("Delete this unsaved recovery copy; keep saved project files").clicked() { discard.push(entry.id); }
                         });
@@ -307,6 +323,32 @@ mod tests {
     }
 
     #[test]
+    fn restored_work_keeps_one_copy_once_it_has_its_own() {
+        let root =
+            std::env::temp_dir().join(format!("veylvik-recovery-restored-{}", NodeId::new_v4()));
+        let store = Store::new(root.clone());
+        let (crashed, restored) = (NodeId::new_v4(), NodeId::new_v4());
+        store
+            .write(crashed, &veylvik_document::demo(), &root)
+            .unwrap();
+        let mut worker = Worker::new(
+            store.clone(),
+            restored,
+            Some(crashed),
+            egui::Context::default(),
+        )
+        .unwrap();
+        worker.submit(Action::Save(
+            Box::new(veylvik_document::demo()),
+            root.clone(),
+            None,
+        ));
+        worker.finish(false);
+        let left: Vec<_> = store.list().unwrap().iter().map(|e| e.id).collect();
+        assert_eq!(left, vec![restored]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn unavailable_recovery_storage_does_not_prevent_project_editing() {
         let blocked =
             std::env::temp_dir().join(format!("veylvik-recovery-blocked-{}", NodeId::new_v4()));
@@ -340,14 +382,14 @@ mod tests {
         for width in [10, 20, 30] {
             let mut copy = doc.clone();
             copy.width = width;
-            worker.submit(Action::Save(Box::new(copy), root.clone()));
+            worker.submit(Action::Save(Box::new(copy), root.clone(), None));
         }
         worker.finish(false);
         assert_eq!(store.read(id).unwrap().width, 30);
         let second = NodeId::new_v4();
         let mut worker =
             Worker::new(store.clone(), second, Some(id), egui::Context::default()).unwrap();
-        worker.submit(Action::Save(Box::new(doc), root.clone()));
+        worker.submit(Action::Save(Box::new(doc), root.clone(), None));
         worker.finish(true);
         assert!(store.list().unwrap().is_empty());
         let active = store.claim(id).unwrap();

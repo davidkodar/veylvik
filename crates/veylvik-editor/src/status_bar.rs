@@ -22,6 +22,14 @@ fn rendering_message(seconds: f64, last_ms: Option<f64>) -> String {
     }
 }
 impl Studio {
+    /// The status line as the status bar shows it (a running file job named while it runs).
+    pub(crate) fn status_line(&self) -> &str {
+        if self.files.busy() {
+            "File operation in progress…"
+        } else {
+            &self.status
+        }
+    }
     pub(super) fn status_bar(&mut self, ui: &mut egui::Ui) {
         let wide = ui.available_width() > 1100.;
         ui.horizontal(|ui| {
@@ -58,7 +66,7 @@ impl Studio {
                     ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
                     rendering_message(self.preview_started.map_or(0.,|t|t.elapsed().as_secs_f64()),self.last_render_ms)
                 });
-                let message=if self.files.busy(){"File operation in progress…"}else if let Some(r)=&rendering{r}else{&self.status};
+                let message=match &rendering{Some(r) if !self.files.busy()=>r.as_str(),_=>self.status_line()};
                 // The line shows the latest message; a click opens the ones before it.
                 let unseen = self.log.unseen;
                 // Red only for what is wrong: a current error, or the count of earlier ones

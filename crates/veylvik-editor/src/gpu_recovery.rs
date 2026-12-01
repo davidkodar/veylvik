@@ -229,7 +229,12 @@ impl Studio {
         let id = self.project.session;
         self.recovery
             .store
-            .write(id, &composition, &self.project.base)
+            .write_from(
+                id,
+                &composition,
+                &self.project.base,
+                self.project.path.as_deref(),
+            )
             .map_err(|e| e.to_string())?;
         // Keep the copy when this process ends.
         self.recovery.finish(false);

@@ -13,6 +13,8 @@ pub struct Store {
 pub struct Entry {
     pub id: NodeId,
     pub modified: SystemTime,
+    /// The project file the copy's work belongs to, when it had one.
+    pub origin: Option<PathBuf>,
 }
 /// Held for the lifetime of a running editor session. The OS releases it on crash.
 pub struct Lease {
@@ -33,6 +35,16 @@ impl Store {
     }
     fn path(&self, id: NodeId) -> PathBuf {
         self.directory.join(format!("{id}.veylvik"))
+    }
+    fn origin_path(&self, id: NodeId) -> PathBuf {
+        self.directory.join(format!("{id}.from"))
+    }
+    /// The project file copy `id` belongs to, as written beside it: restored, the work
+    /// goes back to that file and finds what it keeps beside it (bakes, mattes, media).
+    pub fn origin(&self, id: NodeId) -> Option<PathBuf> {
+        let text = std::fs::read_to_string(self.origin_path(id)).ok()?;
+        let path = PathBuf::from(text.trim_end_matches('\n'));
+        path.is_absolute().then_some(path)
     }
     pub fn claim(&self, id: NodeId) -> std::io::Result<Lease> {
         use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -67,6 +79,16 @@ impl Store {
     }
     /// Atomically replace only this session's recovery copy, never its source project.
     pub fn write(&self, id: NodeId, composition: &Composition, base: &Path) -> Result<()> {
+        self.write_from(id, composition, base, None)
+    }
+    /// [`Store::write`], noting the project file the work belongs to (`origin`).
+    pub fn write_from(
+        &self,
+        id: NodeId,
+        composition: &Composition,
+        base: &Path,
+        origin: Option<&Path>,
+    ) -> Result<()> {
         use std::os::unix::fs::DirBuilderExt;
         let mut copy = composition.clone();
         for node in copy.nodes.values_mut() {
@@ -104,6 +126,21 @@ impl Store {
             file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
             file.write_all(&bytes)
         })?;
+        match origin
+            .filter(|path| path.is_absolute())
+            .and_then(Path::to_str)
+        {
+            Some(origin) => veylvik_document::atomic_write_with(&self.origin_path(id), |file| {
+                use std::{io::Write, os::unix::fs::PermissionsExt};
+                file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+                file.write_all(origin.as_bytes())
+            })?,
+            None => match std::fs::remove_file(self.origin_path(id)) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+            },
+        }
         Ok(())
     }
     pub fn read(&self, id: NodeId) -> Result<Composition> {
@@ -130,10 +167,12 @@ impl Store {
         self.remove(id)
     }
     pub fn remove(&self, id: NodeId) -> Result<()> {
-        match std::fs::remove_file(self.path(id)) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error.into()),
+        for path in [self.path(id), self.origin_path(id)] {
+            match std::fs::remove_file(path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+            }
         }
         if self.available(id)? {
             match std::fs::remove_file(self.directory.join(format!("{id}.lock"))) {
@@ -176,6 +215,7 @@ impl Store {
             entries.push(Entry {
                 id,
                 modified: item.metadata()?.modified()?,
+                origin: self.origin(id),
             });
             if entries.len() > 256 {
                 return Err(
@@ -192,6 +232,29 @@ impl Store {
 #[cfg(test)]
 mod discard_tests {
     use super::*;
+    #[test]
+    fn a_copy_remembers_the_project_file_it_belongs_to_until_it_is_removed() {
+        let root = std::env::temp_dir().join(format!("veylvik-origin-{}", NodeId::new_v4()));
+        let store = Store::new(root.join("recovery"));
+        let (saved, unsaved) = (NodeId::new_v4(), NodeId::new_v4());
+        let file = root.join("film.veylvik");
+        let document = veylvik_document::demo();
+        store
+            .write_from(saved, &document, &root, Some(&file))
+            .unwrap();
+        store.write(unsaved, &document, &root).unwrap();
+        assert_eq!(store.origin(saved), Some(file.clone()));
+        assert_eq!(store.origin(unsaved), None);
+        let listed = store.list().unwrap();
+        let of = |id| listed.iter().find(|e| e.id == id).unwrap().origin.clone();
+        assert_eq!((of(saved), of(unsaved)), (Some(file), None));
+        // Saved later without a file (a new composition): the old file is forgotten.
+        store.write_from(saved, &document, &root, None).unwrap();
+        assert_eq!(store.origin(saved), None);
+        store.remove(unsaved).unwrap();
+        assert_eq!(store.list().unwrap().len(), 1);
+        std::fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn discard_removes_stale_copy_but_protects_active_session_and_saved_project() {
         let root = std::env::temp_dir().join(format!("veylvik-discard-{}", NodeId::new_v4()));
