@@ -1456,11 +1456,14 @@ fn trace(@builtin(global_invocation_id) gid: vec3<u32>) {
         return;
     }
     let blend = frame.more.w;
+    var kept: vec4<f32>;
     if blend < 1.0 {
-        picture[i] = mix(picture[i], mine, blend);
+        kept = mix(picture[i], mine, blend);
     } else if first == 0u {
-        picture[i] = mine;
+        kept = mine;
     } else {
-        picture[i] = picture[i] * (f32(first) / total) + mine;
+        kept = picture[i] * (f32(first) / total) + mine;
     }
+    // A running mean of opaque samples rounds to just over 1; coverage stays within 0..1.
+    picture[i] = vec4<f32>(kept.rgb, clamp(kept.a, 0.0, 1.0));
 }

@@ -108,12 +108,7 @@ pub fn save_layered_exr(
     if width == 0 || height == 0 || width > 8192 || height > 8192 || picture.len() != pixels {
         return Err("EXR needs matching pixels and dimensions within 1..8192".into());
     }
-    if picture
-        .iter()
-        .any(|p| p.iter().any(|c| !c.is_finite()) || !(0.0..=1.0).contains(&p[3]))
-    {
-        return Err("EXR needs finite RGBA values and alpha in [0,1]".into());
-    }
+    exr_values(picture)?;
     let mut channels: Vec<AnyChannel<FlatSamples>> = Vec::new();
     let mut names: std::collections::BTreeSet<String> = Default::default();
     let mut add = |name: String, values: Vec<f32>| -> crate::Result<()> {
@@ -238,12 +233,7 @@ fn write_exr(
     {
         return Err("EXR needs matching pixels and dimensions within 1..8192".into());
     }
-    if pixels
-        .iter()
-        .any(|p| p.iter().any(|c| !c.is_finite()) || !(0.0..=1.0).contains(&p[3]))
-    {
-        return Err("EXR needs finite RGBA values and alpha in [0,1]".into());
-    }
+    exr_values(pixels)?;
     let channels = SpecificChannels::rgba(|position: Vec2<usize>| {
         let p = pixels[position.y() * width as usize + position.x()];
         (p[0], p[1], p[2], p[3])
@@ -274,4 +264,32 @@ fn write_exr(
         veylvik_document::atomic_create_with(path, write)?;
     }
     Ok(())
+}
+/// Whether `pixels` can be written to an EXR: every value finite and every alpha within
+/// 0..1. A refusal says what was found and where, so a bad render can be traced.
+fn exr_values(pixels: &[[f32; 4]]) -> Result<()> {
+    let bad_value = pixels
+        .iter()
+        .filter(|p| p.iter().any(|c| !c.is_finite()))
+        .count();
+    let bad_alpha = pixels
+        .iter()
+        .filter(|p| p[3].is_finite() && !(0.0..=1.0).contains(&p[3]))
+        .count();
+    if bad_value == 0 && bad_alpha == 0 {
+        return Ok(());
+    }
+    let first = pixels
+        .iter()
+        .position(|p| p.iter().any(|c| !c.is_finite()) || !(0.0..=1.0).contains(&p[3]))
+        .unwrap_or(0);
+    let (lowest, highest) = pixels
+        .iter()
+        .map(|p| p[3])
+        .filter(|a| a.is_finite())
+        .fold((f32::MAX, f32::MIN), |(lo, hi), a| (lo.min(a), hi.max(a)));
+    Err(format!(
+        "EXR needs finite RGBA values and alpha in [0,1]: {bad_value} pixels have a value that is not a number or infinite, {bad_alpha} an alpha outside 0..1 (alpha {lowest}..{highest}; first at pixel {first})"
+    )
+    .into())
 }

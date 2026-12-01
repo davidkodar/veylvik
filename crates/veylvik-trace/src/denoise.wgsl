@@ -114,7 +114,7 @@ fn widen(@builtin(global_invocation_id) gid: vec3<u32>) {
     let light = sum / weight;
     let left = noise_sum / (weight * weight);
     if stage.size.w == 2u {
-        picture[i] = vec4<f32>(light * albedo_at(i), gathered[2u * i].a);
+        picture[i] = vec4<f32>(light * albedo_at(i), clamp(gathered[2u * i].a, 0.0, 1.0));
     } else {
         into[i] = vec4<f32>(light, left);
     }

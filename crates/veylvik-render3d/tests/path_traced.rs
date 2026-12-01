@@ -93,6 +93,49 @@ fn a_path_traced_scene_is_framed_as_its_preview() {
 }
 #[test]
 #[ignore = "requires Vulkan"]
+fn coverage_stays_within_one_when_samples_are_averaged_over_many_passes() {
+    // Enough samples that they are traced in several passes, each joining a running mean:
+    // that mean rounded opaque pixels to just over 1, and such a picture could not be
+    // written to EXR.
+    for denoise in [false, true] {
+        let renderer = renderer();
+        let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+        let mut ball = sphere(0.0, [0.7, 0.6, 0.5], 0.0, 0.5, 0.0);
+        if let Operation::Shape3d(s) = &mut ball {
+            for size in [&mut s.size_x, &mut s.size_y, &mut s.size_z] {
+                *size = 400.0.into();
+            }
+        }
+        let ball = add(&mut doc, ball, &[]);
+        let mut render = op(&RENDER_SCENE);
+        if let Operation::RenderScene(r) = &mut render {
+            r.quality = SceneQuality::PathTraced;
+            r.samples = 4096;
+            r.denoise = denoise;
+        }
+        doc.output = add(&mut doc, render, &[("scene", ball)]);
+        let pixels = renderer
+            .render_frame(
+                &Plan::compile(&doc).unwrap(),
+                RenderRequest::full(Time::new(0, 1).unwrap()),
+                &ImageInputs::default(),
+            )
+            .unwrap()
+            .pixels;
+        let opaque = pixels.iter().filter(|p| p[3] > 0.999).count();
+        let over = pixels
+            .iter()
+            .filter(|p| !(0.0..=1.0).contains(&p[3]))
+            .count();
+        assert!(opaque > 100, "the ball fills part of the frame");
+        assert_eq!(
+            over, 0,
+            "{over} pixels have alpha outside 0..1 (denoise {denoise})"
+        );
+    }
+}
+#[test]
+#[ignore = "requires Vulkan"]
 fn a_chrome_sphere_shows_its_red_neighbour_only_when_path_traced() {
     // The chrome sphere's side facing the red one (centre x 45 px, radius 25 px).
     let redness = |p: &[[f32; 4]]| {
