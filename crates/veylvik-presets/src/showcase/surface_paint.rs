@@ -2,8 +2,8 @@
 use super::*;
 use veylvik_document::planar::{Sample, Track, WarpMode};
 pub(super) fn build() -> Result<Scene> {
-    let mut doc = veylvik_document::blank(960, 540, Time::new(24, 1)?)?;
-    doc.frame_count = 96;
+    let mut doc = veylvik_document::blank(960, 540, Time::new(super::design::RATE, 1)?)?;
+    doc.frame_count = (super::design::LENGTH * super::design::RATE as f32) as u32;
     let white = doc.output;
     doc.nodes.get_mut(&white).unwrap().operation =
         Operation::Solid(veylvik_document::nodes::Solid { color: [1.; 4] });
@@ -35,7 +35,10 @@ pub(super) fn build() -> Result<Scene> {
     );
     doc.nodes.get_mut(&plate).unwrap().scene_background = true;
     let reference = [[0., 0.], [1., 0.], [1., 1.], [0., 1.]];
-    let closer = [[-0.06, -0.05], [1.08, -0.01], [1.03, 1.08], [-0.04, 1.03]];
+    // A slow sideways sway along the wall and back, at one size: the wall is held a little
+    // larger than the frame so its edges never show.
+    let wide = [[-0.07, -0.04], [1.07, -0.04], [1.07, 1.04], [-0.07, 1.04]];
+    let along = [[-0.13, -0.03], [1.01, -0.05], [1.01, 1.05], [-0.13, 1.03]];
     let track = add(
         &mut doc,
         "Authored camera motion (example)",
@@ -44,7 +47,7 @@ pub(super) fn build() -> Result<Scene> {
                 reference_time: Time::new(0, 1)?,
                 reference,
                 region: None,
-                samples: [(0, reference), (2, closer), (4, reference)]
+                samples: [(0, wide), (4, along), (8, wide)]
                     .into_iter()
                     .map(|(ticks, corners)| Sample {
                         time: Time { ticks, rate: 1 },
@@ -66,21 +69,31 @@ pub(super) fn build() -> Result<Scene> {
         }),
         &[("image", plate), ("track", track)],
     );
-    let mut text = title_text("STAY\nCURIOUS");
-    if let Operation::Text(veylvik_document::nodes::Text {
-        size,
-        y,
-        tracking,
-        color,
-        ..
-    }) = &mut text
-    {
-        *size = 105.0.into();
-        *y = 235.0.into();
-        *tracking = 5.0.into();
-        *color = [0.95, 0.8, 0.45, 1.];
-    }
-    let title = add(&mut doc, "Editable mural lettering", text, &[]);
+    // Painted on a letter at a time, held, then faded back into the wall.
+    let text = super::design::op(
+        "text",
+        serde_json::json!({
+            "content": "STAY\nCURIOUS",
+            "font": {"source": "condensed"},
+            "alignment": "center",
+            "size": super::design::c(150.0),
+            "x": super::design::c(480.0),
+            "y": super::design::c(262.0),
+            "tracking": super::design::c(4.0),
+            "line_height": super::design::c(0.92),
+            "color": [0.95, 0.8, 0.45, 1.0],
+            "typography": {
+                "anchor": [0.5, 0.5],
+                "unit": "character",
+                "start": 0.4,
+                "duration": 0.35,
+                "stagger": 0.09,
+                "exit": 4.6,
+                "letters": {"opacity": 0.0, "offset": [0.0, 0.0], "scale": 1.08, "rotation": 0.0, "blur": 5.0, "order": "forward", "seed": 0, "ease": "out"},
+            },
+        }),
+    );
+    let title = add(&mut doc, "Headline · edit the words here", text, &[]);
     let moving_title = add(
         &mut doc,
         "Lettering follows same camera",

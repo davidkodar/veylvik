@@ -332,7 +332,7 @@ mod tests {
         let node = doc
             .nodes
             .values_mut()
-            .find(|n| matches!(n.operation, Operation::Text(_)))
+            .find(|n| matches!(n.operation, Operation::Text(_)) && n.label.starts_with("Headline"))
             .unwrap();
         for parameter in ["x", "y"] {
             let scalar = node.operation.scalar_mut(parameter).unwrap();

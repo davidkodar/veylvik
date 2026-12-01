@@ -134,7 +134,8 @@ fn revised_effect_examples_loop_and_move_after_resolution_adaptation() {
         let plan = Plan::compile(&scene.composition).unwrap();
         let first = renderer.render(&plan, Time::new(0, 1).unwrap()).unwrap();
         let middle = renderer.render(&plan, Time::new(2, 1).unwrap()).unwrap();
-        let last = renderer.render(&plan, Time::new(4, 1).unwrap()).unwrap();
+        // A template runs eight seconds and starts again where it began.
+        let last = renderer.render(&plan, Time::new(8, 1).unwrap()).unwrap();
         assert_eq!(first, last, "{id}: loop seam");
         assert_ne!(first, middle, "{id}: no animation");
         assert!(
@@ -238,16 +239,22 @@ fn green_drip_template_really_changes_to_gold_after_the_mask_stage() {
     .unwrap();
     doc.width = 480;
     doc.height = 270;
-    let original = render(&renderer, &doc);
+    // Two seconds in, once the template's title has arrived.
+    let at = |doc: &Composition| {
+        renderer
+            .render(&Plan::compile(doc).unwrap(), Time::new(2, 1).unwrap())
+            .unwrap()
+    };
+    let original = at(&doc);
     let text = doc
         .nodes
         .values()
-        .find(|n| matches!(n.operation, Operation::Text(_)))
+        .find(|n| matches!(n.operation, Operation::Text(_)) && n.label.starts_with("Headline"))
         .unwrap()
         .id;
     let commands = presets::text_style::apply(&doc, text, Some("gold_text"), None).unwrap();
     let styled = Document::new(doc).unwrap().prepare(0, &commands).unwrap();
-    let gold = render(&renderer, &styled);
+    let gold = at(&styled);
     assert!(
         gold.iter()
             .zip(&original)
@@ -255,7 +262,6 @@ fn green_drip_template_really_changes_to_gold_after_the_mask_stage() {
             .count()
             > 500
     );
+    // The backdrop is untouched.
     assert_eq!(gold[0], original[0]);
-    assert_eq!(gold[0][0], gold[0][1]);
-    assert_eq!(gold[0][1], gold[0][2]);
 }

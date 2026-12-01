@@ -1326,7 +1326,7 @@ mod tests {
             .composition
             .nodes
             .into_values()
-            .find(|n| matches!(n.operation, Operation::Text(_)))
+            .find(|n| matches!(n.operation, Operation::Text(_)) && n.label.starts_with("Headline"))
             .unwrap()
             .operation;
         for frame in 0..40 {
@@ -1429,7 +1429,7 @@ mod tests {
                 matches!(
                     n.operation,
                     Operation::Text(veylvik_document::nodes::Text { .. })
-                )
+                ) && n.label.starts_with("Headline")
             })
             .unwrap()
             .id;

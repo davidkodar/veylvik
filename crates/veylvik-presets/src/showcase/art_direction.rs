@@ -1,5 +1,6 @@
 //! Art-directed, editable compositions. Particles support a subject, rather than
 //! serving as the entire demonstration. No raster artwork or external fonts.
+use super::design::Design;
 use super::*;
 use veylvik_document::{BlendMode, GradientMode};
 struct Art {
@@ -170,12 +171,13 @@ impl Art {
             &[("image", image), ("map", map)],
         )
     }
-    fn text(&mut self, word: &str) -> NodeId {
-        self.node(
-            &format!("{word} · editable lettering"),
-            title_text(word),
-            &[],
-        )
+    /// The template's headline as white letters that enter and leave.
+    fn text(&mut self, look: &Design) -> NodeId {
+        super::design::title(&mut self.doc, look).letters
+    }
+    /// The same headline in its own colours.
+    fn coloured(&mut self, look: &Design) -> NodeId {
+        super::design::title(&mut self.doc, look).coloured
     }
     fn atmosphere(
         &mut self,
@@ -221,8 +223,8 @@ fn outline(a: &mut Art, mask: NodeId, dx: f32, dy: f32, color: [f32; 4]) -> Node
     let ink = a.solid("Bevel light", color);
     a.mask("Polished edge", ink, diff)
 }
-fn gold_fire(a: &mut Art, bg: NodeId, with_fire: bool) -> Result<NodeId> {
-    let mask = a.text("GOLD");
+fn gold_fire(a: &mut Art, bg: NodeId, with_fire: bool, look: &Design) -> Result<NodeId> {
+    let mask = a.text(look);
     let bg = a.atmosphere(bg, [0.12, 0.012, 0.001, 1.0], 480.0, 300.0, 320.0, 130.0);
     let face = a.node(
         "Polished gold studio reflections",
@@ -320,8 +322,8 @@ fn gold_fire(a: &mut Art, bg: NodeId, with_fire: bool) -> Result<NodeId> {
     let reflection = a.blur(reflection, 2.0);
     Ok(a.plus("Smoky reflected light", face, reflection, 0.10))
 }
-fn sand(a: &mut Art, bg: NodeId) -> NodeId {
-    let mask = a.text("DUST");
+fn sand(a: &mut Art, bg: NodeId, look: &Design) -> NodeId {
+    let mask = a.text(look);
     let noise = a.noise(3.5, 47);
     let grain = a.tint(
         "Sand grain color",
@@ -352,7 +354,7 @@ fn sand(a: &mut Art, bg: NodeId) -> NodeId {
     let dunes = a.mask("Sand dune", ink, dunes);
     a.over("Dune foreground", bg, dunes)
 }
-fn winter(a: &mut Art, bg: NodeId) -> NodeId {
+fn winter(a: &mut Art, bg: NodeId, look: &Design) -> NodeId {
     let bg = a.atmosphere(bg, [0.015, 0.12, 0.3, 1.0], 480.0, 270.0, 360.0, 220.0);
     let mut peaks = vec![];
     polygon(
@@ -380,7 +382,7 @@ fn winter(a: &mut Art, bg: NodeId) -> NodeId {
     );
     let mountains = a.mask("Mountain material", ink, shape);
     let bg = a.over("Winter landscape", bg, mountains);
-    let mask = a.text("SNOW");
+    let mask = a.text(look);
     let noise = a.noise(9.0, 982);
     let frost = a.tint(
         "Crystalline ice",
@@ -393,7 +395,7 @@ fn winter(a: &mut Art, bg: NodeId) -> NodeId {
     let text = a.plus("Frosted bevel", text, edge, 0.8);
     a.over("Frozen title", bg, text)
 }
-fn nova(a: &mut Art, bg: NodeId) -> NodeId {
+fn nova(a: &mut Art, bg: NodeId, look: &Design) -> NodeId {
     let outer = a.ellipse(
         "Nova outer disk",
         480.0.into(),
@@ -430,17 +432,7 @@ fn nova(a: &mut Art, bg: NodeId) -> NodeId {
     let ring = a.glow(ring, 15.0);
     let bg = a.atmosphere(bg, [0.12, 0.007, 0.2, 1.0], 480.0, 265.0, 230.0, 200.0);
     let bg = a.plus("Nova corona", bg, ring, 1.0);
-    let mask = a.text("NOVA");
-    let ink = a.solid("Nova typography", [1.1, 1.3, 1.8, 1.0]);
-    let text = a.material(mask, ink);
-    let text = a.move_art(
-        "Title across eclipse",
-        text,
-        [0.0.into(), 10.0.into()],
-        [0.72.into(), 0.72.into()],
-        0.0.into(),
-        [480.0, 270.0],
-    );
+    let text = a.coloured(look);
     a.over("Nova title", bg, text)
 }
 fn atmosphere_plate(a: &mut Art, id: &str) -> NodeId {
@@ -496,11 +488,16 @@ fn atmosphere_plate(a: &mut Art, id: &str) -> NodeId {
     plate
 }
 pub(super) fn build(id: &str) -> Result<Scene> {
-    let mut doc = veylvik_document::blank(960, 540, Time::new(24, 1)?)?;
-    doc.frame_count = 96;
+    let look = super::looks::design(id);
+    let mut doc = veylvik_document::blank(960, 540, Time::new(super::design::RATE, 1)?)?;
+    doc.frame_count = (super::design::LENGTH * super::design::RATE as f32) as u32;
     doc.nodes.clear();
     let mut a = Art { doc };
-    let mut bg = a.solid("Deep cinematic background", [0.001, 0.002, 0.006, 1.0]);
+    let mut bg = super::design::backdrop(&mut a.doc, &look);
+    let kicker = super::design::kicker(&mut a.doc, &look);
+    if let Some(kicker) = kicker {
+        bg = a.over("Backdrop and small line", bg, kicker);
+    }
     let optics = matches!(
         id,
         "surface_reflection"
@@ -547,11 +544,11 @@ pub(super) fn build(id: &str) -> Result<Scene> {
     };
     let before = match id {
         "condensation" => {
-            let letters = a.text("WET");
+            let letters = a.text(&look);
             a.mask("Animated sky inside letters", environment, letters)
         }
         "surface_reflection" | "sun_glints" | "metal_patina" => {
-            let mask = a.text("GOLD");
+            let mask = a.text(&look);
             a.node(
                 "Polished base material",
                 Operation::Material(veylvik_document::nodes::Material {
@@ -582,28 +579,32 @@ pub(super) fn build(id: &str) -> Result<Scene> {
                 &[("image", mask)],
             )
         }
-        "wet_drips" | "water_drips" | "clear_glass" | "frosted_glass_material" => {
-            bg = environment;
-            a.text("NOVA")
+        // Glass and water show what is behind them: they bend the lights of the backdrop.
+        "water_drips" | "clear_glass" | "frosted_glass_material" => a.text(&look),
+        "wet_drips" => {
+            if let Some(kicker) = kicker {
+                bg = a.over("Backdrop and small line", environment, kicker);
+            } else {
+                bg = environment;
+            }
+            a.text(&look)
         }
-        id if veylvik_document::presets::builtin::category(id) == "Materials" => {
-            let word = match id {
-                "gold_text" => "GOLD",
-                "wood_text" | "oak_light" | "oak_dark" => "WOOD",
-                "phosphor_text" => "GLOW",
-                _ => "NOVA",
-            };
-            a.text(word)
-        }
+        id if veylvik_document::presets::builtin::category(id) == "Materials" => a.text(&look),
         id if veylvik_document::presets::builtin::category(id) == "Atmosphere" => {
-            atmosphere_plate(&mut a, id)
+            let plate = atmosphere_plate(&mut a, id);
+            let plate = match kicker {
+                Some(kicker) => a.over("Landscape and small line", plate, kicker),
+                None => plate,
+            };
+            let title = a.coloured(&look);
+            a.over("Title in the landscape", plate, title)
         }
-        "embers" => gold_fire(&mut a, bg, true)?,
-        "metallic_shine" => gold_fire(&mut a, bg, false)?,
-        "fireflies" | "liquid_shimmer" => a.text("DRIP"),
-        "dust_motes" => sand(&mut a, bg),
-        "snowfall" => winter(&mut a, bg),
-        "starfield" => nova(&mut a, bg),
+        "embers" => gold_fire(&mut a, bg, true, &look)?,
+        "metallic_shine" => gold_fire(&mut a, bg, false, &look)?,
+        "fireflies" | "liquid_shimmer" => a.text(&look),
+        "dust_motes" => sand(&mut a, bg, &look),
+        "snowfall" => winter(&mut a, bg, &look),
+        "starfield" => nova(&mut a, bg, &look),
         _ => unreachable!(),
     };
     let backdrop = if veylvik_document::presets::builtin::category(id) == "Atmosphere" {
@@ -617,12 +618,6 @@ pub(super) fn build(id: &str) -> Result<Scene> {
         id,
         "condensation" | "fireflies" | "liquid_shimmer" | "wet_drips" | "water_drips"
     );
-    // Clear water is only visible through what it bends and reflects, so water_drips
-    // keeps the studio environment behind it, like the glass showcases.
-    if liquid && id != "water_drips" {
-        bg = a.solid("Neutral preview background", [0.025, 0.025, 0.025, 1.0]);
-        a.doc.nodes.get_mut(&bg).unwrap().scene_background = true;
-    }
     let preset_id = if matches!(id, "fireflies" | "liquid_shimmer") {
         "wet_drips"
     } else {

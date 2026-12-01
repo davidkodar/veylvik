@@ -1,5 +1,7 @@
 //! Portable, editable scenes built around the same presets offered by the library.
 mod art_direction;
+mod design;
+mod looks;
 mod surface_paint;
 use veylvik_document::{
     Composition, Document, Key, Node, NodeId, NodePosition, Operation, Result, Scalar, Time,
@@ -11,57 +13,53 @@ pub struct Scene {
     /// The composition before the effect, for a time-matched comparison.
     pub before: NodeId,
 }
-pub fn title(id: &str) -> &'static str {
-    match id {
-        "neon_outline" => "After hours",
-        "prismatic_glow" => "Prism / identity",
-        "liquid_shimmer" => "Pink melt",
-        "embers" => "Gilded inferno",
-        "metallic_shine" => "Polished gold",
-        "fireflies" => "Green liquid",
-        "dust_motes" => "Sands of time",
-        "snowfall" => "Deep freeze",
-        "starfield" => "Nova ignition",
-        _ => veylvik_document::presets::builtin::ALL
-            .iter()
-            .find(|e| e.id == id)
-            .map_or("Example", |e| e.label),
+/// A template's name: its headline, in title case.
+pub fn title(id: &str) -> String {
+    if id == "surface_paint" {
+        return "Stay Curious".into();
     }
+    looks::design(id)
+        .headline
+        .split_whitespace()
+        .map(|word| {
+            let mut letters = word.chars();
+            letters.next().map_or(String::new(), |first| {
+                first
+                    .to_uppercase()
+                    .chain(letters.flat_map(char::to_lowercase))
+                    .collect()
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
-pub fn description(id: &str) -> &'static str {
-    match id {
-        "neon_outline" => {
-            "A cyan title emerges from darkness. Edit the reveal, vector lettering and neon controls."
-        }
-        "prismatic_glow" => {
-            "A floating geometric emblem catches cyan and rose light. Edit its motion and light spill."
-        }
-        "liquid_shimmer" => {
-            "Glossy pink lettering forms hanging drips and falling droplets against a neutral background."
-        }
-        "metallic_shine" => {
-            "A narrow warm-white specular reflection travels across gold lettering. Edit its position keys, angle, width and brightness; alpha remains untouched."
-        }
-        "embers" => {
-            "Reflective gold lettering burns above a smoky reflection. Layered turbulent fire rises behind the title while embers rise."
-        }
-        "fireflies" => {
-            "Green wet liquid follows editable lettering and drips against a neutral background."
-        }
-        "dust_motes" => {
-            "Grainy sandstone lettering stands over a wind-carved dune with suspended golden dust."
-        }
-        "snowfall" => {
-            "Crystalline lettering over a mountain landscape, with snow moving across the foreground."
-        }
-        "starfield" => {
-            "A turbulent plasma corona surrounds an eclipsed nova, with a star flight across the title."
-        }
-        _ => veylvik_document::presets::builtin::ALL
-            .iter()
-            .find(|e| e.id == id)
-            .map_or("Editable example", |e| e.description),
+/// What a template shows, in a sentence.
+pub fn description(id: &str) -> String {
+    let effect = veylvik_document::presets::builtin::ALL
+        .iter()
+        .find(|e| e.id == id)
+        .map_or("An effect", |e| e.label);
+    if id == "surface_paint" {
+        return format!(
+            "{effect}: lettering painted onto a brick wall, following its bricks and mortar."
+        );
     }
+    let look = looks::design(id);
+    let setting = match id {
+        "embers" => "over rising fire and its reflection",
+        "metallic_shine" => "in carved gold with a sweeping highlight",
+        "dust_motes" => "in sandstone above a dune",
+        "snowfall" => "in ice over snowy mountains",
+        "starfield" => "across an eclipsed star",
+        _ if veylvik_document::presets::builtin::category(id) == "Atmosphere" => {
+            "in a landscape with the air moving over it"
+        }
+        _ => look.backdrop.phrase(),
+    };
+    format!(
+        "{effect} on a title that {}, {setting}. Change the words in the Headline node; the small line above it is its own node.",
+        look.entrance.phrase(),
+    )
 }
 fn cycle(a: f32, b: f32) -> Scalar {
     Scalar::Smooth {
@@ -96,28 +94,142 @@ fn polygon(commands: &mut Vec<PathCommand>, points: &[[f32; 2]]) {
     commands.extend(points[1..].iter().map(|p| PathCommand::Line { to: *p }));
     commands.push(PathCommand::Close {});
 }
-// Editable title source shared by the showcase scenes.
-fn title_text(word: &str) -> Operation {
-    let mut operation: Operation =
-        serde_json::from_value(veylvik_document::registry::TEXT.default_operation()).unwrap();
-    if let Operation::Text(veylvik_document::nodes::Text {
-        content,
-        size,
-        x,
-        y,
-        tracking,
-        ..
-    }) = &mut operation
-    {
-        *content = word.into();
-        *size = 200.0.into();
-        *x = 480.0.into();
-        *y = 340.0.into();
-        *tracking = 12.0.into();
+/// The template's backdrop with its small line laid over it, marked as the scene's background.
+fn backdrop_with_kicker(doc: &mut Composition, look: &design::Design) -> NodeId {
+    let mut background = design::backdrop(doc, look);
+    if let Some(kicker) = design::kicker(doc, look) {
+        background = add(
+            doc,
+            "Backdrop and small line",
+            Operation::Merge(veylvik_document::nodes::Merge {}),
+            &[("background", background), ("foreground", kicker)],
+        );
     }
-    operation
+    doc.nodes.get_mut(&background).unwrap().scene_background = true;
+    background
 }
-
+/// The library's effects loop every four seconds; in a longer template their keys are
+/// repeated so they go on moving instead of stopping. One-way changes (burning, rusting,
+/// drying) keep their end.
+fn keep_looping(composition: &mut Composition, id: &str) -> Result<()> {
+    if veylvik_document::presets::builtin::ANIMATED.contains(&id)
+        || matches!(id, "paper_burn" | "switch_off" | "dissolve_to_dust")
+    {
+        return Ok(());
+    }
+    let length = (design::LENGTH * 2400.0) as i64;
+    for node in composition.nodes.values_mut() {
+        let mut value = serde_json::to_value(&node.operation)
+            .map_err(|e| veylvik_document::Error(e.to_string()))?;
+        if repeat_in(&mut value, length) {
+            node.operation = serde_json::from_value(value)
+                .map_err(|e| veylvik_document::Error(e.to_string()))?;
+        }
+    }
+    Ok(())
+}
+/// Repeats every keyed setting under `value` that runs exactly from 0 to 4 seconds, up to
+/// `length` (in 1/2400 s). Whether anything changed.
+fn repeat_in(value: &mut serde_json::Value, length: i64) -> bool {
+    let mut changed = false;
+    match value {
+        serde_json::Value::Object(map) => {
+            if let Some(serde_json::Value::Array(keys)) = map.get_mut("keys") {
+                let at = |k: &serde_json::Value| {
+                    let (t, r) = (k["time"]["ticks"].as_i64()?, k["time"]["rate"].as_i64()?);
+                    (r > 0 && (t * 2400) % r == 0).then(|| t * 2400 / r)
+                };
+                let times: Option<Vec<i64>> = keys.iter().map(at).collect();
+                if let Some(times) = times
+                    && keys.len() >= 2
+                    && times[0] == 0
+                    && *times.last().unwrap() == 4 * 2400
+                {
+                    let period: Vec<(i64, serde_json::Value)> =
+                        times.into_iter().zip(keys.iter().cloned()).collect();
+                    let same_ends = period[0].1["value"] == period.last().unwrap().1["value"];
+                    let mut out: Vec<(i64, serde_json::Value)> = period.clone();
+                    let mut offset = 4 * 2400;
+                    while offset < length {
+                        for (i, (t, key)) in period.iter().enumerate() {
+                            // A loop whose ends differ starts over a moment after it ends.
+                            let t = t
+                                + offset
+                                + if i == 0 {
+                                    if same_ends { continue } else { 1 }
+                                } else {
+                                    0
+                                };
+                            let mut key = key.clone();
+                            key["time"] = serde_json::json!({"ticks": t, "rate": 2400});
+                            out.push((t, key));
+                        }
+                        offset += 4 * 2400;
+                    }
+                    *keys = out.into_iter().map(|(_, k)| k).collect();
+                    for key in keys.iter_mut() {
+                        if let Some(t) = at(key) {
+                            key["time"] = serde_json::json!({"ticks": t, "rate": 2400});
+                        }
+                    }
+                    changed = true;
+                }
+            }
+            for (key, inner) in map.iter_mut() {
+                if key != "keys" {
+                    changed |= repeat_in(inner, length);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                changed |= repeat_in(item, length);
+            }
+        }
+        _ => {}
+    }
+    changed
+}
+/// The same operation happening `seconds` later: its keys, start times and timings moved on.
+fn later(operation: &Operation, seconds: f64) -> Result<Operation> {
+    fn shift_time(time: &mut serde_json::Value, seconds: f64) {
+        let (Some(ticks), Some(rate)) = (time["ticks"].as_i64(), time["rate"].as_i64()) else {
+            return;
+        };
+        let rate = rate * 120;
+        time["ticks"] = (ticks * 120 + (seconds * rate as f64).round() as i64).into();
+        time["rate"] = rate.into();
+    }
+    fn walk(value: &mut serde_json::Value, seconds: f64, top: bool) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (key, inner) in map.iter_mut() {
+                    match (key.as_str(), &*inner) {
+                        // A time on the timeline, as {ticks, rate}.
+                        ("time" | "from" | "start", serde_json::Value::Object(t))
+                            if t.contains_key("ticks") =>
+                        {
+                            shift_time(inner, seconds)
+                        }
+                        // A particle system's start, in plain seconds.
+                        ("start", serde_json::Value::Number(n)) if top => {
+                            *inner = (n.as_f64().unwrap_or(0.0) + seconds).into()
+                        }
+                        _ => walk(inner, seconds, false),
+                    }
+                }
+            }
+            serde_json::Value::Array(items) => {
+                items.iter_mut().for_each(|v| walk(v, seconds, false))
+            }
+            _ => {}
+        }
+    }
+    let mut value =
+        serde_json::to_value(operation).map_err(|e| veylvik_document::Error(e.to_string()))?;
+    walk(&mut value, seconds, true);
+    serde_json::from_value(value).map_err(|e| veylvik_document::Error(e.to_string()))
+}
 /// Effects shown on the artwork alone and then laid over the background: material recipes,
 /// and effects that need the artwork's own shape (a dissolve breaks only the lettering up).
 fn on_art(id: &str) -> bool {
@@ -145,6 +257,7 @@ pub fn build(id: &str) -> Result<Scene> {
             | "starfield"
     ) {
         let mut scene = art_direction::build(id)?;
+        keep_looping(&mut scene.composition, id)?;
         veylvik_document::presets::resolution::map_graph(
             &mut scene.composition.nodes,
             &mut scene.composition.groups,
@@ -158,191 +271,68 @@ pub fn build(id: &str) -> Result<Scene> {
         return Ok(scene);
     }
     let preset = veylvik_document::presets::builtin::build(id)?;
-    let mut doc = veylvik_document::blank(960, 540, Time::new(24, 1)?)?;
-    doc.frame_count = 96;
+    let look = looks::design(id);
+    let mut doc = veylvik_document::blank(960, 540, Time::new(design::RATE, 1)?)?;
+    doc.frame_count = (design::LENGTH * design::RATE as f32) as u32;
     doc.nodes.clear();
-    let background = add(
-        &mut doc,
-        "Midnight background",
-        Operation::Solid(veylvik_document::nodes::Solid {
-            color: if veylvik_document::presets::builtin::is_recipe(id) {
-                [0.008, 0.008, 0.008, 1.]
-            } else {
-                [0.002, 0.004, 0.012, 1.0]
-            },
-        }),
-        &[],
-    );
-    doc.nodes.get_mut(&background).unwrap().scene_background = true;
-    let emblem = matches!(
-        id,
-        "prismatic_glow" | "radial_echo" | "orbit_echo" | "anamorphic_streaks" | "spotlight"
-    ) || veylvik_document::presets::builtin::category(id) == "Particles";
-    let artwork = if emblem {
-        let mut commands = vec![];
-        polygon(
-            &mut commands,
-            &[
-                [480.0, 125.0],
-                [650.0, 365.0],
-                [600.0, 365.0],
-                [480.0, 195.0],
-                [360.0, 365.0],
-                [310.0, 365.0],
-            ],
-        );
-        polygon(
-            &mut commands,
-            &[[480.0, 235.0], [565.0, 365.0], [395.0, 365.0]],
-        );
-        Operation::Path(veylvik_document::nodes::Path {
-            tracked_at: None,
-            geometry: PathMask {
-                keys: vec![],
-                fill_rule: FillRule::NonZero,
-                commands,
-            },
-            ..veylvik_document::nodes::Path::filled(Default::default())
-        })
-    } else {
-        title_text(if id == "neon_outline" { "NEON" } else { "FLOW" })
+    let background = backdrop_with_kicker(&mut doc, &look);
+    let art = design::title(&mut doc, &look).coloured;
+    // The two motion-blur and retiming demonstrations need the title moving fast.
+    let swing = |keys: &[(i64, f32)]| Scalar::Linear {
+        keys: keys
+            .iter()
+            .map(|&(frame, value)| Key {
+                time: Time::new(frame, 24).unwrap(),
+                value,
+                segment: None,
+            })
+            .collect(),
     };
-    let shape = add(&mut doc, "Editable vector artwork", artwork, &[]);
-    let ramp = add(
-        &mut doc,
-        "Vertical palette ramp",
-        Operation::Gradient(veylvik_document::nodes::Gradient {
-            mode: veylvik_document::GradientMode::Linear,
-            start_x: 0.0.into(),
-            start_y: 180.0.into(),
-            end_x: 0.0.into(),
-            end_y: 360.0.into(),
-        }),
-        &[],
-    );
-    let (low, high) = if veylvik_document::presets::builtin::category(id) == "Particles" {
-        ([0.01, 0.025, 0.05, 1.0], [0.04, 0.09, 0.14, 1.0])
-    } else if id == "liquid_shimmer" {
-        ([0.04, 0.2, 0.65, 1.0], [0.7, 1.2, 1.3, 1.0])
-    } else if id == "neon_outline" {
-        ([0.015, 0.035, 0.07, 1.0], [0.06, 0.14, 0.22, 1.0])
-    } else {
-        ([0.3, 0.45, 0.8, 1.0], [1.6, 1.8, 2.0, 1.0])
-    };
-    let ink = add(
-        &mut doc,
-        "Artwork palette",
-        Operation::Colorize(veylvik_document::nodes::Colorize { low, high }),
-        &[("image", ramp)],
-    );
-    let art = add(
-        &mut doc,
-        "Color inside artwork",
-        Operation::Mask(veylvik_document::nodes::Mask {}),
-        &[("image", ink), ("mask", shape)],
-    );
-    let art = add(
-        &mut doc,
-        "Artwork motion",
-        Operation::Affine(veylvik_document::nodes::Affine {
-            x: if id == "smooth_slow_motion" {
-                Scalar::Smooth {
-                    keys: [(0, -170.), (24, 170.), (48, -170.)]
-                        .into_iter()
-                        .map(|(ticks, value)| Key {
-                            time: Time { ticks, rate: 24 },
-                            value,
+    let art = match id {
+        "smooth_slow_motion" => add(
+            &mut doc,
+            "Fast swing",
+            Operation::Affine(veylvik_document::nodes::Affine {
+                x: Scalar::Smooth {
+                    keys: (0..=8)
+                        .map(|i| Key {
+                            time: Time::new(i * 24, 24).unwrap(),
+                            value: if i % 2 == 0 { -110.0 } else { 110.0 },
                             segment: None,
                         })
                         .collect(),
-                }
-            } else if id == "shutter_motion" {
-                Scalar::Linear {
-                    keys: [
-                        (0, 0.),
-                        (18, -180.),
-                        (30, 180.),
-                        (48, 0.),
-                        (66, -180.),
-                        (78, 180.),
-                        (96, 0.),
-                    ]
-                    .into_iter()
-                    .map(|(frame, value)| veylvik_document::Key {
-                        time: Time::new(frame, 24).unwrap(),
-                        value,
-                        segment: None,
-                    })
-                    .collect(),
-                }
-            } else {
-                0.0.into()
-            },
-            y: if id == "smooth_slow_motion" {
-                0.0.into()
-            } else {
-                cycle(9.0, -9.0)
-            },
-            // A lens's fringe grows toward the corners: the title fills the frame to show it.
-            scale_x: if id == "smooth_slow_motion" {
-                1.0.into()
-            } else if id == "chromatic_fringe" {
-                cycle(2.7, 2.9)
-            } else {
-                cycle(0.94, 1.04)
-            },
-            scale_y: if id == "smooth_slow_motion" {
-                1.0.into()
-            } else if id == "chromatic_fringe" {
-                cycle(2.7, 2.9)
-            } else {
-                cycle(0.94, 1.04)
-            },
-            rotation: if emblem { cycle(-6.0, 6.0) } else { 0.0.into() },
-            pivot_x: 480.0.into(),
-            pivot_y: 270.0.into(),
-            ..Default::default()
-        }),
-        &[("image", art)],
-    );
-    if id == "shutter_motion" {
-        // The shutter samples outside [0,4]; continue the periodic source animation
-        // there instead of letting endpoint clamping create a seam in the exposure.
-        let motion = &mut doc.nodes.get_mut(&art).unwrap().operation;
-        for name in ["x", "y", "scale_x", "scale_y"] {
-            if let Some(keys) = motion.scalar_mut(name).and_then(Scalar::keys_mut) {
-                let original = keys.clone();
-                for period in [-1, 1] {
-                    keys.extend(original.iter().cloned().map(|mut key| {
-                        key.time.ticks += period * 4 * i64::from(key.time.rate);
-                        key
-                    }));
-                }
-                keys.sort_by(|a, b| {
-                    a.time
-                        .seconds()
-                        .unwrap()
-                        .total_cmp(&b.time.seconds().unwrap())
-                });
-                keys.dedup_by(|a, b| a.time.seconds().unwrap() == b.time.seconds().unwrap());
-            }
-        }
-    }
-    let art = if id == "neon_outline" {
-        add(
-            &mut doc,
-            "Title reveal",
-            Operation::Exposure(veylvik_document::nodes::Exposure {
-                stops: cycle(-3.0, 1.0),
+                },
+                pivot_x: 480.0.into(),
+                pivot_y: 270.0.into(),
+                ..Default::default()
             }),
             &[("image", art)],
-        )
-    } else {
-        art
+        ),
+        "shutter_motion" => add(
+            &mut doc,
+            "Fast swing",
+            Operation::Affine(veylvik_document::nodes::Affine {
+                // Continues past both ends, where the shutter samples, without a seam.
+                x: swing(
+                    &(-1..=4)
+                        .flat_map(|period| {
+                            [(0, 0.), (18, -120.), (30, 120.)]
+                                .map(|(frame, value)| (frame + period * 48, value))
+                        })
+                        .chain([(240, 0.)])
+                        .collect::<Vec<_>>(),
+                ),
+                pivot_x: 480.0.into(),
+                pivot_y: 270.0.into(),
+                ..Default::default()
+            }),
+            &[("image", art)],
+        ),
+        _ => art,
     };
     let before = add(
         &mut doc,
-        "Before · artwork on midnight",
+        "Before · title on its backdrop",
         Operation::Merge(veylvik_document::nodes::Merge {}),
         &[("background", background), ("foreground", art)],
     );
@@ -352,8 +342,24 @@ pub fn build(id: &str) -> Result<Scene> {
         &[("input_1".into(), if on_art(id) { art } else { before })].into(),
         Some(NodePosition { x: 0.0, y: 500.0 }),
     )?;
+    let earlier: std::collections::BTreeSet<NodeId> = doc.nodes.keys().copied().collect();
     let document = Document::new(doc)?;
     let mut composition = document.prepare(0, &instance.commands)?;
+    // Effects that take the title away wait until it has arrived and been read.
+    let wait = match id {
+        "paper_burn" => 3.0,
+        "switch_off" => 4.0,
+        "dissolve_to_dust" => 3.4,
+        _ => 0.0,
+    };
+    if wait > 0.0 {
+        for (node_id, node) in composition.nodes.iter_mut() {
+            if !earlier.contains(node_id) {
+                node.operation = later(&node.operation, wait)?;
+            }
+        }
+    }
+    keep_looping(&mut composition, id)?;
     composition.output = if on_art(id) {
         add(
             &mut composition,
@@ -509,5 +515,23 @@ mod tests {
             ));
         }
         assert!(build("missing").is_err());
+    }
+    #[test]
+    fn a_four_second_effect_keeps_moving_through_the_whole_template() {
+        let scene = build("embers").unwrap().composition;
+        let fire = scene
+            .nodes
+            .values()
+            .find(|n| matches!(n.operation, Operation::Fire(_)))
+            .unwrap();
+        let evolution = fire.operation.scalar("evolution").unwrap();
+        let at = |s: i64| evolution.at(Time::new(s, 1).unwrap()).unwrap();
+        assert_ne!(at(5), at(7), "the fire stops after four seconds");
+        assert!((at(2) - at(6)).abs() < 0.01);
+        // A one-way change keeps its end.
+        let burn = build("paper_burn").unwrap().composition;
+        assert!(burn.nodes.values().all(|n| {
+            serde_json::to_string(&n.operation).map_or(true, |s| !s.contains("\"rate\":2400"))
+        }));
     }
 }

@@ -2,6 +2,12 @@
 use eframe::egui;
 use std::collections::{BTreeMap, VecDeque};
 
+/// Pictures in a loop: eight seconds at twelve a second, eight to a row.
+const FRAMES: usize = 96;
+const ROWS: f32 = 12.0;
+/// The picture a card rests on: the title fully arrived.
+const REST: usize = 30;
+
 pub struct Gallery {
     hover: Option<(&'static str, f64, f64)>,
     hover_texture: Option<(&'static str, egui::TextureHandle)>,
@@ -24,216 +30,216 @@ impl Default for Gallery {
             recent: Default::default(),
             playing: true,
             before: false,
-            frame: 24,
+            frame: REST,
             last_time: None,
-            elapsed: 2.0,
+            elapsed: REST as f64 / 12.0,
         }
     }
 }
 fn bytes(id: &str, before: bool) -> &'static [u8] {
     match (id, before) {
         ("weathered_bronze", false) => {
-            include_bytes!("../assets/showcase/weathered_bronze-after.png")
+            include_bytes!("../assets/showcase/weathered_bronze-after.jpg")
         }
         ("weathered_bronze", true) => {
-            include_bytes!("../assets/showcase/weathered_bronze-before.png")
+            include_bytes!("../assets/showcase/weathered_bronze-before.jpg")
         }
         ("brushed_light_sweep", false) => {
-            include_bytes!("../assets/showcase/brushed_light_sweep-after.png")
+            include_bytes!("../assets/showcase/brushed_light_sweep-after.jpg")
         }
         ("brushed_light_sweep", true) => {
-            include_bytes!("../assets/showcase/brushed_light_sweep-before.png")
+            include_bytes!("../assets/showcase/brushed_light_sweep-before.jpg")
         }
         ("chrome_shine_sweep", false) => {
-            include_bytes!("../assets/showcase/chrome_shine_sweep-after.png")
+            include_bytes!("../assets/showcase/chrome_shine_sweep-after.jpg")
         }
         ("chrome_shine_sweep", true) => {
-            include_bytes!("../assets/showcase/chrome_shine_sweep-before.png")
+            include_bytes!("../assets/showcase/chrome_shine_sweep-before.jpg")
         }
-        ("glint_reveal", false) => include_bytes!("../assets/showcase/glint_reveal-after.png"),
-        ("glint_reveal", true) => include_bytes!("../assets/showcase/glint_reveal-before.png"),
-        ("heat_to_embers", false) => include_bytes!("../assets/showcase/heat_to_embers-after.png"),
-        ("heat_to_embers", true) => include_bytes!("../assets/showcase/heat_to_embers-before.png"),
-        ("rust_spreading", false) => include_bytes!("../assets/showcase/rust_spreading-after.png"),
-        ("rust_spreading", true) => include_bytes!("../assets/showcase/rust_spreading-before.png"),
-        ("paper_burn", false) => include_bytes!("../assets/showcase/paper_burn-after.png"),
-        ("paper_burn", true) => include_bytes!("../assets/showcase/paper_burn-before.png"),
-        ("wet_to_dry", false) => include_bytes!("../assets/showcase/wet_to_dry-after.png"),
-        ("wet_to_dry", true) => include_bytes!("../assets/showcase/wet_to_dry-before.png"),
-        ("chipping_paint", false) => include_bytes!("../assets/showcase/chipping_paint-after.png"),
-        ("chipping_paint", true) => include_bytes!("../assets/showcase/chipping_paint-before.png"),
-        ("sky_lit_gold", false) => include_bytes!("../assets/showcase/sky_lit_gold-after.png"),
-        ("sky_lit_gold", true) => include_bytes!("../assets/showcase/sky_lit_gold-before.png"),
+        ("glint_reveal", false) => include_bytes!("../assets/showcase/glint_reveal-after.jpg"),
+        ("glint_reveal", true) => include_bytes!("../assets/showcase/glint_reveal-before.jpg"),
+        ("heat_to_embers", false) => include_bytes!("../assets/showcase/heat_to_embers-after.jpg"),
+        ("heat_to_embers", true) => include_bytes!("../assets/showcase/heat_to_embers-before.jpg"),
+        ("rust_spreading", false) => include_bytes!("../assets/showcase/rust_spreading-after.jpg"),
+        ("rust_spreading", true) => include_bytes!("../assets/showcase/rust_spreading-before.jpg"),
+        ("paper_burn", false) => include_bytes!("../assets/showcase/paper_burn-after.jpg"),
+        ("paper_burn", true) => include_bytes!("../assets/showcase/paper_burn-before.jpg"),
+        ("wet_to_dry", false) => include_bytes!("../assets/showcase/wet_to_dry-after.jpg"),
+        ("wet_to_dry", true) => include_bytes!("../assets/showcase/wet_to_dry-before.jpg"),
+        ("chipping_paint", false) => include_bytes!("../assets/showcase/chipping_paint-after.jpg"),
+        ("chipping_paint", true) => include_bytes!("../assets/showcase/chipping_paint-before.jpg"),
+        ("sky_lit_gold", false) => include_bytes!("../assets/showcase/sky_lit_gold-after.jpg"),
+        ("sky_lit_gold", true) => include_bytes!("../assets/showcase/sky_lit_gold-before.jpg"),
         ("smooth_slow_motion", false) => {
-            include_bytes!("../assets/showcase/smooth_slow_motion-after.png")
+            include_bytes!("../assets/showcase/smooth_slow_motion-after.jpg")
         }
         ("smooth_slow_motion", true) => {
-            include_bytes!("../assets/showcase/smooth_slow_motion-before.png")
+            include_bytes!("../assets/showcase/smooth_slow_motion-before.jpg")
         }
-        ("shutter_motion", false) => include_bytes!("../assets/showcase/shutter_motion-after.png"),
-        ("shutter_motion", true) => include_bytes!("../assets/showcase/shutter_motion-before.png"),
-        ("surface_paint", false) => include_bytes!("../assets/showcase/surface_paint-after.png"),
-        ("surface_paint", true) => include_bytes!("../assets/showcase/surface_paint-before.png"),
-        ("oak_light", false) => include_bytes!("../assets/showcase/oak_light-after.png"),
-        ("oak_light", true) => include_bytes!("../assets/showcase/oak_light-before.png"),
-        ("oak_dark", false) => include_bytes!("../assets/showcase/oak_dark-after.png"),
-        ("oak_dark", true) => include_bytes!("../assets/showcase/oak_dark-before.png"),
-        ("marble", false) => include_bytes!("../assets/showcase/marble-after.png"),
-        ("marble", true) => include_bytes!("../assets/showcase/marble-before.png"),
-        ("brick_light", false) => include_bytes!("../assets/showcase/brick_light-after.png"),
-        ("brick_light", true) => include_bytes!("../assets/showcase/brick_light-before.png"),
-        ("brick_red", false) => include_bytes!("../assets/showcase/brick_red-after.png"),
-        ("brick_red", true) => include_bytes!("../assets/showcase/brick_red-before.png"),
-        ("concrete", false) => include_bytes!("../assets/showcase/concrete-after.png"),
-        ("concrete", true) => include_bytes!("../assets/showcase/concrete-before.png"),
-        ("paper_clean", false) => include_bytes!("../assets/showcase/paper_clean-after.png"),
-        ("paper_clean", true) => include_bytes!("../assets/showcase/paper_clean-before.png"),
-        ("paper_aged", false) => include_bytes!("../assets/showcase/paper_aged-after.png"),
-        ("paper_aged", true) => include_bytes!("../assets/showcase/paper_aged-before.png"),
-        ("leather_red", false) => include_bytes!("../assets/showcase/leather_red-after.png"),
-        ("leather_red", true) => include_bytes!("../assets/showcase/leather_red-before.png"),
-        ("leather_brown", false) => include_bytes!("../assets/showcase/leather_brown-after.png"),
-        ("leather_brown", true) => include_bytes!("../assets/showcase/leather_brown-before.png"),
-        ("leather_tan", false) => include_bytes!("../assets/showcase/leather_tan-after.png"),
-        ("leather_tan", true) => include_bytes!("../assets/showcase/leather_tan-before.png"),
-        ("leather_dark", false) => include_bytes!("../assets/showcase/leather_dark-after.png"),
-        ("leather_dark", true) => include_bytes!("../assets/showcase/leather_dark-before.png"),
-        ("leather_black", false) => include_bytes!("../assets/showcase/leather_black-after.png"),
-        ("leather_black", true) => include_bytes!("../assets/showcase/leather_black-before.png"),
+        ("shutter_motion", false) => include_bytes!("../assets/showcase/shutter_motion-after.jpg"),
+        ("shutter_motion", true) => include_bytes!("../assets/showcase/shutter_motion-before.jpg"),
+        ("surface_paint", false) => include_bytes!("../assets/showcase/surface_paint-after.jpg"),
+        ("surface_paint", true) => include_bytes!("../assets/showcase/surface_paint-before.jpg"),
+        ("oak_light", false) => include_bytes!("../assets/showcase/oak_light-after.jpg"),
+        ("oak_light", true) => include_bytes!("../assets/showcase/oak_light-before.jpg"),
+        ("oak_dark", false) => include_bytes!("../assets/showcase/oak_dark-after.jpg"),
+        ("oak_dark", true) => include_bytes!("../assets/showcase/oak_dark-before.jpg"),
+        ("marble", false) => include_bytes!("../assets/showcase/marble-after.jpg"),
+        ("marble", true) => include_bytes!("../assets/showcase/marble-before.jpg"),
+        ("brick_light", false) => include_bytes!("../assets/showcase/brick_light-after.jpg"),
+        ("brick_light", true) => include_bytes!("../assets/showcase/brick_light-before.jpg"),
+        ("brick_red", false) => include_bytes!("../assets/showcase/brick_red-after.jpg"),
+        ("brick_red", true) => include_bytes!("../assets/showcase/brick_red-before.jpg"),
+        ("concrete", false) => include_bytes!("../assets/showcase/concrete-after.jpg"),
+        ("concrete", true) => include_bytes!("../assets/showcase/concrete-before.jpg"),
+        ("paper_clean", false) => include_bytes!("../assets/showcase/paper_clean-after.jpg"),
+        ("paper_clean", true) => include_bytes!("../assets/showcase/paper_clean-before.jpg"),
+        ("paper_aged", false) => include_bytes!("../assets/showcase/paper_aged-after.jpg"),
+        ("paper_aged", true) => include_bytes!("../assets/showcase/paper_aged-before.jpg"),
+        ("leather_red", false) => include_bytes!("../assets/showcase/leather_red-after.jpg"),
+        ("leather_red", true) => include_bytes!("../assets/showcase/leather_red-before.jpg"),
+        ("leather_brown", false) => include_bytes!("../assets/showcase/leather_brown-after.jpg"),
+        ("leather_brown", true) => include_bytes!("../assets/showcase/leather_brown-before.jpg"),
+        ("leather_tan", false) => include_bytes!("../assets/showcase/leather_tan-after.jpg"),
+        ("leather_tan", true) => include_bytes!("../assets/showcase/leather_tan-before.jpg"),
+        ("leather_dark", false) => include_bytes!("../assets/showcase/leather_dark-after.jpg"),
+        ("leather_dark", true) => include_bytes!("../assets/showcase/leather_dark-before.jpg"),
+        ("leather_black", false) => include_bytes!("../assets/showcase/leather_black-after.jpg"),
+        ("leather_black", true) => include_bytes!("../assets/showcase/leather_black-before.jpg"),
         ("surface_reflection", false) => {
-            include_bytes!("../assets/showcase/surface_reflection-after.png")
+            include_bytes!("../assets/showcase/surface_reflection-after.jpg")
         }
         ("surface_reflection", true) => {
-            include_bytes!("../assets/showcase/surface_reflection-before.png")
+            include_bytes!("../assets/showcase/surface_reflection-before.jpg")
         }
-        ("condensation", false) => include_bytes!("../assets/showcase/condensation-after.png"),
-        ("condensation", true) => include_bytes!("../assets/showcase/condensation-before.png"),
-        ("wet_drips", false) => include_bytes!("../assets/showcase/wet_drips-after.png"),
-        ("wet_drips", true) => include_bytes!("../assets/showcase/wet_drips-before.png"),
-        ("water_drips", false) => include_bytes!("../assets/showcase/water_drips-after.png"),
-        ("water_drips", true) => include_bytes!("../assets/showcase/water_drips-before.png"),
-        ("clear_glass", false) => include_bytes!("../assets/showcase/clear_glass-after.png"),
-        ("clear_glass", true) => include_bytes!("../assets/showcase/clear_glass-before.png"),
+        ("condensation", false) => include_bytes!("../assets/showcase/condensation-after.jpg"),
+        ("condensation", true) => include_bytes!("../assets/showcase/condensation-before.jpg"),
+        ("wet_drips", false) => include_bytes!("../assets/showcase/wet_drips-after.jpg"),
+        ("wet_drips", true) => include_bytes!("../assets/showcase/wet_drips-before.jpg"),
+        ("water_drips", false) => include_bytes!("../assets/showcase/water_drips-after.jpg"),
+        ("water_drips", true) => include_bytes!("../assets/showcase/water_drips-before.jpg"),
+        ("clear_glass", false) => include_bytes!("../assets/showcase/clear_glass-after.jpg"),
+        ("clear_glass", true) => include_bytes!("../assets/showcase/clear_glass-before.jpg"),
         ("frosted_glass_material", false) => {
-            include_bytes!("../assets/showcase/frosted_glass_material-after.png")
+            include_bytes!("../assets/showcase/frosted_glass_material-after.jpg")
         }
         ("frosted_glass_material", true) => {
-            include_bytes!("../assets/showcase/frosted_glass_material-before.png")
+            include_bytes!("../assets/showcase/frosted_glass_material-before.jpg")
         }
-        ("sun_glints", false) => include_bytes!("../assets/showcase/sun_glints-after.png"),
-        ("sun_glints", true) => include_bytes!("../assets/showcase/sun_glints-before.png"),
-        ("metal_patina", false) => include_bytes!("../assets/showcase/metal_patina-after.png"),
-        ("metal_patina", true) => include_bytes!("../assets/showcase/metal_patina-before.png"),
+        ("sun_glints", false) => include_bytes!("../assets/showcase/sun_glints-after.jpg"),
+        ("sun_glints", true) => include_bytes!("../assets/showcase/sun_glints-before.jpg"),
+        ("metal_patina", false) => include_bytes!("../assets/showcase/metal_patina-after.jpg"),
+        ("metal_patina", true) => include_bytes!("../assets/showcase/metal_patina-before.jpg"),
 
-        ("metallic_shine", false) => include_bytes!("../assets/showcase/metallic_shine-after.png"),
-        ("metallic_shine", true) => include_bytes!("../assets/showcase/metallic_shine-before.png"),
-        ("gold_text", false) => include_bytes!("../assets/showcase/gold_text-after.png"),
-        ("gold_text", true) => include_bytes!("../assets/showcase/gold_text-before.png"),
-        ("silver_text", false) => include_bytes!("../assets/showcase/silver_text-after.png"),
-        ("silver_text", true) => include_bytes!("../assets/showcase/silver_text-before.png"),
-        ("aluminium_text", false) => include_bytes!("../assets/showcase/aluminium_text-after.png"),
-        ("aluminium_text", true) => include_bytes!("../assets/showcase/aluminium_text-before.png"),
-        ("bronze_text", false) => include_bytes!("../assets/showcase/bronze_text-after.png"),
-        ("bronze_text", true) => include_bytes!("../assets/showcase/bronze_text-before.png"),
-        ("phosphor_text", false) => include_bytes!("../assets/showcase/phosphor_text-after.png"),
-        ("phosphor_text", true) => include_bytes!("../assets/showcase/phosphor_text-before.png"),
-        ("wood_text", false) => include_bytes!("../assets/showcase/wood_text-after.png"),
-        ("wood_text", true) => include_bytes!("../assets/showcase/wood_text-before.png"),
-        ("light_smoke", false) => include_bytes!("../assets/showcase/light_smoke-after.png"),
-        ("light_smoke", true) => include_bytes!("../assets/showcase/light_smoke-before.png"),
-        ("dense_smoke", false) => include_bytes!("../assets/showcase/dense_smoke-after.png"),
-        ("dense_smoke", true) => include_bytes!("../assets/showcase/dense_smoke-before.png"),
-        ("fog_layer", false) => include_bytes!("../assets/showcase/fog_layer-after.png"),
-        ("fog_layer", true) => include_bytes!("../assets/showcase/fog_layer-before.png"),
-        ("drifting_fog", false) => include_bytes!("../assets/showcase/drifting_fog-after.png"),
-        ("drifting_fog", true) => include_bytes!("../assets/showcase/drifting_fog-before.png"),
-        ("clouds", false) => include_bytes!("../assets/showcase/clouds-after.png"),
-        ("clouds", true) => include_bytes!("../assets/showcase/clouds-before.png"),
+        ("metallic_shine", false) => include_bytes!("../assets/showcase/metallic_shine-after.jpg"),
+        ("metallic_shine", true) => include_bytes!("../assets/showcase/metallic_shine-before.jpg"),
+        ("gold_text", false) => include_bytes!("../assets/showcase/gold_text-after.jpg"),
+        ("gold_text", true) => include_bytes!("../assets/showcase/gold_text-before.jpg"),
+        ("silver_text", false) => include_bytes!("../assets/showcase/silver_text-after.jpg"),
+        ("silver_text", true) => include_bytes!("../assets/showcase/silver_text-before.jpg"),
+        ("aluminium_text", false) => include_bytes!("../assets/showcase/aluminium_text-after.jpg"),
+        ("aluminium_text", true) => include_bytes!("../assets/showcase/aluminium_text-before.jpg"),
+        ("bronze_text", false) => include_bytes!("../assets/showcase/bronze_text-after.jpg"),
+        ("bronze_text", true) => include_bytes!("../assets/showcase/bronze_text-before.jpg"),
+        ("phosphor_text", false) => include_bytes!("../assets/showcase/phosphor_text-after.jpg"),
+        ("phosphor_text", true) => include_bytes!("../assets/showcase/phosphor_text-before.jpg"),
+        ("wood_text", false) => include_bytes!("../assets/showcase/wood_text-after.jpg"),
+        ("wood_text", true) => include_bytes!("../assets/showcase/wood_text-before.jpg"),
+        ("light_smoke", false) => include_bytes!("../assets/showcase/light_smoke-after.jpg"),
+        ("light_smoke", true) => include_bytes!("../assets/showcase/light_smoke-before.jpg"),
+        ("dense_smoke", false) => include_bytes!("../assets/showcase/dense_smoke-after.jpg"),
+        ("dense_smoke", true) => include_bytes!("../assets/showcase/dense_smoke-before.jpg"),
+        ("fog_layer", false) => include_bytes!("../assets/showcase/fog_layer-after.jpg"),
+        ("fog_layer", true) => include_bytes!("../assets/showcase/fog_layer-before.jpg"),
+        ("drifting_fog", false) => include_bytes!("../assets/showcase/drifting_fog-after.jpg"),
+        ("drifting_fog", true) => include_bytes!("../assets/showcase/drifting_fog-before.jpg"),
+        ("clouds", false) => include_bytes!("../assets/showcase/clouds-after.jpg"),
+        ("clouds", true) => include_bytes!("../assets/showcase/clouds-before.jpg"),
 
-        ("neon_outline", false) => include_bytes!("../assets/showcase/neon_outline-after.png"),
-        ("neon_outline", true) => include_bytes!("../assets/showcase/neon_outline-before.png"),
-        ("prismatic_glow", false) => include_bytes!("../assets/showcase/prismatic_glow-after.png"),
-        ("prismatic_glow", true) => include_bytes!("../assets/showcase/prismatic_glow-before.png"),
-        ("liquid_shimmer", false) => include_bytes!("../assets/showcase/liquid_shimmer-after.png"),
-        ("liquid_shimmer", true) => include_bytes!("../assets/showcase/liquid_shimmer-before.png"),
-        ("soft_bloom", false) => include_bytes!("../assets/showcase/soft_bloom-after.png"),
-        ("soft_bloom", true) => include_bytes!("../assets/showcase/soft_bloom-before.png"),
+        ("neon_outline", false) => include_bytes!("../assets/showcase/neon_outline-after.jpg"),
+        ("neon_outline", true) => include_bytes!("../assets/showcase/neon_outline-before.jpg"),
+        ("prismatic_glow", false) => include_bytes!("../assets/showcase/prismatic_glow-after.jpg"),
+        ("prismatic_glow", true) => include_bytes!("../assets/showcase/prismatic_glow-before.jpg"),
+        ("liquid_shimmer", false) => include_bytes!("../assets/showcase/liquid_shimmer-after.jpg"),
+        ("liquid_shimmer", true) => include_bytes!("../assets/showcase/liquid_shimmer-before.jpg"),
+        ("soft_bloom", false) => include_bytes!("../assets/showcase/soft_bloom-after.jpg"),
+        ("soft_bloom", true) => include_bytes!("../assets/showcase/soft_bloom-before.jpg"),
         ("anamorphic_streaks", false) => {
-            include_bytes!("../assets/showcase/anamorphic_streaks-after.png")
+            include_bytes!("../assets/showcase/anamorphic_streaks-after.jpg")
         }
         ("anamorphic_streaks", true) => {
-            include_bytes!("../assets/showcase/anamorphic_streaks-before.png")
+            include_bytes!("../assets/showcase/anamorphic_streaks-before.jpg")
         }
-        ("dream_focus", false) => include_bytes!("../assets/showcase/dream_focus-after.png"),
-        ("dream_focus", true) => include_bytes!("../assets/showcase/dream_focus-before.png"),
-        ("edge_engrave", false) => include_bytes!("../assets/showcase/edge_engrave-after.png"),
-        ("edge_engrave", true) => include_bytes!("../assets/showcase/edge_engrave-before.png"),
-        ("chromatic_echo", false) => include_bytes!("../assets/showcase/chromatic_echo-after.png"),
-        ("chromatic_echo", true) => include_bytes!("../assets/showcase/chromatic_echo-before.png"),
-        ("radial_echo", false) => include_bytes!("../assets/showcase/radial_echo-after.png"),
-        ("radial_echo", true) => include_bytes!("../assets/showcase/radial_echo-before.png"),
-        ("duotone_print", false) => include_bytes!("../assets/showcase/duotone_print-after.png"),
-        ("duotone_print", true) => include_bytes!("../assets/showcase/duotone_print-before.png"),
-        ("silver_relief", false) => include_bytes!("../assets/showcase/silver_relief-after.png"),
-        ("silver_relief", true) => include_bytes!("../assets/showcase/silver_relief-before.png"),
-        ("ink_bleed", false) => include_bytes!("../assets/showcase/ink_bleed-after.png"),
-        ("ink_bleed", true) => include_bytes!("../assets/showcase/ink_bleed-before.png"),
-        ("light_sweep", false) => include_bytes!("../assets/showcase/light_sweep-after.png"),
-        ("light_sweep", true) => include_bytes!("../assets/showcase/light_sweep-before.png"),
-        ("soft_vignette", false) => include_bytes!("../assets/showcase/soft_vignette-after.png"),
-        ("soft_vignette", true) => include_bytes!("../assets/showcase/soft_vignette-before.png"),
-        ("film_grain", false) => include_bytes!("../assets/showcase/film_grain-after.png"),
-        ("film_grain", true) => include_bytes!("../assets/showcase/film_grain-before.png"),
-        ("frosted_glass", false) => include_bytes!("../assets/showcase/frosted_glass-after.png"),
-        ("frosted_glass", true) => include_bytes!("../assets/showcase/frosted_glass-before.png"),
-        ("heat_haze", false) => include_bytes!("../assets/showcase/heat_haze-after.png"),
-        ("heat_haze", true) => include_bytes!("../assets/showcase/heat_haze-before.png"),
-        ("underwater", false) => include_bytes!("../assets/showcase/underwater-after.png"),
-        ("underwater", true) => include_bytes!("../assets/showcase/underwater-before.png"),
-        ("scanlines", false) => include_bytes!("../assets/showcase/scanlines-after.png"),
-        ("scanlines", true) => include_bytes!("../assets/showcase/scanlines-before.png"),
-        ("hologram", false) => include_bytes!("../assets/showcase/hologram-after.png"),
-        ("hologram", true) => include_bytes!("../assets/showcase/hologram-before.png"),
-        ("glitch_slices", false) => include_bytes!("../assets/showcase/glitch_slices-after.png"),
-        ("glitch_slices", true) => include_bytes!("../assets/showcase/glitch_slices-before.png"),
-        ("orbit_echo", false) => include_bytes!("../assets/showcase/orbit_echo-after.png"),
-        ("orbit_echo", true) => include_bytes!("../assets/showcase/orbit_echo-before.png"),
-        ("spotlight", false) => include_bytes!("../assets/showcase/spotlight-after.png"),
-        ("spotlight", true) => include_bytes!("../assets/showcase/spotlight-before.png"),
-        ("dust_motes", false) => include_bytes!("../assets/showcase/dust_motes-after.png"),
-        ("dust_motes", true) => include_bytes!("../assets/showcase/dust_motes-before.png"),
-        ("fireflies", false) => include_bytes!("../assets/showcase/fireflies-after.png"),
-        ("fireflies", true) => include_bytes!("../assets/showcase/fireflies-before.png"),
-        ("embers", false) => include_bytes!("../assets/showcase/embers-after.png"),
-        ("embers", true) => include_bytes!("../assets/showcase/embers-before.png"),
-        ("snowfall", false) => include_bytes!("../assets/showcase/snowfall-after.png"),
-        ("snowfall", true) => include_bytes!("../assets/showcase/snowfall-before.png"),
-        ("starfield", false) => include_bytes!("../assets/showcase/starfield-after.png"),
-        ("starfield", true) => include_bytes!("../assets/showcase/starfield-before.png"),
-        ("lens_flare", false) => include_bytes!("../assets/showcase/lens_flare-after.png"),
-        ("lens_flare", true) => include_bytes!("../assets/showcase/lens_flare-before.png"),
-        ("spiral_galaxy", false) => include_bytes!("../assets/showcase/spiral_galaxy-after.png"),
-        ("spiral_galaxy", true) => include_bytes!("../assets/showcase/spiral_galaxy-before.png"),
-        ("distant_sun", false) => include_bytes!("../assets/showcase/distant_sun-after.png"),
-        ("distant_sun", true) => include_bytes!("../assets/showcase/distant_sun-before.png"),
-        ("deep_sky", false) => include_bytes!("../assets/showcase/deep_sky-after.png"),
-        ("deep_sky", true) => include_bytes!("../assets/showcase/deep_sky-before.png"),
+        ("dream_focus", false) => include_bytes!("../assets/showcase/dream_focus-after.jpg"),
+        ("dream_focus", true) => include_bytes!("../assets/showcase/dream_focus-before.jpg"),
+        ("edge_engrave", false) => include_bytes!("../assets/showcase/edge_engrave-after.jpg"),
+        ("edge_engrave", true) => include_bytes!("../assets/showcase/edge_engrave-before.jpg"),
+        ("chromatic_echo", false) => include_bytes!("../assets/showcase/chromatic_echo-after.jpg"),
+        ("chromatic_echo", true) => include_bytes!("../assets/showcase/chromatic_echo-before.jpg"),
+        ("radial_echo", false) => include_bytes!("../assets/showcase/radial_echo-after.jpg"),
+        ("radial_echo", true) => include_bytes!("../assets/showcase/radial_echo-before.jpg"),
+        ("duotone_print", false) => include_bytes!("../assets/showcase/duotone_print-after.jpg"),
+        ("duotone_print", true) => include_bytes!("../assets/showcase/duotone_print-before.jpg"),
+        ("silver_relief", false) => include_bytes!("../assets/showcase/silver_relief-after.jpg"),
+        ("silver_relief", true) => include_bytes!("../assets/showcase/silver_relief-before.jpg"),
+        ("ink_bleed", false) => include_bytes!("../assets/showcase/ink_bleed-after.jpg"),
+        ("ink_bleed", true) => include_bytes!("../assets/showcase/ink_bleed-before.jpg"),
+        ("light_sweep", false) => include_bytes!("../assets/showcase/light_sweep-after.jpg"),
+        ("light_sweep", true) => include_bytes!("../assets/showcase/light_sweep-before.jpg"),
+        ("soft_vignette", false) => include_bytes!("../assets/showcase/soft_vignette-after.jpg"),
+        ("soft_vignette", true) => include_bytes!("../assets/showcase/soft_vignette-before.jpg"),
+        ("film_grain", false) => include_bytes!("../assets/showcase/film_grain-after.jpg"),
+        ("film_grain", true) => include_bytes!("../assets/showcase/film_grain-before.jpg"),
+        ("frosted_glass", false) => include_bytes!("../assets/showcase/frosted_glass-after.jpg"),
+        ("frosted_glass", true) => include_bytes!("../assets/showcase/frosted_glass-before.jpg"),
+        ("heat_haze", false) => include_bytes!("../assets/showcase/heat_haze-after.jpg"),
+        ("heat_haze", true) => include_bytes!("../assets/showcase/heat_haze-before.jpg"),
+        ("underwater", false) => include_bytes!("../assets/showcase/underwater-after.jpg"),
+        ("underwater", true) => include_bytes!("../assets/showcase/underwater-before.jpg"),
+        ("scanlines", false) => include_bytes!("../assets/showcase/scanlines-after.jpg"),
+        ("scanlines", true) => include_bytes!("../assets/showcase/scanlines-before.jpg"),
+        ("hologram", false) => include_bytes!("../assets/showcase/hologram-after.jpg"),
+        ("hologram", true) => include_bytes!("../assets/showcase/hologram-before.jpg"),
+        ("glitch_slices", false) => include_bytes!("../assets/showcase/glitch_slices-after.jpg"),
+        ("glitch_slices", true) => include_bytes!("../assets/showcase/glitch_slices-before.jpg"),
+        ("orbit_echo", false) => include_bytes!("../assets/showcase/orbit_echo-after.jpg"),
+        ("orbit_echo", true) => include_bytes!("../assets/showcase/orbit_echo-before.jpg"),
+        ("spotlight", false) => include_bytes!("../assets/showcase/spotlight-after.jpg"),
+        ("spotlight", true) => include_bytes!("../assets/showcase/spotlight-before.jpg"),
+        ("dust_motes", false) => include_bytes!("../assets/showcase/dust_motes-after.jpg"),
+        ("dust_motes", true) => include_bytes!("../assets/showcase/dust_motes-before.jpg"),
+        ("fireflies", false) => include_bytes!("../assets/showcase/fireflies-after.jpg"),
+        ("fireflies", true) => include_bytes!("../assets/showcase/fireflies-before.jpg"),
+        ("embers", false) => include_bytes!("../assets/showcase/embers-after.jpg"),
+        ("embers", true) => include_bytes!("../assets/showcase/embers-before.jpg"),
+        ("snowfall", false) => include_bytes!("../assets/showcase/snowfall-after.jpg"),
+        ("snowfall", true) => include_bytes!("../assets/showcase/snowfall-before.jpg"),
+        ("starfield", false) => include_bytes!("../assets/showcase/starfield-after.jpg"),
+        ("starfield", true) => include_bytes!("../assets/showcase/starfield-before.jpg"),
+        ("lens_flare", false) => include_bytes!("../assets/showcase/lens_flare-after.jpg"),
+        ("lens_flare", true) => include_bytes!("../assets/showcase/lens_flare-before.jpg"),
+        ("spiral_galaxy", false) => include_bytes!("../assets/showcase/spiral_galaxy-after.jpg"),
+        ("spiral_galaxy", true) => include_bytes!("../assets/showcase/spiral_galaxy-before.jpg"),
+        ("distant_sun", false) => include_bytes!("../assets/showcase/distant_sun-after.jpg"),
+        ("distant_sun", true) => include_bytes!("../assets/showcase/distant_sun-before.jpg"),
+        ("deep_sky", false) => include_bytes!("../assets/showcase/deep_sky-after.jpg"),
+        ("deep_sky", true) => include_bytes!("../assets/showcase/deep_sky-before.jpg"),
         ("dissolve_to_dust", false) => {
-            include_bytes!("../assets/showcase/dissolve_to_dust-after.png")
+            include_bytes!("../assets/showcase/dissolve_to_dust-after.jpg")
         }
         ("dissolve_to_dust", true) => {
-            include_bytes!("../assets/showcase/dissolve_to_dust-before.png")
+            include_bytes!("../assets/showcase/dissolve_to_dust-before.jpg")
         }
-        ("halation", false) => include_bytes!("../assets/showcase/halation-after.png"),
-        ("halation", true) => include_bytes!("../assets/showcase/halation-before.png"),
+        ("halation", false) => include_bytes!("../assets/showcase/halation-after.jpg"),
+        ("halation", true) => include_bytes!("../assets/showcase/halation-before.jpg"),
         ("chromatic_fringe", false) => {
-            include_bytes!("../assets/showcase/chromatic_fringe-after.png")
+            include_bytes!("../assets/showcase/chromatic_fringe-after.jpg")
         }
         ("chromatic_fringe", true) => {
-            include_bytes!("../assets/showcase/chromatic_fringe-before.png")
+            include_bytes!("../assets/showcase/chromatic_fringe-before.jpg")
         }
-        ("switch_off", false) => include_bytes!("../assets/showcase/switch_off-after.png"),
-        ("switch_off", true) => include_bytes!("../assets/showcase/switch_off-before.png"),
+        ("switch_off", false) => include_bytes!("../assets/showcase/switch_off-after.jpg"),
+        ("switch_off", true) => include_bytes!("../assets/showcase/switch_off-before.jpg"),
         _ => unreachable!("only built-in gallery entries"),
     }
 }
@@ -244,7 +250,7 @@ impl Gallery {
             if let Some(last) = self.last_time {
                 self.elapsed += (now - last).clamp(0.0, 0.25);
             }
-            self.frame = ((self.elapsed * 12.0) as usize) % 48;
+            self.frame = ((self.elapsed * 12.0) as usize) % FRAMES;
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(83));
         }
@@ -285,11 +291,11 @@ impl Gallery {
             )
         });
         let x = (self.frame % 8) as f32 / 8.0;
-        let y = (self.frame / 8) as f32 / 6.0;
+        let y = (self.frame / 8) as f32 / ROWS;
         ui.painter().image(
             texture.id(),
             rect,
-            egui::Rect::from_min_max(egui::pos2(x, y), egui::pos2(x + 1.0 / 8.0, y + 1.0 / 6.0)),
+            egui::Rect::from_min_max(egui::pos2(x, y), egui::pos2(x + 1.0 / 8.0, y + 1.0 / ROWS)),
             egui::Color32::WHITE,
         );
         response
@@ -307,7 +313,7 @@ impl Gallery {
             _ => now,
         };
         self.hover = Some((id, start, now));
-        Some((24 + ((now - start).max(0.) * 12.).floor() as usize) % 48)
+        Some((REST + ((now - start).max(0.) * 12.).floor() as usize) % FRAMES)
     }
 
     /// Idle cards upload one still. Only the hovered card uploads/plays an atlas,
@@ -356,11 +362,11 @@ impl Gallery {
                 ));
             }
             let x = (frame % 8) as f32 / 8.;
-            let y = (frame / 8) as f32 / 6.;
+            let y = (frame / 8) as f32 / ROWS;
             ui.painter().image(
                 self.hover_texture.as_ref().unwrap().1.id(),
                 rect,
-                egui::Rect::from_min_max(egui::pos2(x, y), egui::pos2(x + 1. / 8., y + 1. / 6.)),
+                egui::Rect::from_min_max(egui::pos2(x, y), egui::pos2(x + 1. / 8., y + 1. / ROWS)),
                 egui::Color32::WHITE,
             );
             ui.ctx()
@@ -371,7 +377,14 @@ impl Gallery {
             let atlas = image::load_from_memory(bytes(id, false))
                 .expect("bundled preview")
                 .to_rgba8();
-            let image = image::imageops::crop_imm(&atlas, 0, 540, 320, 180).to_image();
+            let image = image::imageops::crop_imm(
+                &atlas,
+                (REST % 8) as u32 * 320,
+                (REST / 8) as u32 * 180,
+                320,
+                180,
+            )
+            .to_image();
             ui.ctx().load_texture(
                 format!("library-tile-{id}"),
                 egui::ColorImage::from_rgba_unmultiplied([320, 180], image.as_raw()),
@@ -403,7 +416,7 @@ impl Gallery {
         });
         self.image(ui, id, self.before, ui.available_width().min(560.0));
         if ui
-            .add(egui::Slider::new(&mut self.frame, 0..=47).text("Frame"))
+            .add(egui::Slider::new(&mut self.frame, 0..=FRAMES - 1).text("Frame"))
             .changed()
         {
             self.playing = false;
@@ -428,19 +441,24 @@ mod tests {
     }
     #[test]
     fn hover_playback_is_exclusive_loops_and_resets_on_exit() {
+        use super::{FRAMES, REST};
         let mut gallery = super::Gallery::default();
-        assert_eq!(gallery.hover_frame("heat_haze", 0., true), Some(24));
-        assert_eq!(gallery.hover_frame("heat_haze", 0.25, true), Some(27));
+        assert_eq!(gallery.hover_frame("heat_haze", 0., true), Some(REST));
+        assert_eq!(gallery.hover_frame("heat_haze", 0.25, true), Some(REST + 3));
         assert_eq!(gallery.hover_frame("clouds", 0.25, false), None);
-        assert_eq!(gallery.hover_frame("heat_haze", 0.5, true), Some(30));
-        assert_eq!(gallery.hover_frame("clouds", 0.5, true), Some(24));
+        assert_eq!(gallery.hover_frame("heat_haze", 0.5, true), Some(REST + 6));
+        assert_eq!(gallery.hover_frame("clouds", 0.5, true), Some(REST));
         assert_eq!(gallery.hover_frame("clouds", 0.6, false), None);
-        assert_eq!(gallery.hover_frame("clouds", 0.7, true), Some(24));
-        for tick in 1..=16 {
-            gallery.hover_frame("clouds", 0.7 + f64::from(tick) * 0.25, true);
+        assert_eq!(gallery.hover_frame("clouds", 1.0, true), Some(REST));
+        let lap = FRAMES as f64 / 12.0;
+        for tick in 1..=(lap / 0.25) as u32 {
+            gallery.hover_frame("clouds", 1.0 + f64::from(tick) * 0.25, true);
         }
-        assert_eq!(gallery.hover_frame("clouds", 4.7, true), Some(24));
-        assert_eq!(gallery.hover_frame("clouds", 10., true), Some(24));
+        assert_eq!(gallery.hover_frame("clouds", 1.0 + lap, true), Some(REST));
+        assert_eq!(
+            gallery.hover_frame("clouds", 1.0 + 2.0 * lap, true),
+            Some(REST)
+        );
     }
 
     #[test]
@@ -482,7 +500,10 @@ mod tests {
         for entry in veylvik_document::presets::builtin::ALL {
             for before in [false, true] {
                 let image = image::load_from_memory(super::bytes(entry.id, before)).unwrap();
-                assert_eq!((image.width(), image.height()), (2560, 1080));
+                assert_eq!(
+                    (image.width(), image.height()),
+                    (2560, 180 * super::ROWS as u32)
+                );
             }
         }
     }

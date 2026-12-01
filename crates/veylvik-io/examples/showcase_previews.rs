@@ -48,8 +48,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )?;
                 continue;
             }
-            let mut atlas = image::RgbaImage::new(2560, 1080);
-            for frame in 0..48 {
+            // Twelve pictures a second over the whole template, eight to a row.
+            let frames = (f64::from(scene.composition.frame_count) * 12.0
+                / scene.composition.frame_rate.seconds()?)
+            .round() as i64;
+            let mut atlas = image::RgbaImage::new(2560, (frames as u32).div_ceil(8) * 180);
+            for frame in 0..frames {
                 let pixels = renderer.render(&plan, Time::new(frame, 12)?)?;
                 let full = image::RgbaImage::from_raw(
                     scene.composition.width,
@@ -61,7 +65,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     image::imageops::resize(&full, 320, 180, image::imageops::FilterType::Lanczos3);
                 image::imageops::replace(&mut atlas, &thumb, (frame % 8) * 320, (frame / 8) * 180);
             }
-            atlas.save(output.join(format!("{}-{label}.png", entry.id)))?;
+            // Opaque pictures keep well as JPEG at a fraction of the size.
+            let file = std::fs::File::create(output.join(format!("{}-{label}.jpg", entry.id)))?;
+            image::codecs::jpeg::JpegEncoder::new_with_quality(std::io::BufWriter::new(file), 90)
+                .encode_image(&image::DynamicImage::ImageRgba8(atlas).to_rgb8())?;
             println!("Rendered {} {label}", entry.id);
         }
     }

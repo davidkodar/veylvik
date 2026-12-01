@@ -32,7 +32,7 @@ veylvik-audio.workspace = true
 veylvik-io.workspace = true
 wgpu.workspace = true
 bytemuck.workspace = true
-image.workspace = true
+image = { workspace = true, features = ["jpeg"] }
 pollster.workspace = true
 serde_json.workspace = true
 serde.workspace = true

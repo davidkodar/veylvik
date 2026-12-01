@@ -170,7 +170,7 @@ Everything Veylvik can do today, area by area. Veylvik is a native Rust node com
 - **Saved text styles** in `$XDG_DATA_HOME/veylvik/title-styles` (typography and procedural fills/effects; image assets rejected).
 - Text animation: none, typewriter, rise, scale, spin; by character, word, line or whole title; entrance/exit timing, stagger, easing; renders headless too.
 - Font picker: **Bundled**, **System**, **Added** fonts by family, style selector, preview, favourites, recent fonts.
-- Bundled fonts: Liberation Sans regular/bold/italic/bold-italic, Hack regular.
+- Bundled fonts: Liberation Sans regular/bold/italic/bold-italic, Hack regular, Inter Light/SemiBold/Black, Bebas Neue, DM Serif Display regular/italic (SIL Open Font License).
 - System fonts via Fontconfig in the background; **Refresh fonts**.
 - **Add font…** copies TTF/OTF/TTC into `$XDG_DATA_HOME/veylvik/fonts`; collections expose faces.
 - **Use file once…** embeds a font in the current project only; selected system/added fonts are embedded (up to 8 MiB).
@@ -377,8 +377,8 @@ Opened with **Add → Effect library…**; searchable by name, description or ca
 - **Light Smoke**, **Dense Dark Smoke**, **Fog Layer**, **Drifting Fog**, **Clouds**.
 
 ### Example scenes (Try example)
-- Every starter opens a complete editable four-second scene.
-- Showcases: **After hours** (Neon Outline), **Prism / identity** (Prismatic Glow), **Pink melt** (Liquid Shimmer), **Gilded inferno** (Embers, gold type, fire, floor reflection), **Polished gold** (Metallic Shine), **Toxic nectar** (Fireflies), **Sands of time** (Dust Motes), **Deep freeze** (Snowfall), **Nova ignition** (Starfield).
+- Every starter opens a complete editable eight-second template, also listed by name in Library > Templates: each with its own headline and small line between rules, type, palette, backdrop and entrance (rise, focus, scatter, drop, slide, unfold, type, wipe, swing or drift), arriving, holding and leaving so it loops.
+- Examples: **Hyperion** (Anamorphic Streaks), **Afterglow** (Soft Bloom), **Neon Nights** (Neon Outline), **Legacy** (Metallic Shine), **Inferno** (Embers, gold type, fire, floor reflection), **Toxic** (Fireflies), **Eroded** (Dust Motes), **Whiteout** (Snowfall), **Supernova** (Starfield), **Memories** (Dissolve to Dust).
 - Detailed examples render at 1920 × 1080; untouched examples do not mark the project modified.
 
 ## Effect groups and presets (.veyfx)

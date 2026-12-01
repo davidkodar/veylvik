@@ -222,7 +222,8 @@ fn mural_example_has_visible_integration_and_shared_camera_motion() {
     let before = Plan::compile_output(&scene.composition, scene.before).unwrap();
     let start = renderer.render(&after, Time::new(0, 1).unwrap()).unwrap();
     let middle = renderer.render(&after, Time::new(2, 1).unwrap()).unwrap();
-    let end = renderer.render(&after, Time::new(4, 1).unwrap()).unwrap();
+    // Templates run eight seconds and end where they began.
+    let end = renderer.render(&after, Time::new(8, 1).unwrap()).unwrap();
     let untreated = renderer.render(&before, Time::new(2, 1).unwrap()).unwrap();
     assert_eq!(start, end);
     assert_ne!(start, middle);

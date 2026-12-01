@@ -1,6 +1,8 @@
 //! Editable starter effects; the library and automation use the same factories.
 use super::Preset;
 mod animated;
+/// The animated recipes: one-way changes (burning, rusting, drying) rather than loops.
+pub use animated::IDS as ANIMATED;
 pub(in crate::presets) mod appearance;
 mod extended;
 mod optics;

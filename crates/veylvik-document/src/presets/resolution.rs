@@ -127,6 +127,13 @@ pub fn map_graph(
                 }
             }
         }
+        // A letter animation's distances and blur are pixels too.
+        if let Operation::Text(crate::nodes::Text { typography, .. }) = &mut node.operation
+            && let Some(letters) = &mut typography.letters
+        {
+            letters.offset = letters.offset.map(|v| v * scale);
+            letters.blur = (letters.blur * scale).min(crate::text::MAX_LETTER_BLUR);
+        }
         if let Operation::Path(crate::nodes::Path { geometry, .. }) = &mut node.operation {
             let point = |p: &mut [f32; 2]| {
                 p[0] = p[0] * m.scale + m.offset[0];
@@ -223,6 +230,34 @@ mod tests {
                 0.0
             );
         }
+    }
+    #[test]
+    fn a_letter_animation_moves_and_blurs_as_far_at_the_new_size() {
+        let mut text: Operation =
+            serde_json::from_value(crate::registry::TEXT.default_operation()).unwrap();
+        if let Operation::Text(crate::nodes::Text { typography, .. }) = &mut text {
+            typography.letters = Some(crate::text::LetterMove {
+                offset: [10.0, -20.0],
+                blur: 6.0,
+                ..Default::default()
+            });
+        }
+        let node = Node::new("words", text, &[]);
+        let id = node.id;
+        let mut nodes = [(id, node)].into();
+        map_graph(
+            &mut nodes,
+            &mut BTreeMap::new(),
+            [960, 540],
+            [1920, 1080],
+            Sizing::Fit,
+        )
+        .unwrap();
+        let Operation::Text(crate::nodes::Text { typography, .. }) = &nodes[&id].operation else {
+            unreachable!()
+        };
+        let letters = typography.letters.unwrap();
+        assert_eq!((letters.offset, letters.blur), ([20.0, -40.0], 12.0));
     }
     #[test]
     fn mapping_preserves_bezier_times_and_scales_relative_handle_values() {

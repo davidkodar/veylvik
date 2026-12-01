@@ -7,11 +7,12 @@ fn foreground_setup_preserves_text_effects_and_is_one_undoable_transaction() {
     let text = doc
         .nodes
         .values()
+        // The template's headline, not its small line.
         .find(|n| {
             matches!(
                 n.operation,
                 Operation::Text(veylvik_document::nodes::Text { .. })
-            )
+            ) && n.label.starts_with("Headline")
         })
         .unwrap()
         .id;
@@ -66,11 +67,12 @@ fn rejects_sources_containing_text_and_disconnected_text_without_mutation() {
     let text = doc
         .nodes
         .values()
+        // The template's headline, not its small line.
         .find(|n| {
             matches!(
                 n.operation,
                 Operation::Text(veylvik_document::nodes::Text { .. })
-            )
+            ) && n.label.starts_with("Headline")
         })
         .unwrap()
         .id;

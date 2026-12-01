@@ -118,13 +118,16 @@ fn showcase_scenes_have_visible_effects_motion_and_seamless_endpoints() {
         let after = Plan::compile(&scene.composition).unwrap();
         let before = Plan::compile_output(&scene.composition, scene.before).unwrap();
         let start = renderer.render(&after, Time::new(0, 1).unwrap()).unwrap();
-        let sample = if entry.id == "smooth_slow_motion" {
-            Time::new(37, 24).unwrap()
-        } else {
-            Time::new(2, 1).unwrap()
+        // Effects that take the title away start once it has been read.
+        let sample = match entry.id {
+            "smooth_slow_motion" => Time::new(37, 24).unwrap(),
+            "paper_burn" | "dissolve_to_dust" => Time::new(9, 2).unwrap(),
+            "switch_off" => Time::new(11, 2).unwrap(),
+            _ => Time::new(2, 1).unwrap(),
         };
         let middle = renderer.render(&after, sample).unwrap();
-        let end = renderer.render(&after, Time::new(4, 1).unwrap()).unwrap();
+        // Templates run eight seconds and end where they began.
+        let end = renderer.render(&after, Time::new(8, 1).unwrap()).unwrap();
         let untreated = renderer.render(&before, sample).unwrap();
         // A dissolve ends with the picture gone: it cannot meet its first frame.
         assert!(
@@ -204,10 +207,14 @@ fn curated_recipes_and_flow_demo_loop_and_remain_visible() {
         let scene = veylvik_presets::showcase::build(id).unwrap();
         let plan = Plan::compile(&scene.composition).unwrap();
         let before = Plan::compile_output(&scene.composition, scene.before).unwrap();
-        let sample = Time::new(37, 24).unwrap();
+        let sample = if id == "paper_burn" {
+            Time::new(9, 2).unwrap()
+        } else {
+            Time::new(37, 24).unwrap()
+        };
         let start = renderer.render(&plan, Time::new(0, 1).unwrap()).unwrap();
         let middle = renderer.render(&plan, sample).unwrap();
-        let end = renderer.render(&plan, Time::new(4, 1).unwrap()).unwrap();
+        let end = renderer.render(&plan, Time::new(8, 1).unwrap()).unwrap();
         let plain = renderer.render(&before, sample).unwrap();
         assert_eq!(start, end, "{id} loop seam");
         assert_ne!(start, middle, "{id} did not animate");

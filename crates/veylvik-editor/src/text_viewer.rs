@@ -438,7 +438,7 @@ mod tests {
         let text = doc
             .nodes
             .values()
-            .find(|n| matches!(n.operation, Operation::Text(_)))
+            .find(|n| matches!(n.operation, Operation::Text(_)) && n.label.starts_with("Headline"))
             .unwrap()
             .clone();
         let time = Time::new(2, 1).unwrap();

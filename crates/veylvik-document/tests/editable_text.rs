@@ -9,11 +9,12 @@ fn editable_titles_keep_effects_and_background_when_words_change() {
     let text = scene
         .nodes
         .values()
+        // The template's headline, not its small line.
         .find(|n| {
             matches!(
                 n.operation,
                 Operation::Text(veylvik_document::nodes::Text { .. })
-            )
+            ) && n.label.starts_with("Headline")
         })
         .unwrap();
     let mut owner = Document::new(scene.clone()).unwrap();
@@ -46,11 +47,12 @@ fn library_splice_and_image_fill_preserve_consumers_and_reject_cycles_atomically
     let text = scene
         .nodes
         .values()
+        // The template's headline, not its small line.
         .find(|n| {
             matches!(
                 n.operation,
                 Operation::Text(veylvik_document::nodes::Text { .. })
-            )
+            ) && n.label.starts_with("Headline")
         })
         .unwrap()
         .id;
@@ -303,11 +305,12 @@ fn saved_title_styles_preserve_words_position_and_are_undoable() {
     let id = source
         .nodes
         .values()
+        // The template's headline, not its small line.
         .find(|n| {
             matches!(
                 n.operation,
                 Operation::Text(veylvik_document::nodes::Text { .. })
-            )
+            ) && n.label.starts_with("Headline")
         })
         .unwrap()
         .id;
@@ -564,17 +567,18 @@ fn legacy_shadow_upgrade_preserves_wiring_and_is_one_undo_step() {
 }
 
 #[test]
-fn drip_templates_are_neutral_and_surface_selection_styles_the_complete_silhouette() {
+fn drip_templates_stay_clear_of_weather_and_surface_selection_styles_the_complete_silhouette() {
     for id in ["fireflies", "liquid_shimmer", "wet_drips"] {
         let doc = showcase::build(id).unwrap().composition;
-        assert!(!doc.nodes.values().any(|n| matches!(
-            n.operation,
-            Operation::Ellipse(_) | Operation::Atmosphere(_)
-        )));
+        assert!(
+            !doc.nodes
+                .values()
+                .any(|n| matches!(n.operation, Operation::Atmosphere(_)))
+        );
         let text = doc
             .nodes
             .values()
-            .find(|n| matches!(n.operation, Operation::Text(_)))
+            .find(|n| matches!(n.operation, Operation::Text(_)) && n.label.starts_with("Headline"))
             .unwrap()
             .id;
         let material = presets::text_style::current(&doc, text).unwrap().unwrap();

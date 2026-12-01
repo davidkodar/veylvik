@@ -146,7 +146,8 @@ impl Project {
             .values()
             .find(|group| Some(group.label.as_str()) == label)
             .map_or(scene.composition.output, |group| group.output);
-        project.frame = 48;
+        // Rest on the title once it has arrived.
+        project.frame = 60;
         project.document = Document::new(scene.composition)?;
         // Like the startup demo, viewing or playing a bundled example is clean.
         project.saved_revision = Some(0);

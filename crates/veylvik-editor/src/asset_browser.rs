@@ -240,7 +240,7 @@ impl Studio {
                     let mut entries:Vec<_>=builtin::ALL.iter().copied().chain(looks).filter(|e| {
                         let kind=match self.browser.tab {Tab::Materials=>builtin::is_material(e.id),Tab::Effects=>!builtin::is_material(e.id),_=>true};
                         kind && (!materials_tab || shown=="All" || (shown=="Favourites" && favourite(&format!("builtin:{}",e.id))) || category(e.id)==shown)
-                            && format!("{} {}",e.label,e.description).to_lowercase().contains(&query)
+                            && format!("{} {} {}",e.label,e.description,if self.browser.tab==Tab::Templates {veylvik_presets::showcase::title(e.id)} else {String::new()}).to_lowercase().contains(&query)
                     }).collect();
                     if materials_tab {entries.sort_by_key(|e|match e.id {"gold_text"=>0,"silver_text"=>1,"bronze_text"=>2,"aluminium_text"=>3,_=>4});}
                     cards.extend(entries.into_iter().map(Card::Builtin));
@@ -257,6 +257,7 @@ impl Studio {
                             ui.vertical(|ui| {
                                 ui.set_width(width);
                                 let (key,title,description,is_selected)=match card {
+                                    Card::Builtin(entry) if self.browser.tab==Tab::Templates=>(format!("builtin:{}",entry.id),veylvik_presets::showcase::title(entry.id),veylvik_presets::showcase::description(entry.id),self.browser.selected==Some(entry.id)),
                                     Card::Builtin(entry)=>(format!("builtin:{}",entry.id),label(entry),entry.description.to_owned(),self.browser.selected==Some(entry.id)),
                                     Card::Saved(i)=>{let e=&self.materials.entries[i];(e.key(),e.saved.label.clone(),format!("My material · {}",e.saved.material.kind.label()),selected_saved==Some(i))}
                                 };

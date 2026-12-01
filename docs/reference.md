@@ -896,7 +896,7 @@ a narrow warm-white reflection core with a softer shoulder and preserves alpha
 exactly, including antialiased edges. Edit **Sweep position** keys to change direction
 or speed; **Shine width**, **Shine angle** and **Brightness** adjust its appearance.
 The default pass travels left to right over four seconds, resetting off-canvas.
-**Polished gold** is its dedicated example; **Gilded inferno** also includes a separate
+**Legacy** is its dedicated template; **Inferno** also includes a separate
 editable Metallic Shine group on the lettering.
 
 Atmosphere presets composite over their selected input; select a transparent source
@@ -920,20 +920,31 @@ including native 3840 × 2160 UHD. **Fill composition** preserves proportions an
 crops to cover a different aspect ratio; **Authored pixels** retains absolute units.
 
 Starter cards play short rendered examples. Select a card for **Before / After**,
-pause and frame scrubbing. **Try example** opens a complete editable four-second
-scene for every starter, including: **After hours** (neon title), **Prism / identity** (floating emblem), or
-**Pink melt** (dripping liquid lettering). Unsaved work uses the normal save/discard/cancel
+pause and frame scrubbing. **Try example** opens a complete, editable eight-second
+template for every starter, and the library's **Templates** tab lists the same
+templates by name. Each is designed on its own: its words (a headline such as
+**Hyperion**, **Afterglow** or **Legacy**, and a small spaced-out line above it
+between two rules that grow out and back), its type, its palette, its backdrop (a dark
+room with a slowly moving pool of light, a lighter showroom wall for dark materials,
+drifting out-of-focus lights, a lined screen, grained paper, a glowing horizon or a
+landscape) and the way the headline arrives and leaves: rising letter by letter out of
+a blur, coming into focus as its spacing closes, springing up in a random order,
+dropping in, sliding in word by word, opening from the middle, being typed, being
+revealed by a sweeping bright edge, swinging in from both ends, or drifting sideways
+for the motion effects that need movement. Each template arrives, holds and leaves
+within its eight seconds (twice the four-second loops of the library's effects, which keep moving throughout), so it loops without a seam. Change the words in its **Headline** node; the
+small line is a node of its own. Unsaved work uses the normal save/discard/cancel
 prompt. Playing an untouched example does not mark it modified; Save As creates
-your own project. The shapes, palette, motion and effect controls are editable,
-with no external fonts or media required.
+your own project. Everything is editable, with no external fonts or media required:
+the templates use the bundled fonts.
 
-The particle showcases now have distinct compositions: **Gilded inferno** pairs
+The particle and liquid templates keep their own scenes: **Inferno** pairs
 Embers with extruded reflective gold type, layered procedural GPU fire and a floor
-reflection; **Toxic nectar** pairs Fireflies with glossy green dripping letters;
-**Sands of time** places Dust Motes over sandstone type and a dune; **Deep freeze**
-combines Snowfall with crystalline lettering and mountains; **Nova ignition**
-places Starfield over a turbulent plasma corona. **Pink melt** demonstrates Liquid
-Shimmer on viscous pink lettering with falling droplets and a liquid pool.
+reflection; **Toxic** pairs Fireflies with glossy green dripping letters;
+**Eroded** places Dust Motes over sandstone type and a dune; **Whiteout**
+combines Snowfall with crystalline lettering and mountains; **Supernova**
+places Starfield over a turbulent plasma corona. **Melt** demonstrates Liquid
+Shimmer on viscous pink lettering with falling droplets.
 These detailed examples and all material/atmosphere/shine examples render at
 1920 × 1080; gallery thumbnails remain
 320 × 180. The viewer renders the full composition and displays dimensions and
@@ -1705,8 +1716,10 @@ The text source remains one mask, so a material/effect applies across the whole 
 
 The searchable font picker lists **Bundled**, **System**, and **Added** fonts by
 family, with a separate style selector, selected-font preview, favourites and recent
-fonts. Liberation Sans regular/bold/italic/bold-italic and Hack regular
-are bundled. System fonts are discovered through Fontconfig in the background;
+fonts. Liberation Sans regular/bold/italic/bold-italic, Hack regular, Inter
+Light/SemiBold/Black, Bebas Neue and DM Serif Display regular/italic are bundled
+(in a project: `{"source": "light"}`, `"medium"`, `"heavy"`, `"condensed"`,
+`"serif"`, `"serif_italic"`). System fonts are discovered through Fontconfig in the background;
 **Refresh fonts** picks up newly installed OS fonts without restarting Studio.
 **Add font…** validates and copies a TTF/OTF/TTC font into Veylvik's own library
 under `$XDG_DATA_HOME/veylvik/fonts` (normally `~/.local/share/veylvik/fonts`).
@@ -1719,8 +1732,9 @@ MCP) may instead name an installed font, `{"source": "installed", "family": "Not
 text is drawn and confirmed by its own family and style names (never a stand-in), and a
 render on a computer without it fails naming the font and the nearest one there is. Font discovery and loading
 run off the UI thread. Bitmap-only fonts are rejected on selection; named variable-font instances
-are excluded from the list. The bundled Liberation font license is in
-`crates/veylvik-text/assets/fonts/LICENSE`.
+are excluded from the list. The bundled fonts' licences are beside them in
+`crates/veylvik-text/assets/fonts/` (Liberation: `LICENSE`; Inter, Bebas Neue and DM
+Serif Display: the SIL Open Font License, `*-OFL.txt`).
 OpenType feature tags are in **Font options**; language and explicit
 right-to-left direction are in **Layout**. Mixed-direction paragraphs, automatic font fallback, variable
 font axes and independently coloured character runs are not implemented yet.
@@ -4414,7 +4428,8 @@ Validation precedes one undoable transaction updating all uses, preserving node
 IDs, connections, timing and animation. Project changes invalidate an old search.
 
 Bundled library previews are generated from the editable showcase factories using
-the Vulkan renderer (48 frames at 12 fps, downsampled to 320 × 180). Regenerate
+the Vulkan renderer (12 pictures a second over the whole template, downsampled to
+320 × 180 and kept as JPEG). Regenerate
 them after changing a showcase or starter effect (an optional final starter ID
 regenerates just that entry):
 

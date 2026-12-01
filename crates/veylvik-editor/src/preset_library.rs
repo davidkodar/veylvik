@@ -283,7 +283,7 @@ impl Studio {
                         ui.separator();
                         ui.weak(example_caption(id));
                         self.library.gallery.detail(ui,id);
-                        ui.weak(format!("{} · 4 seconds · editable scene",veylvik_presets::showcase::title(id)));
+                        ui.weak(format!("{} · 8 seconds · editable scene",veylvik_presets::showcase::title(id)));
                     } else {
                         ui.horizontal_top(|ui| {
                         ui.set_max_height((ctx.content_rect().height()-190.0).clamp(240.0,445.0));
@@ -493,10 +493,7 @@ mod detail_tests {
     #[test]
     fn an_effects_example_is_called_an_example() {
         let caption = super::example_caption("embers");
-        assert!(
-            caption.starts_with("Example scene: Gilded inferno."),
-            "{caption}"
-        );
+        assert!(caption.starts_with("Example scene: Inferno."), "{caption}");
         let entry = veylvik_document::presets::builtin::ALL
             .iter()
             .find(|e| e.id == "embers")
