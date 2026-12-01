@@ -211,7 +211,17 @@ impl Document {
                     }
                     let mut operation = serde_json::to_value(&node.operation)
                         .map_err(|error| Error(error.to_string()))?;
-                    operation[parameter] = value.clone();
+                    // A plain number for an animatable setting is that value, constant.
+                    operation[parameter] = if value.is_number()
+                        && operation[parameter]
+                            .get("kind")
+                            .and_then(serde_json::Value::as_str)
+                            .is_some()
+                    {
+                        serde_json::json!({"kind": "constant", "value": value})
+                    } else {
+                        value.clone()
+                    };
                     node.operation = serde_json::from_value(operation)
                         .map_err(|error| Error(error.to_string()))?;
                 }

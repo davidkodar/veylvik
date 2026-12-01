@@ -59,7 +59,7 @@ pub fn call(
             .map(|value| value.as_bool().ok_or("summary must be boolean"))
             .transpose()?
             .unwrap_or(false);
-        let mut result = json!({"session":project.session,"revision":project.document.revision(),"history":project.document.history(),"selected":project.selected,"preview":{"pictures_shown":studio.pictures_shown,"node":project.preview.unwrap_or(project.document.snapshot().output),"frame":project.frame,"displayed_time":studio.displayed_time,"rendering":studio.preview_pending,"playing":studio.transport.playing},"viewer":{"exposure":studio.view.exposure,"alpha":studio.view.alpha,"scale":studio.navigation.manual_scale(),"pan":studio.navigation.pan()},"unavailable_assets":project.unavailable_assets(),"inspector_draft":studio.draft_dirty,"busy":!studio.ready(),"busy_because":studio.busy().map(|b| b.message()),"status":studio.status,"error":studio.error});
+        let mut result = json!({"session":project.session,"revision":project.document.revision(),"history":project.document.history(),"selected":project.selected,"preview":{"pictures_shown":studio.pictures_shown,"node":project.preview.unwrap_or(project.document.snapshot().output),"frame":project.frame,"displayed_time":studio.displayed_time,"rendering":studio.preview_pending,"playing":studio.transport.playing},"viewer":{"exposure":studio.view.exposure,"alpha":studio.view.alpha,"scale":studio.navigation.manual_scale(),"pan":studio.navigation.pan()},"unavailable_assets":project.unavailable_assets(),"inspector_draft":studio.draft_dirty,"busy":!studio.ready(),"busy_because":studio.busy().map(|b| b.message()),"status":studio.status_line(),"error":studio.error});
         result["job"] = studio.live_job_report();
         result["comparison"] = studio.comparison.status();
         result["scopes"] = studio.scopes.status();
@@ -69,7 +69,29 @@ pub fn call(
         if summary {
             result["summary"] = veylvik_document::inspection::summary(project.document.snapshot());
         } else {
-            result["composition"] = serde_json::to_value(project.document.snapshot())?;
+            // An overview: long lists in a node's settings (a track's samples, paint
+            // strokes, dense keys) are counted, not sent, so a tracked film still fits a
+            // reply; get_node gives any node whole.
+            let mut composition = serde_json::to_value(project.document.snapshot())?;
+            let mut shortened = Vec::new();
+            if let Some(nodes) = composition["nodes"].as_object_mut() {
+                for (id, node) in nodes {
+                    if veylvik_presets::tools::brief(
+                        &mut node["operation"],
+                        veylvik_presets::tools::INSPECT_LIST_BYTES,
+                    ) {
+                        shortened.push(id.clone());
+                    }
+                }
+            }
+            result["composition"] = composition;
+            if !shortened.is_empty() {
+                result["shortened_nodes"] = json!(shortened);
+                result["shortened"] = json!(format!(
+                    "Lists bigger than {} KiB in these nodes' settings are counted, not sent: get_node gives a node whole (as much as fits)",
+                    veylvik_presets::tools::INSPECT_LIST_BYTES >> 10
+                ));
+            }
         }
         return Ok(result);
     }

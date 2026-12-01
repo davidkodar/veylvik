@@ -263,7 +263,26 @@ pub fn read(document: &Composition, name: &str, args: &Value) -> Result<Option<V
                         .ok_or_else(|| Error("parameter must be a string".into()))
                 })
                 .transpose()?;
-            veylvik_document::inspection::node(document, node(args, "id")?, parameter)?
+            let mut found =
+                veylvik_document::inspection::node(document, node(args, "id")?, parameter)?;
+            // A reply has room for 4 MiB: a node bigger than that (a long planar track
+            // with its feature points) comes with its longest lists counted, and says so.
+            let size = |v: &Value| serde_json::to_vec(v).map_or(0, |b| b.len());
+            if size(&found) > MOST_REPLY_BYTES {
+                // Count the most deeply nested lists first, then one level up, until the
+                // node fits: a track keeps each frame's corners and loses its feature
+                // points (lists inside each frame).
+                for depth in (0..=list_depth(&found)).rev() {
+                    cut_lists_at(&mut found, depth);
+                    if size(&found) <= MOST_REPLY_BYTES {
+                        break;
+                    }
+                }
+                found["shortened"] = json!(
+                    "This node is too big to send whole: its most deeply nested lists are counted, not sent"
+                );
+            }
+            found
         }
         "sample" => sample(document, args)?,
         "nodes" => veylvik_document::registry::catalog(),
@@ -618,5 +637,86 @@ mod tests {
             "{}",
             wrong.0
         );
+    }
+}
+
+/// Bytes a node is sent whole within: a reply holds at most 4 MiB and carries its result
+/// twice (as text and as structured content).
+const MOST_REPLY_BYTES: usize = 3 << 19;
+/// The largest list, in bytes of JSON, `inspect` sends of a node's settings; bigger ones
+/// are counted instead.
+pub const INSPECT_LIST_BYTES: usize = 16 << 10;
+/// Lists smaller than this are always sent, at any depth.
+const SMALL_LIST_BYTES: usize = 1 << 10;
+/// How deep lists lie inside `value` (a list in a list is one deeper).
+fn list_depth(value: &Value) -> usize {
+    match value {
+        Value::Array(items) => 1 + items.iter().map(list_depth).max().unwrap_or(0),
+        Value::Object(fields) => fields.values().map(list_depth).max().unwrap_or(0),
+        _ => 0,
+    }
+}
+/// Counts, instead of keeping, every list `depth` lists deep (0: the outermost) that is
+/// not small.
+fn cut_lists_at(value: &mut Value, depth: usize) {
+    match value {
+        Value::Array(items) if depth == 0 => {
+            if serde_json::to_vec(items).map_or(0, |b| b.len()) > SMALL_LIST_BYTES {
+                *value = json!({"items": items.len(), "left_out": true});
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|v| cut_lists_at(v, depth - 1)),
+        Value::Object(fields) => fields.values_mut().for_each(|v| cut_lists_at(v, depth)),
+        _ => {}
+    }
+}
+/// Replaces each list inside `value` whose JSON is bigger than `limit` bytes with its
+/// count, the innermost first (a track keeps each frame's corners and loses only the
+/// bulky feature points); true when one was.
+pub fn brief(value: &mut Value, limit: usize) -> bool {
+    let inner = match value {
+        Value::Array(items) => items.iter_mut().fold(false, |any, v| brief(v, limit) | any),
+        Value::Object(fields) => fields
+            .values_mut()
+            .fold(false, |any, v| brief(v, limit) | any),
+        _ => return false,
+    };
+    if let Value::Array(items) = value
+        && serde_json::to_vec(items).map_or(0, |b| b.len()) > limit
+    {
+        *value = json!({"items": items.len(), "left_out": true});
+        return true;
+    }
+    inner
+}
+#[cfg(test)]
+mod brief_tests {
+    use super::*;
+    #[test]
+    fn big_lists_are_counted_innermost_first_and_small_ones_kept() {
+        // A track: a few frames, each with a bulky list of feature points.
+        let frame = json!({"corners": [[0.5, 0.6]], "features": vec![[1.5, 2.5]; 2000]});
+        let mut op = json!({"type": "planar_track", "data": {"samples": vec![frame; 3]}});
+        assert!(brief(&mut op, 16 << 10));
+        assert_eq!(op["data"]["samples"][0]["corners"], json!([[0.5, 0.6]]));
+        assert_eq!(op["data"]["samples"][2]["features"]["items"], json!(2000));
+        let mut small = json!({"keys": [1, 2, 3]});
+        assert!(!brief(&mut small, 16 << 10));
+    }
+    #[test]
+    fn a_node_too_big_to_send_loses_its_deepest_lists_first() {
+        let frame =
+            json!({"corners": [[0.5, 0.6]], "features": vec![json!({"at": [1.5, 2.5]}); 2000]});
+        let mut op = json!({"data": {"samples": vec![frame; 3]}});
+        assert_eq!(list_depth(&op), 3);
+        // Depth 0 is the samples, 1 each frame's features, 2 the small "at" points.
+        cut_lists_at(&mut op, 2);
+        assert_eq!(
+            op["data"]["samples"][1]["features"][0]["at"],
+            json!([1.5, 2.5])
+        );
+        cut_lists_at(&mut op, 1);
+        assert_eq!(op["data"]["samples"][1]["features"]["items"], json!(2000));
+        assert_eq!(op["data"]["samples"][1]["corners"], json!([[0.5, 0.6]]));
     }
 }

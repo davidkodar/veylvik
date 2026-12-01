@@ -99,7 +99,7 @@ impl Request {
     /// The tool's arguments as a JSON schema's `properties` (a server adds its own
     /// `revision`, and `session` when live).
     pub fn schema() -> serde_json::Value {
-        serde_json::json!({"source":{"type":"string","format":"uuid"},"surface":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}}},"region":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}}},"start":{"type":"integer","minimum":0},"end":{"type":"integer","minimum":0},"feature_radius":{"type":"integer","minimum":3,"maximum":16},"search_radius":{"type":"integer","minimum":1,"maximum":48},"tolerance":{"type":"number","minimum":0.1,"maximum":32},"reanchor":{"type":"boolean"},"area_follows":{"enum":["surface","screen"],"default":"surface"},"occlusion":{"type":"string","format":"uuid"},"motion":{"enum":["auto","perspective","affine","similarity","translation"],"default":"auto"},"refine":{"type":"boolean","default":true},"back_to":{"type":"integer","minimum":0}})
+        serde_json::json!({"source":{"type":"string","format":"uuid"},"surface":{"type":"array","minItems":4,"maxItems":4,"description":"The surface's four corners as shares of the frame: [x, y] with 0..1 across and down (not pixels), in order round the surface","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1}}},"region":{"type":"array","minItems":4,"maxItems":4,"description":"Where to look for detail to follow, four corners as shares of the frame (0..1, not pixels); the surface itself when left out","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1}}},"start":{"type":"integer","minimum":0},"end":{"type":"integer","minimum":0},"feature_radius":{"type":"integer","minimum":3,"maximum":16},"search_radius":{"type":"integer","minimum":1,"maximum":48},"tolerance":{"type":"number","minimum":0.1,"maximum":32},"reanchor":{"type":"boolean"},"area_follows":{"enum":["surface","screen"],"default":"surface"},"occlusion":{"type":"string","format":"uuid"},"motion":{"enum":["auto","perspective","affine","similarity","translation"],"default":"auto"},"refine":{"type":"boolean","default":true},"back_to":{"type":"integer","minimum":0}})
     }
     /// The arguments a call must give, besides the server's own.
     pub const REQUIRED: &'static [&'static str] = &["source", "surface", "start", "end"];
@@ -107,6 +107,14 @@ impl Request {
     /// differ, tracking both ways runs back then forward, and the range is at most 4096
     /// frames.
     pub fn check(&self, doc: &veylvik_document::Composition) -> Result<(), String> {
+        // Corners are shares of the frame: pixels (far above 1) are the likely mistake.
+        for (name, quad) in [("surface", Some(self.surface)), ("region", self.region)] {
+            if quad.is_some_and(|q| q.iter().flatten().any(|v| !(0.0..=1.0).contains(v))) {
+                return Err(format!(
+                    "{name} corners are shares of the frame, 0..1 across and down, not pixels"
+                ));
+            }
+        }
         veylvik_document::planar::validate_quad(self.surface).map_err(|e| e.to_string())?;
         if !doc.nodes.contains_key(&self.source) {
             return Err("tracking source node does not exist".into());

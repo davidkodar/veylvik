@@ -116,7 +116,12 @@ impl Studio {
         }
     }
     pub(crate) fn live_job_report(&self) -> Value {
-        let Some(job) = &self.live_job else {
+        // A finished job of a project that is no longer open is not this project's news.
+        let Some(job) = self
+            .live_job
+            .as_ref()
+            .filter(|job| job.session == self.project.session || job.outcome.is_none())
+        else {
             return Value::Null;
         };
         let active = match job.tool {

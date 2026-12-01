@@ -89,7 +89,8 @@ fn invalid_parameter_and_key_batches_leave_the_whole_document_unchanged() {
     for invalid in [
         parameter(id, "type", json!("solid")),
         parameter(id, "inputs", json!({})),
-        parameter(id, "stops", json!(2)),
+        // A plain number is a constant (accepted when in range), so this one is out of it.
+        parameter(id, "stops", json!(100)),
         parameter(id, "stops", json!({"kind":"constant","value":100})),
         parameter(solid, "color", json!([1, 2, 3])),
         parameter(solid, "color", json!([1, 2, 3, 2])),
@@ -204,4 +205,14 @@ fn removing_keys_uses_exact_times_preserves_modes_and_is_atomic() {
             1
         );
     }
+}
+#[test]
+fn a_plain_number_sets_an_animatable_setting_to_that_constant() {
+    let mut document = Document::new(motion_demo()).unwrap();
+    let id = document.snapshot().output;
+    document
+        .apply(0, &[parameter(id, "stops", json!(1.5))])
+        .unwrap();
+    let op = serde_json::to_value(&document.snapshot().nodes[&id].operation).unwrap();
+    assert_eq!(op["stops"], json!({"kind":"constant","value":1.5}));
 }

@@ -111,8 +111,14 @@ pub fn build(composition: &Composition, tool: &str, args: &Value) -> Result<Opti
             let name = text(args, "look")?;
             let look = LOOKS
                 .iter()
-                .find(|look| look.name == name)
-                .ok_or_else(|| Error(format!("unknown look {name}")))?;
+                .find(|look| look.name.eq_ignore_ascii_case(name))
+                .ok_or_else(|| {
+                    let names: Vec<&str> = LOOKS.iter().map(|look| look.name).collect();
+                    Error(format!(
+                        "unknown look {name}; the looks are {}",
+                        names.join(", ")
+                    ))
+                })?;
             let mut node = composition
                 .nodes
                 .get(&id)
@@ -138,8 +144,13 @@ pub fn build(composition: &Composition, tool: &str, args: &Value) -> Result<Opti
 }
 /// Writes `given` over `default`. A setting made of named parts (a placement, a
 /// timing, a Text's animation) takes only the parts given and keeps the rest;
-/// an animatable value (`kind` and its keys) and everything else is replaced whole.
+/// an animatable value (`kind` and its keys) and everything else is replaced whole. A
+/// plain number given for an animatable value is that value, constant.
 fn merge(default: &mut Value, given: &Value) {
+    if given.is_number() && default.get("kind").and_then(Value::as_str).is_some() {
+        *default = json!({"kind": "constant", "value": given});
+        return;
+    }
     match (default.as_object_mut(), given.as_object()) {
         (Some(parts), Some(new)) if !parts.contains_key("kind") && !new.contains_key("kind") => {
             for (key, value) in new {
@@ -267,6 +278,20 @@ mod tests {
         assert_eq!(doc.snapshot().nodes[&rig].inputs["scene"], before);
         assert_eq!(doc.snapshot().nodes.len(), count + 5);
         assert!(build(doc.snapshot(), "surround_lights", &json!({"render":output})).is_err());
+    }
+    #[test]
+    fn a_plain_number_sets_an_animatable_setting() {
+        let mut doc = document();
+        let text = run(
+            &mut doc,
+            "add_node",
+            json!({"type":"text","settings":{"size":260,"x":{"kind":"constant","value":40.0}}}),
+        )
+        .unwrap();
+        let id: NodeId = text["id"].as_str().unwrap().parse().unwrap();
+        let op = serde_json::to_value(&doc.snapshot().nodes[&id].operation).unwrap();
+        assert_eq!(op["size"], json!({"kind":"constant","value":260.0}));
+        assert_eq!(op["x"], json!({"kind":"constant","value":40.0}));
     }
     #[test]
     fn a_node_is_added_from_its_defaults_with_the_named_settings_and_wiring() {
