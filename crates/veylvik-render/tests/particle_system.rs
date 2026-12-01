@@ -2719,3 +2719,59 @@ fn a_system_shaded_by_one_filmed_another_way_is_refused_by_name() {
         "{words}"
     );
 }
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn stars_take_their_temperatures_colour_and_a_few_shine_far_brighter() {
+    let renderer = Renderer::new().unwrap();
+    let mut base = still();
+    base.width = 140.0.into();
+    base.height = 100.0.into();
+    base.size = 1.0.into();
+    let light = |p: &[[f32; 4]]| {
+        p.iter().fold([0.0f64; 3], |s, q| {
+            [
+                s[0] + f64::from(q[0]),
+                s[1] + f64::from(q[1]),
+                s[2] + f64::from(q[2]),
+            ]
+        })
+    };
+    let plain = render(&renderer, base.clone(), None, (1, 2));
+    let p = light(&plain);
+    assert!(
+        (p[0] - p[2]).abs() < 1e-3 * p[0],
+        "white stays white: {p:?}"
+    );
+    let mut cool = base.clone();
+    cool.coolest = 3000.0.into();
+    let c = light(&render(&renderer, cool, None, (1, 2)));
+    assert!(c[0] > 2.0 * c[2], "3000 K is orange-red: {c:?}");
+    let mut hot = base.clone();
+    hot.hottest = 20000.0.into();
+    let h = light(&render(&renderer, hot, None, (1, 2)));
+    assert!(h[2] > 1.2 * h[0], "20000 K is blue-white: {h:?}");
+    // A range gives both kinds of star.
+    let mut range = base.clone();
+    range.coolest = 3000.0.into();
+    range.hottest = 20000.0.into();
+    let stars = render(&renderer, range, None, (1, 2));
+    assert!(stars.iter().any(|q| q[0] > 1.5 * q[2] && q[3] > 0.1));
+    assert!(stars.iter().any(|q| q[2] > 1.1 * q[0] && q[3] > 0.1));
+    // Spread brightness: the total about the same, the brightest far brighter.
+    let mut spread = base.clone();
+    spread.brightness_spread = 1.0.into();
+    let bright = render(&renderer, spread, None, (1, 2));
+    let s = light(&bright);
+    assert!(
+        (s[1] / p[1] - 1.0).abs() < 0.35,
+        "average kept: {s:?} vs {p:?}"
+    );
+    let peak = |q: &[[f32; 4]]| q.iter().map(|v| v[1]).fold(0.0f32, f32::max);
+    assert!(
+        peak(&bright) > 3.0 * peak(&plain),
+        "{} vs {}",
+        peak(&bright),
+        peak(&plain)
+    );
+}

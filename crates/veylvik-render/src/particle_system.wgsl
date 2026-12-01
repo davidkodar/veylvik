@@ -40,7 +40,7 @@ fn sheet_rows() -> u32 { return ((u32(p.extra.z) >> 12u) & 15u) + 1u; }
 fn sheet_width() -> u32 { return MIP * sheet_columns(); }
 fn sheet_texels() -> u32 { return MIP * MIP * sheet_columns() * sheet_rows(); }
 const SPRITE_RATE = 125u;
-const COUNT: u32 = 144u;
+const COUNT: u32 = 147u;
 const ROWS: u32 = 16u;
 // Setting numbers.
 const SPEED = 1u; const DIRECTION = 2u; const SPREAD = 3u; const GRAVITY = 4u; const WIND = 5u;
@@ -62,6 +62,7 @@ const CURVES = 60u; const SIZE_CURVE = 61u; const OPACITY_CURVE = 69u; const SPE
 const COLOUR_CURVE = 85u;
 const LIT = 117u; const AMBIENT = 118u; const SCATTER = 119u; const HOLD = 126u;
 const SPARKLE = 127u; const SPARKLE_TURN = 128u; const SHADING = 129u; const BOKEH = 130u; const CLUMP = 131u; const CLUMP_RADIUS = 132u;
+const COOLEST = 144u; const HOTTEST = 145u; const BRIGHTNESS_SPREAD = 146u;
 const SELF_SHADOW = 133u; const GLINT_WHITE = 134u; const SPARKLE_SPREAD = 135u; const RIBBON_SHADING = 136u; const RELEASE_LIFE = 139u; const FLIGHT = 140u;
 // The camera row's lights: how many at 36, then twelve values each from 40.
 const LIGHT_COUNT = 36u; const LIGHT_BASE = 40u;
@@ -696,6 +697,50 @@ fn place(origin: vec3<f32>, launch: vec3<f32>, birth: f32, age: f32, own_life: f
     return at;
 }
 // A colour with its hue turned by `angle` radians (about the grey axis).
+// The colour of a body glowing at `kelvin`, at a luminance of one, in linear Rec.709: its
+// place on the Planckian locus (Kang et al. 2002, 1667 to 25000 K) taken to RGB.
+fn blackbody(kelvin: f32) -> vec3<f32> {
+    let t = clamp(kelvin, 1667.0, 25000.0);
+    let i = 1.0 / t;
+    var x: f32;
+    if t <= 4000.0 {
+        x = -0.2661239e9 * i * i * i - 0.2343589e6 * i * i + 0.8776956e3 * i + 0.179910;
+    } else {
+        x = -3.0258469e9 * i * i * i + 2.1070379e6 * i * i + 0.2226347e3 * i + 0.240390;
+    }
+    var y: f32;
+    if t <= 2222.0 {
+        y = -1.1063814 * x * x * x - 1.34811020 * x * x + 2.18555832 * x - 0.20219683;
+    } else if t <= 4000.0 {
+        y = -0.9549476 * x * x * x - 1.37418593 * x * x + 2.09137015 * x - 0.16748867;
+    } else {
+        y = 3.0817580 * x * x * x - 5.87338670 * x * x + 3.75112997 * x - 0.37001483;
+    }
+    let xyz = vec3<f32>(x / y, 1.0, (1.0 - x - y) / y);
+    return max(vec3<f32>(
+        dot(vec3<f32>(3.2404542, -1.5371385, -0.4985314), xyz),
+        dot(vec3<f32>(-0.9692660, 1.8760108, 0.0415560), xyz),
+        dot(vec3<f32>(0.0556434, -0.2040259, 1.0572252), xyz)), vec3<f32>(0.0));
+}
+// A star's light: its colour by a temperature in the range (cool ones far more often, as
+// in the sky) and its brightness by a power law whose average is one.
+fn starlight(c: vec3<f32>, thread: u32, generation: u32, birth: f32) -> vec3<f32> {
+    var out = c;
+    var low = setting(COOLEST, birth);
+    var high = setting(HOTTEST, birth);
+    if low <= 0.0 { low = high; }
+    if high <= 0.0 { high = low; }
+    if low > 0.0 {
+        let u = random(thread, generation, 41u);
+        out = out * blackbody(low * pow(high / low, u * u));
+    }
+    let spread = setting(BRIGHTNESS_SPREAD, birth);
+    if spread > 0.0 {
+        let power = 1.0 + 12.0 * spread;
+        out = out * pow(random(thread, generation, 42u), power) * (power + 1.0);
+    }
+    return out;
+}
 fn turned(c: vec3<f32>, angle: f32) -> vec3<f32> {
     let k = vec3<f32>(0.57735027);
     let cs = cos(angle);
@@ -1138,6 +1183,7 @@ fn draw(origin: vec3<f32>, launch: vec3<f32>, birth: f32, age: f32, own_life: f3
     if hues > 0.0 {
         colour = vec4<f32>(turned(colour.rgb, (look.hue - 0.5) * 6.2831853 * hues), colour.a);
     }
+    colour = vec4<f32>(starlight(colour.rgb, look.thread, look.generation, birth), colour.a);
     // Near particles are drawn larger, up to a limit that keeps one particle affordable
     // (48 pixels at 1920 wide, more in a larger frame so a film looks the same at any
     // size); points (the camera row's 31st value) are the same size at any distance.
@@ -1471,6 +1517,7 @@ fn particle_positions(@builtin(global_invocation_id) gid: vec3<u32>) {
             colour = vec4<f32>(lit_colour(colour.rgb, lighting(where_now, b.birth, facet(i, b.generation, age, b.birth), shaded.xyz, shaded.w), b.birth), colour.a);
             let hues = setting(HUES, b.birth);
             if hues > 0.0 { colour = vec4<f32>(turned(colour.rgb, (random(i, b.generation, 12u) - 0.5) * 6.2831853 * hues), colour.a); }
+            colour = vec4<f32>(starlight(colour.rgb, i, b.generation, b.birth), colour.a);
             spot = vec4<f32>(seen.xy, opacity * colour.a, setting(SIZE, b.birth));
         }
     }

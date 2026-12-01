@@ -9,7 +9,7 @@ const SLOTS: f32 = 4.0;
 /// Threads in one dispatch row (1024 workgroups of 64).
 pub(crate) const ROW: u32 = 65536;
 /// Settings in a row, and rows through the last life (as in particle_system.wgsl).
-pub(crate) const COUNT: usize = 144;
+pub(crate) const COUNT: usize = 147;
 pub(crate) const ROWS: usize = 16;
 /// The target's tile size for a frame (as in particle_system.wgsl).
 fn tile(pixels: u64) -> u32 {
@@ -159,6 +159,9 @@ fn settings(node: &Particles, time: Time) -> Result<[f32; COUNT]> {
     row[134] = at(&node.glint_white)?;
     row[135] = at(&node.sparkle_spread)?;
     row[136] = at(&node.ribbon_shading)?;
+    row[144] = at(&node.coolest)?;
+    row[145] = at(&node.hottest)?;
+    row[146] = at(&node.brightness_spread)?;
     if let Some(ramp) = node.colour_over_life {
         for (k, colour) in ramp.iter().enumerate() {
             row[85 + 4 * k..89 + 4 * k].copy_from_slice(colour);
@@ -166,9 +169,12 @@ fn settings(node: &Particles, time: Time) -> Result<[f32; COUNT]> {
     }
     Ok(row)
 }
-fn scalars(node: &Particles) -> [&Scalar; 72] {
+fn scalars(node: &Particles) -> [&Scalar; 75] {
     [
         &node.life,
+        &node.coolest,
+        &node.hottest,
+        &node.brightness_spread,
         &node.release,
         &node.release_life,
         &node.ribbon_shading,

@@ -201,6 +201,18 @@ pub struct ParticleSettings {
     /// twisting ribbons with lit crests and shaded folds.
     #[serde(default = "zero")]
     pub ribbon_shading: Scalar,
+    /// Stars: each particle takes a temperature between these, in kelvin, cool ones far
+    /// more often than hot, and is coloured by the light a body of that temperature gives
+    /// (3000 orange-red, 6500 white, 20000 blue-white), times its own colour. 0 on both:
+    /// no temperatures; one alone sets every particle to it.
+    #[serde(default = "zero")]
+    pub coolest: Scalar,
+    #[serde(default = "zero")]
+    pub hottest: Scalar,
+    /// Stars: brightness spread as the sky's is (0 to 1): most particles faint and a few
+    /// many times brighter, the average unchanged (0: all alike).
+    #[serde(default = "zero")]
+    pub brightness_spread: Scalar,
     /// Flocking: particles within this many pixels of one another are neighbours that
     /// steer by each other (0: they do not, and the system is not simulated).
     #[serde(default = "zero")]
@@ -422,6 +434,9 @@ pub static PARTICLES: NodeType = NodeType {
         scalar("glint_white", "factor", 0.0, 1.0, 0.0),
         scalar("sparkle_spread", "degrees", 0.0, 45.0, 0.0),
         scalar("ribbon_shading", "factor", 0.0, 1.0, 0.0),
+        scalar("coolest", "kelvin", 0.0, 40_000.0, 0.0),
+        scalar("hottest", "kelvin", 0.0, 40_000.0, 0.0),
+        scalar("brightness_spread", "factor", 0.0, 1.0, 0.0),
         scalar("flock_radius", "pixels", 0.0, 2000.0, 0.0),
         scalar("cohesion", "pixels per second squared", 0.0, 100_000.0, 0.0),
         scalar(
@@ -562,6 +577,9 @@ node!(
         glint_white,
         sparkle_spread,
         ribbon_shading,
+        coolest,
+        hottest,
+        brightness_spread,
         start,
         duration,
         x,
