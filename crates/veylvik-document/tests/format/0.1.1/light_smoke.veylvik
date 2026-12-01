@@ -1,0 +1,444 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "51f7e0c1-cd4a-41e1-bb04-bfb028621683": {
+      "controls": {
+        "base_y": {
+          "default": {
+            "kind": "constant",
+            "value": 1020.0
+          },
+          "label": "Base Y",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "y"
+        },
+        "center_x": {
+          "default": {
+            "kind": "constant",
+            "value": 960.0
+          },
+          "label": "Center X",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "x"
+        },
+        "density": {
+          "default": {
+            "kind": "constant",
+            "value": 1.7000000476837158
+          },
+          "label": "Density",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "density"
+        },
+        "flow_motion": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 0
+                },
+                "value": 0.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 4
+                },
+                "value": 4.0
+              }
+            ],
+            "kind": "linear"
+          },
+          "label": "Flow motion",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "evolution"
+        },
+        "illumination": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Illumination",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "lighting"
+        },
+        "turbulence_detail": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Turbulence detail",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "detail"
+        },
+        "volume_height": {
+          "default": {
+            "kind": "constant",
+            "value": 940.0
+          },
+          "label": "Volume height",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "height"
+        },
+        "volume_width": {
+          "default": {
+            "kind": "constant",
+            "value": 1300.0
+          },
+          "label": "Volume width",
+          "node": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+          "parameter": "width"
+        }
+      },
+      "id": "51f7e0c1-cd4a-41e1-bb04-bfb028621683",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "47a72703-751c-4db6-9c9f-dc65cf514814",
+              "port": "background"
+            }
+          ]
+        }
+      },
+      "label": "Light Smoke",
+      "members": [
+        "47a72703-751c-4db6-9c9f-dc65cf514814",
+        "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81"
+      ],
+      "output": "47a72703-751c-4db6-9c9f-dc65cf514814"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "10b29707-5496-42d8-835a-00e33f2ebc7f": {
+      "id": "10b29707-5496-42d8-835a-00e33f2ebc7f",
+      "inputs": {
+        "image": "bbd01217-f772-4b20-b0d8-90df9c03a5f3"
+      },
+      "label": "Sky gradient",
+      "operation": {
+        "high": [
+          0.03999999910593033,
+          0.05999999865889549,
+          0.09000000357627869,
+          1.0
+        ],
+        "low": [
+          0.00800000037997961,
+          0.01600000075995922,
+          0.029999999329447746,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "167be24a-d244-4448-8211-39471c6e39f2": {
+      "id": "167be24a-d244-4448-8211-39471c6e39f2",
+      "inputs": {
+        "image": "90187d17-9109-4e0b-8e59-963f38e9a7fc",
+        "mask": "93de1a7d-c833-4a7c-927f-f95df71f1732"
+      },
+      "label": "Distant landscape",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "3461c50c-3f4a-40a7-9643-d6beb4e740ba": {
+      "id": "3461c50c-3f4a-40a7-9643-d6beb4e740ba",
+      "inputs": {
+        "background": "10b29707-5496-42d8-835a-00e33f2ebc7f",
+        "foreground": "167be24a-d244-4448-8211-39471c6e39f2"
+      },
+      "label": "Sky and horizon",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "47a72703-751c-4db6-9c9f-dc65cf514814": {
+      "id": "47a72703-751c-4db6-9c9f-dc65cf514814",
+      "inputs": {
+        "background": "3461c50c-3f4a-40a7-9643-d6beb4e740ba",
+        "foreground": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81"
+      },
+      "label": "Atmosphere over image",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1500.0
+      },
+      "version": 1
+    },
+    "90187d17-9109-4e0b-8e59-963f38e9a7fc": {
+      "id": "90187d17-9109-4e0b-8e59-963f38e9a7fc",
+      "inputs": {},
+      "label": "Terrain silhouette",
+      "operation": {
+        "color": [
+          0.02500000037252903,
+          0.04500000178813934,
+          0.052000001072883606,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "93de1a7d-c833-4a7c-927f-f95df71f1732": {
+      "id": "93de1a7d-c833-4a7c-927f-f95df71f1732",
+      "inputs": {},
+      "label": "Distant terrain",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "geometry": {
+          "commands": [
+            {
+              "command": "move",
+              "to": [
+                0.0,
+                940.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                260.0,
+                840.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                520.0,
+                910.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                900.0,
+                780.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1300.0,
+                900.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1600.0,
+                800.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1920.0,
+                900.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1920.0,
+                1080.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                0.0,
+                1080.0
+              ]
+            },
+            {
+              "command": "close"
+            }
+          ],
+          "fill_rule": "non_zero"
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "path"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "b021978e-9b43-4f57-8daa-a2227da5bfb6": {
+      "id": "b021978e-9b43-4f57-8daa-a2227da5bfb6",
+      "inputs": {},
+      "label": "Deep cinematic background",
+      "operation": {
+        "color": [
+          0.0010000000474974513,
+          0.0020000000949949026,
+          0.006000000052154064,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "bbd01217-f772-4b20-b0d8-90df9c03a5f3": {
+      "id": "bbd01217-f772-4b20-b0d8-90df9c03a5f3",
+      "inputs": {},
+      "label": "Sky gradient",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 1080.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81": {
+      "id": "ea8894ae-7859-4b4d-9a6a-bab6cd2a3c81",
+      "inputs": {},
+      "label": "Turbulent atmospheric volume",
+      "operation": {
+        "density": {
+          "kind": "constant",
+          "value": 1.7000000476837158
+        },
+        "detail": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "evolution": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 4.0
+            }
+          ],
+          "kind": "linear"
+        },
+        "height": {
+          "kind": "constant",
+          "value": 940.0
+        },
+        "kind": "smoke",
+        "lighting": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 397,
+        "type": "atmosphere",
+        "width": {
+          "kind": "constant",
+          "value": 1300.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 1020.0
+        }
+      },
+      "version": 1
+    }
+  },
+  "output": "47a72703-751c-4db6-9c9f-dc65cf514814",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

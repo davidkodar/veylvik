@@ -1,0 +1,1019 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "7f35cc5e-e020-491e-b1b1-d40508be1bbf": {
+      "controls": {
+        "brightness": {
+          "default": {
+            "kind": "constant",
+            "value": 1.7999999523162842
+          },
+          "label": "Brightness",
+          "node": "092e655f-ad90-4f4f-a99b-93cdf62b198c",
+          "parameter": "intensity"
+        },
+        "shine_angle": {
+          "default": {
+            "kind": "constant",
+            "value": 20.0
+          },
+          "label": "Shine angle",
+          "node": "092e655f-ad90-4f4f-a99b-93cdf62b198c",
+          "parameter": "angle"
+        },
+        "shine_width": {
+          "default": {
+            "kind": "constant",
+            "value": 180.0
+          },
+          "label": "Shine width",
+          "node": "092e655f-ad90-4f4f-a99b-93cdf62b198c",
+          "parameter": "width"
+        },
+        "sweep_position": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 0
+                },
+                "value": -960.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 4
+                },
+                "value": 2880.0
+              }
+            ],
+            "kind": "linear"
+          },
+          "label": "Sweep position",
+          "node": "092e655f-ad90-4f4f-a99b-93cdf62b198c",
+          "parameter": "x"
+        },
+        "vertical_center": {
+          "default": {
+            "kind": "constant",
+            "value": 540.0
+          },
+          "label": "Vertical center",
+          "node": "092e655f-ad90-4f4f-a99b-93cdf62b198c",
+          "parameter": "y"
+        }
+      },
+      "id": "7f35cc5e-e020-491e-b1b1-d40508be1bbf",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "092e655f-ad90-4f4f-a99b-93cdf62b198c",
+              "port": "image"
+            }
+          ]
+        }
+      },
+      "label": "Metallic Shine",
+      "members": [
+        "092e655f-ad90-4f4f-a99b-93cdf62b198c"
+      ],
+      "output": "092e655f-ad90-4f4f-a99b-93cdf62b198c"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "092e655f-ad90-4f4f-a99b-93cdf62b198c": {
+      "id": "092e655f-ad90-4f4f-a99b-93cdf62b198c",
+      "inputs": {
+        "image": "2aa63ec0-f7a7-45ae-b546-db5564c1ce25"
+      },
+      "label": "Travelling specular reflection",
+      "operation": {
+        "angle": {
+          "kind": "constant",
+          "value": 20.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 1.7999999523162842
+        },
+        "type": "metallic_shine",
+        "width": {
+          "kind": "constant",
+          "value": 180.0
+        },
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": -960.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 2880.0
+            }
+          ],
+          "kind": "linear"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1500.0
+      },
+      "version": 1
+    },
+    "1a1f74b3-cf82-4a70-91f7-f8aeb7bf2d9a": {
+      "id": "1a1f74b3-cf82-4a70-91f7-f8aeb7bf2d9a",
+      "inputs": {},
+      "label": "Atmosphere color",
+      "operation": {
+        "color": [
+          0.11999999731779099,
+          0.012000000104308128,
+          0.0010000000474974513,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "22429dcf-2eab-459b-a963-a0ffe3789c6a": {
+      "id": "22429dcf-2eab-459b-a963-a0ffe3789c6a",
+      "inputs": {},
+      "label": "Deep cinematic background",
+      "operation": {
+        "color": [
+          0.0010000000474974513,
+          0.0020000000949949026,
+          0.006000000052154064,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "2aa63ec0-f7a7-45ae-b546-db5564c1ce25": {
+      "id": "2aa63ec0-f7a7-45ae-b546-db5564c1ce25",
+      "inputs": {
+        "background": "f6ca3b29-77e4-4729-88c6-abefc3ae8ef8",
+        "foreground": "9738b2d4-3e03-4de1-ab12-ff13db3b8d49"
+      },
+      "label": "Isolated metallic lettering",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "3ec4b857-88e4-40b2-bc90-12461fe0b6a1": {
+      "id": "3ec4b857-88e4-40b2-bc90-12461fe0b6a1",
+      "inputs": {
+        "background": "d3280a7d-18b6-4a88-b07c-4050837da009",
+        "foreground": "57d4e2f5-46f2-4c54-af9c-37b64218e1a8"
+      },
+      "label": "Layered depth",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "451f7078-8a94-488e-a5c8-50c85f40b048": {
+      "id": "451f7078-8a94-488e-a5c8-50c85f40b048",
+      "inputs": {
+        "image": "ce2a7a2f-8255-4fe8-9058-6851f7a3c634"
+      },
+      "label": "Extruded gold depth",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 9.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 12.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "47e42eb0-62fe-491e-83a4-2f2caaf9d29f": {
+      "id": "47e42eb0-62fe-491e-83a4-2f2caaf9d29f",
+      "inputs": {},
+      "label": "Transparent depth",
+      "operation": {
+        "color": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "49ac243c-b7bf-4201-a3e0-43929e2bed55": {
+      "id": "49ac243c-b7bf-4201-a3e0-43929e2bed55",
+      "inputs": {
+        "background": "22429dcf-2eab-459b-a963-a0ffe3789c6a",
+        "foreground": "83366225-ce8f-4fef-b96d-57750ff3c187"
+      },
+      "label": "Atmospheric light",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.6000000238418579
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "4c2f348e-5057-4347-b72a-052ef4d246c0": {
+      "id": "4c2f348e-5057-4347-b72a-052ef4d246c0",
+      "inputs": {
+        "mask": "d0c7ccd6-716e-4c15-b93c-1b4ef6d9a728",
+        "other": "99e71571-042e-4c02-b557-a6622820ee81"
+      },
+      "label": "Bevel edge",
+      "operation": {
+        "mode": "subtract",
+        "type": "combine_mask"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "4f09aa85-5cfe-4543-91ad-27600ce1be6d": {
+      "id": "4f09aa85-5cfe-4543-91ad-27600ce1be6d",
+      "inputs": {
+        "image": "d0c7ccd6-716e-4c15-b93c-1b4ef6d9a728"
+      },
+      "label": "Polished gold studio reflections",
+      "operation": {
+        "bevel": {
+          "kind": "constant",
+          "value": 10.0
+        },
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushing": "auto",
+        "colours": null,
+        "emission": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.6499999761581421
+        },
+        "height_depth": {
+          "kind": "constant",
+          "value": 8.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "gold",
+        "lighting": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 0.11999999731779099
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "normal_directx": false,
+        "normal_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "optics": null,
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.15000000596046448
+        },
+        "scale": {
+          "kind": "constant",
+          "value": 360.0
+        },
+        "shot": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "smooth_edges": true,
+        "studio": {
+          "ambient": 0.0,
+          "environment": 0.6499999761581421,
+          "environment_rotation": -45.0,
+          "lights": [
+            {
+              "colour": [
+                1.0,
+                0.9599999785423279,
+                0.8899999856948853
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 1.2000000476837158
+              },
+              "position": [
+                -3.0,
+                -0.699999988079071,
+                -1.0
+              ],
+              "rotation": [
+                0.0,
+                -105.0,
+                0.0
+              ],
+              "size": [
+                1.5,
+                4.0
+              ]
+            },
+            {
+              "colour": [
+                0.9599999785423279,
+                0.9800000190734863,
+                1.0
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 1.2000000476837158
+              },
+              "position": [
+                3.0,
+                -0.30000001192092896,
+                1.5
+              ],
+              "rotation": [
+                0.0,
+                50.0,
+                0.0
+              ],
+              "size": [
+                2.299999952316284,
+                3.200000047683716
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.9300000071525574,
+                0.800000011920929
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 3.200000047683716
+              },
+              "position": [
+                -2.799999952316284,
+                2.5999999046325684,
+                1.5
+              ],
+              "rotation": [
+                -30.0,
+                -45.0,
+                0.0
+              ],
+              "size": [
+                1.7999999523162842,
+                2.0
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 0.44999998807907104
+              },
+              "position": [
+                0.0,
+                -4.0,
+                2.0
+              ],
+              "rotation": [
+                60.0,
+                0.0,
+                0.0
+              ],
+              "size": [
+                7.0,
+                4.0
+              ]
+            }
+          ]
+        },
+        "type": "material"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "576dea67-d69b-45e1-92ba-4fa829dbeee5": {
+      "id": "576dea67-d69b-45e1-92ba-4fa829dbeee5",
+      "inputs": {},
+      "label": "Bevel light",
+      "operation": {
+        "color": [
+          3.0,
+          1.899999976158142,
+          0.550000011920929,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "57d4e2f5-46f2-4c54-af9c-37b64218e1a8": {
+      "id": "57d4e2f5-46f2-4c54-af9c-37b64218e1a8",
+      "inputs": {
+        "image": "ce2a7a2f-8255-4fe8-9058-6851f7a3c634"
+      },
+      "label": "Extruded gold depth",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 12.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 16.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "5d672727-1c87-44e5-9b71-806cf32bd3eb": {
+      "id": "5d672727-1c87-44e5-9b71-806cf32bd3eb",
+      "inputs": {
+        "image": "ce2a7a2f-8255-4fe8-9058-6851f7a3c634"
+      },
+      "label": "Extruded gold depth",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 6.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 8.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "6ac3853e-4342-4854-a621-82f0278379d5": {
+      "id": "6ac3853e-4342-4854-a621-82f0278379d5",
+      "inputs": {
+        "background": "22429dcf-2eab-459b-a963-a0ffe3789c6a",
+        "foreground": "092e655f-ad90-4f4f-a99b-93cdf62b198c"
+      },
+      "label": "Finished lettering over background",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "83366225-ce8f-4fef-b96d-57750ff3c187": {
+      "id": "83366225-ce8f-4fef-b96d-57750ff3c187",
+      "inputs": {
+        "image": "1a1f74b3-cf82-4a70-91f7-f8aeb7bf2d9a",
+        "mask": "c4e8d61a-abb4-4877-a2c5-2d0b7619080b"
+      },
+      "label": "Atmosphere",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "8668c4ee-24b2-41be-a2f8-aba281cedf28": {
+      "id": "8668c4ee-24b2-41be-a2f8-aba281cedf28",
+      "inputs": {
+        "background": "bd9f7322-6eaf-4d66-a399-6476d4011afb",
+        "foreground": "5d672727-1c87-44e5-9b71-806cf32bd3eb"
+      },
+      "label": "Layered depth",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "9738b2d4-3e03-4de1-ab12-ff13db3b8d49": {
+      "id": "9738b2d4-3e03-4de1-ab12-ff13db3b8d49",
+      "inputs": {
+        "background": "4f09aa85-5cfe-4543-91ad-27600ce1be6d",
+        "foreground": "e51f9540-7f43-4db6-8795-3986751c0b4e"
+      },
+      "label": "Gold bevel highlights",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "99e71571-042e-4c02-b557-a6622820ee81": {
+      "id": "99e71571-042e-4c02-b557-a6622820ee81",
+      "inputs": {
+        "image": "d0c7ccd6-716e-4c15-b93c-1b4ef6d9a728"
+      },
+      "label": "Bevel offset",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 6.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "9f3ad763-16f8-49d3-ba14-f86f6f1d41a4": {
+      "id": "9f3ad763-16f8-49d3-ba14-f86f6f1d41a4",
+      "inputs": {},
+      "label": "Bronze sides",
+      "operation": {
+        "color": [
+          0.1599999964237213,
+          0.04500000178813934,
+          0.003000000026077032,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "bd9f7322-6eaf-4d66-a399-6476d4011afb": {
+      "id": "bd9f7322-6eaf-4d66-a399-6476d4011afb",
+      "inputs": {
+        "background": "3ec4b857-88e4-40b2-bc90-12461fe0b6a1",
+        "foreground": "451f7078-8a94-488e-a5c8-50c85f40b048"
+      },
+      "label": "Layered depth",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "c4e8d61a-abb4-4877-a2c5-2d0b7619080b": {
+      "id": "c4e8d61a-abb4-4877-a2c5-2d0b7619080b",
+      "inputs": {},
+      "label": "Atmosphere falloff",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 448.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 640.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 260.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c5e08d3a-c0ba-4b23-8837-ba2d4a2bc9f6": {
+      "id": "c5e08d3a-c0ba-4b23-8837-ba2d4a2bc9f6",
+      "inputs": {
+        "background": "22429dcf-2eab-459b-a963-a0ffe3789c6a",
+        "foreground": "2aa63ec0-f7a7-45ae-b546-db5564c1ce25"
+      },
+      "label": "Original lettering over background",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "ce2a7a2f-8255-4fe8-9058-6851f7a3c634": {
+      "id": "ce2a7a2f-8255-4fe8-9058-6851f7a3c634",
+      "inputs": {
+        "image": "9f3ad763-16f8-49d3-ba14-f86f6f1d41a4",
+        "mask": "d0c7ccd6-716e-4c15-b93c-1b4ef6d9a728"
+      },
+      "label": "Metal side face",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "d0180824-077c-47c5-b723-e696305df297": {
+      "id": "d0180824-077c-47c5-b723-e696305df297",
+      "inputs": {
+        "image": "ce2a7a2f-8255-4fe8-9058-6851f7a3c634"
+      },
+      "label": "Extruded gold depth",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 3.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 4.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "d0c7ccd6-716e-4c15-b93c-1b4ef6d9a728": {
+      "id": "d0c7ccd6-716e-4c15-b93c-1b4ef6d9a728",
+      "inputs": {},
+      "label": "GOLD · editable lettering",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "GOLD",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 400.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 24.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 680.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "d3280a7d-18b6-4a88-b07c-4050837da009": {
+      "id": "d3280a7d-18b6-4a88-b07c-4050837da009",
+      "inputs": {
+        "background": "47e42eb0-62fe-491e-83a4-2f2caaf9d29f",
+        "foreground": "d7c65eda-1f6a-498f-ac2e-26754056c521"
+      },
+      "label": "Layered depth",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "d7c65eda-1f6a-498f-ac2e-26754056c521": {
+      "id": "d7c65eda-1f6a-498f-ac2e-26754056c521",
+      "inputs": {
+        "image": "ce2a7a2f-8255-4fe8-9058-6851f7a3c634"
+      },
+      "label": "Extruded gold depth",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 15.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 20.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "e51f9540-7f43-4db6-8795-3986751c0b4e": {
+      "id": "e51f9540-7f43-4db6-8795-3986751c0b4e",
+      "inputs": {
+        "image": "576dea67-d69b-45e1-92ba-4fa829dbeee5",
+        "mask": "4c2f348e-5057-4347-b72a-052ef4d246c0"
+      },
+      "label": "Polished edge",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "f6ca3b29-77e4-4729-88c6-abefc3ae8ef8": {
+      "id": "f6ca3b29-77e4-4729-88c6-abefc3ae8ef8",
+      "inputs": {
+        "background": "8668c4ee-24b2-41be-a2f8-aba281cedf28",
+        "foreground": "d0180824-077c-47c5-b723-e696305df297"
+      },
+      "label": "Layered depth",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 435.0
+      },
+      "version": 1
+    }
+  },
+  "output": "6ac3853e-4342-4854-a621-82f0278379d5",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

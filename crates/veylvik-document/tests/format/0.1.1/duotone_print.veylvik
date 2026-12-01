@@ -1,0 +1,465 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "afd483d2-6e6f-4c37-a232-e47fb2b503d3": {
+      "controls": {
+        "amount": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Amount",
+          "node": "86ba395e-6a82-4f8c-bf48-533270073ba4",
+          "parameter": "opacity"
+        },
+        "highlight_ink": {
+          "default": [
+            1.0,
+            0.3799999952316284,
+            0.11999999731779099,
+            1.0
+          ],
+          "label": "Highlight ink",
+          "node": "0a29e77b-7e51-410f-9a9c-d1fe1df019d3",
+          "parameter": "high"
+        },
+        "shadow_ink": {
+          "default": [
+            0.02500000037252903,
+            0.00800000037997961,
+            0.07000000029802322,
+            1.0
+          ],
+          "label": "Shadow ink",
+          "node": "0a29e77b-7e51-410f-9a9c-d1fe1df019d3",
+          "parameter": "low"
+        }
+      },
+      "id": "afd483d2-6e6f-4c37-a232-e47fb2b503d3",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "0a29e77b-7e51-410f-9a9c-d1fe1df019d3",
+              "port": "image"
+            },
+            {
+              "node": "86ba395e-6a82-4f8c-bf48-533270073ba4",
+              "port": "background"
+            }
+          ]
+        }
+      },
+      "label": "Duotone Print",
+      "members": [
+        "0a29e77b-7e51-410f-9a9c-d1fe1df019d3",
+        "86ba395e-6a82-4f8c-bf48-533270073ba4"
+      ],
+      "output": "86ba395e-6a82-4f8c-bf48-533270073ba4"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "0a29e77b-7e51-410f-9a9c-d1fe1df019d3": {
+      "id": "0a29e77b-7e51-410f-9a9c-d1fe1df019d3",
+      "inputs": {
+        "image": "d42ba8c5-246a-4fbb-b525-7b10f7d5ad31"
+      },
+      "label": "Palette",
+      "operation": {
+        "high": [
+          1.0,
+          0.3799999952316284,
+          0.11999999731779099,
+          1.0
+        ],
+        "low": [
+          0.02500000037252903,
+          0.00800000037997961,
+          0.07000000029802322,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "version": 1
+    },
+    "207d8434-cdda-4cf2-8312-6cb835985f4e": {
+      "id": "207d8434-cdda-4cf2-8312-6cb835985f4e",
+      "inputs": {},
+      "label": "Midnight background",
+      "operation": {
+        "color": [
+          0.0020000000949949026,
+          0.004000000189989805,
+          0.012000000104308128,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "617f3a77-4434-4f47-9825-8ccd20434b12": {
+      "id": "617f3a77-4434-4f47-9825-8ccd20434b12",
+      "inputs": {
+        "image": "65488730-2f63-400c-ac0e-083cecfaaffc"
+      },
+      "label": "Artwork motion",
+      "operation": {
+        "along": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "pivot_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "pivot_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "scale_x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "scale_y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "turn": false,
+        "type": "affine",
+        "x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": -18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 18.0
+            }
+          ],
+          "kind": "smooth"
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "65488730-2f63-400c-ac0e-083cecfaaffc": {
+      "id": "65488730-2f63-400c-ac0e-083cecfaaffc",
+      "inputs": {
+        "image": "788e8ec3-d79f-4974-98d0-d3de732c0fc6",
+        "mask": "acf34c7c-ac38-4955-973d-d70c992b287c"
+      },
+      "label": "Color inside artwork",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "788e8ec3-d79f-4974-98d0-d3de732c0fc6": {
+      "id": "788e8ec3-d79f-4974-98d0-d3de732c0fc6",
+      "inputs": {
+        "image": "be7cc90c-2c2e-44bc-97ba-ea74412ec389"
+      },
+      "label": "Artwork palette",
+      "operation": {
+        "high": [
+          1.600000023841858,
+          1.7999999523162842,
+          2.0,
+          1.0
+        ],
+        "low": [
+          0.30000001192092896,
+          0.44999998807907104,
+          0.800000011920929,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "86ba395e-6a82-4f8c-bf48-533270073ba4": {
+      "id": "86ba395e-6a82-4f8c-bf48-533270073ba4",
+      "inputs": {
+        "background": "d42ba8c5-246a-4fbb-b525-7b10f7d5ad31",
+        "foreground": "0a29e77b-7e51-410f-9a9c-d1fe1df019d3"
+      },
+      "label": "Layer mix",
+      "operation": {
+        "mode": "normal",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 500.0
+      },
+      "version": 1
+    },
+    "acf34c7c-ac38-4955-973d-d70c992b287c": {
+      "id": "acf34c7c-ac38-4955-973d-d70c992b287c",
+      "inputs": {},
+      "label": "Editable vector artwork",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "FLOW",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 400.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 24.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 680.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "be7cc90c-2c2e-44bc-97ba-ea74412ec389": {
+      "id": "be7cc90c-2c2e-44bc-97ba-ea74412ec389",
+      "inputs": {},
+      "label": "Vertical palette ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 720.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 360.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "d42ba8c5-246a-4fbb-b525-7b10f7d5ad31": {
+      "id": "d42ba8c5-246a-4fbb-b525-7b10f7d5ad31",
+      "inputs": {
+        "background": "207d8434-cdda-4cf2-8312-6cb835985f4e",
+        "foreground": "617f3a77-4434-4f47-9825-8ccd20434b12"
+      },
+      "label": "Before · artwork on midnight",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    }
+  },
+  "output": "86ba395e-6a82-4f8c-bf48-533270073ba4",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

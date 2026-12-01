@@ -1,0 +1,772 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "fb383bc8-4e30-4da5-8c83-c035bda0b784": {
+      "controls": {
+        "dispersion": {
+          "default": {
+            "kind": "constant",
+            "value": 0.11999999731779099
+          },
+          "label": "Dispersion",
+          "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+          "parameter": "dispersion"
+        },
+        "frosting": {
+          "default": {
+            "kind": "constant",
+            "value": 36.0
+          },
+          "label": "Frosting",
+          "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+          "parameter": "roughness"
+        },
+        "glass_bevel": {
+          "default": {
+            "kind": "constant",
+            "value": 14.0
+          },
+          "label": "Glass bevel",
+          "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+          "parameter": "bevel"
+        },
+        "index_of_refraction": {
+          "default": {
+            "kind": "constant",
+            "value": 1.5
+          },
+          "label": "Index of refraction",
+          "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+          "parameter": "ior"
+        },
+        "reflection_amount": {
+          "default": {
+            "kind": "constant",
+            "value": 0.8999999761581421
+          },
+          "label": "Reflection amount",
+          "node": "75ab5430-3368-4b68-a497-4ee3720bc5e4",
+          "parameter": "strength"
+        },
+        "reflection_softness": {
+          "default": {
+            "kind": "constant",
+            "value": 36.0
+          },
+          "label": "Reflection softness",
+          "node": "75ab5430-3368-4b68-a497-4ee3720bc5e4",
+          "parameter": "roughness"
+        },
+        "refraction": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 0
+                },
+                "value": 24.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 2
+                },
+                "value": 56.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 4
+                },
+                "value": 24.0
+              }
+            ],
+            "kind": "smooth"
+          },
+          "label": "Refraction",
+          "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+          "parameter": "refraction"
+        },
+        "tint_absorption": {
+          "default": {
+            "kind": "constant",
+            "value": 0.15000000596046448
+          },
+          "label": "Tint absorption",
+          "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+          "parameter": "tint"
+        },
+        "transmission": {
+          "default": {
+            "kind": "constant",
+            "value": 0.9599999785423279
+          },
+          "label": "Transmission",
+          "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+          "parameter": "transmission"
+        }
+      },
+      "id": "fb383bc8-4e30-4da5-8c83-c035bda0b784",
+      "inputs": {
+        "background": {
+          "label": "Background to refract",
+          "targets": [
+            {
+              "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+              "port": "background"
+            }
+          ]
+        },
+        "reflection": {
+          "label": "Reflection scene",
+          "targets": [
+            {
+              "node": "75ab5430-3368-4b68-a497-4ee3720bc5e4",
+              "port": "reflection"
+            }
+          ]
+        },
+        "shape": {
+          "label": "Shape / text",
+          "targets": [
+            {
+              "node": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+              "port": "image"
+            }
+          ]
+        }
+      },
+      "label": "Frosted Glass Material",
+      "members": [
+        "75ab5430-3368-4b68-a497-4ee3720bc5e4",
+        "86a6b2e2-3fda-4847-8860-5d8f015a2777"
+      ],
+      "output": "75ab5430-3368-4b68-a497-4ee3720bc5e4"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "06f68aa3-6233-43a7-afee-2ac6bd724b08": {
+      "id": "06f68aa3-6233-43a7-afee-2ac6bd724b08",
+      "inputs": {},
+      "label": "NOVA · editable lettering",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "NOVA",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 400.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 24.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 680.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "197b9ed4-6108-494f-99ed-0966c7a45a60": {
+      "id": "197b9ed4-6108-494f-99ed-0966c7a45a60",
+      "inputs": {
+        "background": "7d59086f-c583-4b72-9a39-1c9699bf4ec4",
+        "foreground": "75ab5430-3368-4b68-a497-4ee3720bc5e4"
+      },
+      "label": "Finished lettering over background",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "1c124dc7-b0d1-4ae5-a5ec-3b70251285f2": {
+      "id": "1c124dc7-b0d1-4ae5-a5ec-3b70251285f2",
+      "inputs": {},
+      "label": "Animated reflection clouds",
+      "operation": {
+        "density": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "detail": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "evolution": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 4.0
+            }
+          ],
+          "kind": "linear"
+        },
+        "height": {
+          "kind": "constant",
+          "value": 900.0
+        },
+        "kind": "clouds",
+        "lighting": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 397,
+        "type": "atmosphere",
+        "width": {
+          "kind": "constant",
+          "value": 2000.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 840.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "50e39b22-ae4f-4e1d-a0a6-91341cd147f0": {
+      "id": "50e39b22-ae4f-4e1d-a0a6-91341cd147f0",
+      "inputs": {},
+      "label": "Distant terrain",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "geometry": {
+          "commands": [
+            {
+              "command": "move",
+              "to": [
+                0.0,
+                940.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                260.0,
+                840.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                520.0,
+                910.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                900.0,
+                780.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1300.0,
+                900.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1600.0,
+                800.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1920.0,
+                900.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                1920.0,
+                1080.0
+              ]
+            },
+            {
+              "command": "line",
+              "to": [
+                0.0,
+                1080.0
+              ]
+            },
+            {
+              "command": "close"
+            }
+          ],
+          "fill_rule": "non_zero"
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "path"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "5c871f27-6c16-46d0-8330-112bf6a80b64": {
+      "id": "5c871f27-6c16-46d0-8330-112bf6a80b64",
+      "inputs": {
+        "background": "7d59086f-c583-4b72-9a39-1c9699bf4ec4",
+        "foreground": "06f68aa3-6233-43a7-afee-2ac6bd724b08"
+      },
+      "label": "Original lettering over background",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "70e80589-7385-4d14-8180-241d065ac10d": {
+      "id": "70e80589-7385-4d14-8180-241d065ac10d",
+      "inputs": {},
+      "label": "Sky gradient",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 1080.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "7476b14c-53fd-4e18-84a6-da2b44753a00": {
+      "id": "7476b14c-53fd-4e18-84a6-da2b44753a00",
+      "inputs": {},
+      "label": "Deep cinematic background",
+      "operation": {
+        "color": [
+          0.0010000000474974513,
+          0.0020000000949949026,
+          0.006000000052154064,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "75ab5430-3368-4b68-a497-4ee3720bc5e4": {
+      "id": "75ab5430-3368-4b68-a497-4ee3720bc5e4",
+      "inputs": {
+        "image": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+        "reflection": "7d59086f-c583-4b72-9a39-1c9699bf4ec4"
+      },
+      "label": "Glass scene reflection",
+      "operation": {
+        "bevel": {
+          "kind": "constant",
+          "value": 14.0
+        },
+        "curvature": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "kind": "glass",
+        "offset_x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": -140.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 140.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": -140.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "offset_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 36.0
+        },
+        "scale": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strength": {
+          "kind": "constant",
+          "value": 0.8999999761581421
+        },
+        "type": "surface_reflection"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1500.0
+      },
+      "version": 1
+    },
+    "7d59086f-c583-4b72-9a39-1c9699bf4ec4": {
+      "id": "7d59086f-c583-4b72-9a39-1c9699bf4ec4",
+      "inputs": {
+        "background": "9d78d768-00f2-429d-a540-7623f2e59e35",
+        "foreground": "1c124dc7-b0d1-4ae5-a5ec-3b70251285f2"
+      },
+      "label": "Cloud reflection environment",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 145.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "86a6b2e2-3fda-4847-8860-5d8f015a2777": {
+      "id": "86a6b2e2-3fda-4847-8860-5d8f015a2777",
+      "inputs": {
+        "background": "7d59086f-c583-4b72-9a39-1c9699bf4ec4",
+        "image": "06f68aa3-6233-43a7-afee-2ac6bd724b08"
+      },
+      "label": "Refracted glass surface",
+      "operation": {
+        "bevel": {
+          "kind": "constant",
+          "value": 14.0
+        },
+        "dispersion": {
+          "kind": "constant",
+          "value": 0.11999999731779099
+        },
+        "ior": {
+          "kind": "constant",
+          "value": 1.5
+        },
+        "refraction": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 24.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 56.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 24.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 36.0
+        },
+        "tint": {
+          "kind": "constant",
+          "value": 0.15000000596046448
+        },
+        "transmission": {
+          "kind": "constant",
+          "value": 0.9599999785423279
+        },
+        "type": "glass"
+      },
+      "version": 1
+    },
+    "9d78d768-00f2-429d-a540-7623f2e59e35": {
+      "id": "9d78d768-00f2-429d-a540-7623f2e59e35",
+      "inputs": {
+        "background": "e70bd60b-d7da-4e74-8cff-b694760aeb53",
+        "foreground": "c30a8095-6099-4ead-b81c-a067580b9904"
+      },
+      "label": "Sky and horizon",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "a855864f-cd3f-4dec-bdb0-1267d9d9fdf3": {
+      "id": "a855864f-cd3f-4dec-bdb0-1267d9d9fdf3",
+      "inputs": {},
+      "label": "Terrain silhouette",
+      "operation": {
+        "color": [
+          0.02500000037252903,
+          0.04500000178813934,
+          0.052000001072883606,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c30a8095-6099-4ead-b81c-a067580b9904": {
+      "id": "c30a8095-6099-4ead-b81c-a067580b9904",
+      "inputs": {
+        "image": "a855864f-cd3f-4dec-bdb0-1267d9d9fdf3",
+        "mask": "50e39b22-ae4f-4e1d-a0a6-91341cd147f0"
+      },
+      "label": "Distant landscape",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "e70bd60b-d7da-4e74-8cff-b694760aeb53": {
+      "id": "e70bd60b-d7da-4e74-8cff-b694760aeb53",
+      "inputs": {
+        "image": "70e80589-7385-4d14-8180-241d065ac10d"
+      },
+      "label": "Sky gradient",
+      "operation": {
+        "high": [
+          0.5,
+          0.5799999833106995,
+          0.6299999952316284,
+          1.0
+        ],
+        "low": [
+          0.07999999821186066,
+          0.18000000715255737,
+          0.3199999928474426,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    }
+  },
+  "output": "197b9ed4-6108-494f-99ed-0966c7a45a60",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

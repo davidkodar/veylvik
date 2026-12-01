@@ -4340,7 +4340,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "veylvik-audio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cpal",
  "veylvik-document",
@@ -4349,7 +4349,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "epaint_default_fonts",
@@ -4371,14 +4371,14 @@ dependencies = [
 
 [[package]]
 name = "veylvik-cloth"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "veylvik-color"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cc",
  "naga",
@@ -4387,7 +4387,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-control"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "serde_json",
@@ -4397,7 +4397,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-decode"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ffmpeg-next",
  "veylvik-interop",
@@ -4406,7 +4406,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-document"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -4421,7 +4421,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-editor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ashpd",
  "bytemuck",
@@ -4460,11 +4460,11 @@ dependencies = [
 
 [[package]]
 name = "veylvik-expr"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "veylvik-fbx"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ufbx",
  "veylvik-document",
@@ -4473,14 +4473,14 @@ dependencies = [
 
 [[package]]
 name = "veylvik-figure"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "veylvik-mesh",
 ]
 
 [[package]]
 name = "veylvik-fluid"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rayon",
  "veylvik-cloth",
@@ -4488,7 +4488,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-interop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ash",
  "bytemuck",
@@ -4501,7 +4501,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-io"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "exr",
@@ -4535,14 +4535,14 @@ dependencies = [
 
 [[package]]
 name = "veylvik-look"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "veylvik-mesh"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lyon_tessellation",
  "serde_json",
@@ -4552,7 +4552,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-nuke"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
  "veylvik-document",
@@ -4560,7 +4560,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-ofx"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4570,7 +4570,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-presets"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4580,7 +4580,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-preview"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "flate2",
@@ -4595,7 +4595,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-render"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "half",
@@ -4620,7 +4620,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-render3d"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "serde_json",
@@ -4636,7 +4636,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-rigid"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lyon_tessellation",
  "rayon",
@@ -4645,7 +4645,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-scene"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4660,7 +4660,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-segment"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "image",
  "ndarray",
@@ -4675,15 +4675,15 @@ dependencies = [
 
 [[package]]
 name = "veylvik-shader"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "veylvik-solve"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "veylvik-splat"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -4692,14 +4692,14 @@ dependencies = [
 
 [[package]]
 name = "veylvik-studio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "veylvik-editor",
 ]
 
 [[package]]
 name = "veylvik-text"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "epaint_default_fonts",
  "harfrust",
@@ -4712,7 +4712,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-trace"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -4723,7 +4723,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-track"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "serde",
@@ -4739,7 +4739,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-usd"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "openusd",
  "veylvik-document",
@@ -4748,7 +4748,7 @@ dependencies = [
 
 [[package]]
 name = "veylvik-warp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "veylvik-document",
 ]

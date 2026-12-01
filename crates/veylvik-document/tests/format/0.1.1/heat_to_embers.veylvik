@@ -1,0 +1,1222 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "6023de31-b15f-4c3f-bb50-3563a7d05b83": {
+      "controls": {
+        "bevel_width": {
+          "default": {
+            "kind": "constant",
+            "value": 10.0
+          },
+          "label": "Bevel width",
+          "node": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+          "parameter": "bevel"
+        },
+        "edge_heat": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 0
+                },
+                "value": 0.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 1
+                },
+                "value": 0.699999988079071
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 2
+                },
+                "value": 1.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 3
+                },
+                "value": 0.550000011920929
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 4
+                },
+                "value": 0.0
+              }
+            ],
+            "kind": "smooth"
+          },
+          "label": "Edge heat",
+          "node": "79cd5711-128a-4ee7-a0d8-3f3124be3f37",
+          "parameter": "opacity"
+        },
+        "glow": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 0
+                },
+                "value": 0.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 1
+                },
+                "value": 0.30000001192092896
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 2
+                },
+                "value": 0.6000000238418579
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 3
+                },
+                "value": 0.30000001192092896
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 4
+                },
+                "value": 0.0
+              }
+            ],
+            "kind": "smooth"
+          },
+          "label": "Glow",
+          "node": "cb96c7cf-0ef5-47b5-91b6-db3781e328ba",
+          "parameter": "opacity"
+        },
+        "glow_spread": {
+          "default": {
+            "kind": "constant",
+            "value": 28.0
+          },
+          "label": "Glow spread",
+          "node": "41c18d6c-197d-448e-be44-a295af014017",
+          "parameter": "radius"
+        },
+        "grain_strength": {
+          "default": {
+            "kind": "constant",
+            "value": 0.6499999761581421
+          },
+          "label": "Grain strength",
+          "node": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+          "parameter": "grain"
+        },
+        "heat": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 0
+                },
+                "value": 0.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 1
+                },
+                "value": 0.15000000596046448
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 2
+                },
+                "value": 0.800000011920929
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 3
+                },
+                "value": 0.30000001192092896
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 4
+                },
+                "value": 0.0
+              }
+            ],
+            "kind": "smooth"
+          },
+          "label": "Heat",
+          "node": "729eec9a-221f-4b05-be12-638cc858eac8",
+          "parameter": "opacity"
+        },
+        "reflection_motion": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 0
+                },
+                "value": 0.0
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 2
+                },
+                "value": 0.11999999731779099
+              },
+              {
+                "time": {
+                  "rate": 1,
+                  "ticks": 4
+                },
+                "value": 0.0
+              }
+            ],
+            "kind": "smooth"
+          },
+          "label": "Reflection motion",
+          "node": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+          "parameter": "lighting"
+        },
+        "roughness": {
+          "default": {
+            "kind": "constant",
+            "value": 0.30000001192092896
+          },
+          "label": "Roughness",
+          "node": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+          "parameter": "roughness"
+        },
+        "texture_scale": {
+          "default": {
+            "kind": "constant",
+            "value": 360.0
+          },
+          "label": "Texture scale",
+          "node": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+          "parameter": "scale"
+        },
+        "thickness_that_stays_cooler": {
+          "default": {
+            "kind": "constant",
+            "value": 36.0
+          },
+          "label": "Thickness that stays cooler",
+          "node": "977b958b-2ea7-42a5-8024-bf5c2f0bd8bc",
+          "parameter": "radius"
+        }
+      },
+      "id": "6023de31-b15f-4c3f-bb50-3563a7d05b83",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "1e7b0296-5208-438a-b544-7a0ddc560600",
+              "port": "mask"
+            },
+            {
+              "node": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+              "port": "image"
+            },
+            {
+              "node": "977b958b-2ea7-42a5-8024-bf5c2f0bd8bc",
+              "port": "image"
+            }
+          ]
+        }
+      },
+      "label": "Heat to Embers",
+      "members": [
+        "1e7b0296-5208-438a-b544-7a0ddc560600",
+        "2f3da830-69a5-46a3-acc4-0a3fa592b0ed",
+        "41c18d6c-197d-448e-be44-a295af014017",
+        "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+        "729eec9a-221f-4b05-be12-638cc858eac8",
+        "79cd5711-128a-4ee7-a0d8-3f3124be3f37",
+        "977b958b-2ea7-42a5-8024-bf5c2f0bd8bc",
+        "9d77ed6d-99b5-47a0-8de9-d58b0e98919d",
+        "c1fdb06c-02bf-44ef-a3b6-3dd24abca724",
+        "cb96c7cf-0ef5-47b5-91b6-db3781e328ba"
+      ],
+      "output": "cb96c7cf-0ef5-47b5-91b6-db3781e328ba"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "05424335-acee-44fa-bd69-c463730a8f89": {
+      "id": "05424335-acee-44fa-bd69-c463730a8f89",
+      "inputs": {},
+      "label": "Editable vector artwork",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "FLOW",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 400.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 24.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 680.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "1e7b0296-5208-438a-b544-7a0ddc560600": {
+      "id": "1e7b0296-5208-438a-b544-7a0ddc560600",
+      "inputs": {
+        "mask": "404833b5-34c9-4d6b-9380-5b9333e27649",
+        "other": "977b958b-2ea7-42a5-8024-bf5c2f0bd8bc"
+      },
+      "label": "Thin parts",
+      "operation": {
+        "mode": "subtract",
+        "type": "combine_mask"
+      },
+      "version": 1
+    },
+    "21650712-512d-4cbb-a6aa-ff0f1aba3dc0": {
+      "id": "21650712-512d-4cbb-a6aa-ff0f1aba3dc0",
+      "inputs": {},
+      "label": "Vertical palette ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 720.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 360.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "2d3920f5-5158-49e9-99ed-3a2aee86eeb3": {
+      "id": "2d3920f5-5158-49e9-99ed-3a2aee86eeb3",
+      "inputs": {
+        "image": "c033b947-c10f-4d41-a432-972dc90c55b4",
+        "mask": "05424335-acee-44fa-bd69-c463730a8f89"
+      },
+      "label": "Color inside artwork",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "2f3da830-69a5-46a3-acc4-0a3fa592b0ed": {
+      "id": "2f3da830-69a5-46a3-acc4-0a3fa592b0ed",
+      "inputs": {
+        "image": "62b45cd5-8be9-4a47-932b-7676d0a5d42a"
+      },
+      "label": "Red heat",
+      "operation": {
+        "high": [
+          2.200000047683716,
+          0.550000011920929,
+          0.07999999821186066,
+          1.0
+        ],
+        "low": [
+          0.5,
+          0.029999999329447746,
+          0.0,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "version": 1
+    },
+    "404833b5-34c9-4d6b-9380-5b9333e27649": {
+      "id": "404833b5-34c9-4d6b-9380-5b9333e27649",
+      "inputs": {
+        "image": "2d3920f5-5158-49e9-99ed-3a2aee86eeb3"
+      },
+      "label": "Artwork motion",
+      "operation": {
+        "along": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "pivot_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "pivot_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "scale_x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "scale_y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "turn": false,
+        "type": "affine",
+        "x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": -18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 18.0
+            }
+          ],
+          "kind": "smooth"
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "41c18d6c-197d-448e-be44-a295af014017": {
+      "id": "41c18d6c-197d-448e-be44-a295af014017",
+      "inputs": {
+        "image": "c1fdb06c-02bf-44ef-a3b6-3dd24abca724"
+      },
+      "label": "Ember halo",
+      "operation": {
+        "filter": "gaussian",
+        "radius": {
+          "kind": "constant",
+          "value": 28.0
+        },
+        "type": "blur"
+      },
+      "version": 1
+    },
+    "5f1ae123-aaab-4dc8-a967-67e448c6bff5": {
+      "id": "5f1ae123-aaab-4dc8-a967-67e448c6bff5",
+      "inputs": {
+        "background": "8c1670e3-7652-4c3a-8b12-916a3fbc8f3f",
+        "foreground": "404833b5-34c9-4d6b-9380-5b9333e27649"
+      },
+      "label": "Before · artwork on midnight",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "62b45cd5-8be9-4a47-932b-7676d0a5d42a": {
+      "id": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+      "inputs": {
+        "image": "404833b5-34c9-4d6b-9380-5b9333e27649"
+      },
+      "label": "Surface grain, bevel and reflection",
+      "operation": {
+        "bevel": {
+          "kind": "constant",
+          "value": 10.0
+        },
+        "brush_angle": {
+          "kind": "constant",
+          "value": 65.0
+        },
+        "brushing": "directional",
+        "colours": null,
+        "emission": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.6499999761581421
+        },
+        "height_depth": {
+          "kind": "constant",
+          "value": 8.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.30000001192092896
+        },
+        "kind": "aluminium",
+        "lighting": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 0.11999999731779099
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "normal_directx": false,
+        "normal_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "optics": {
+          "ior": 1.5,
+          "metallic": true,
+          "reflectance": [
+            0.5600000023841858,
+            0.5699999928474426,
+            0.5799999833106995
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.6000000238418579
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.30000001192092896
+        },
+        "scale": {
+          "kind": "constant",
+          "value": 360.0
+        },
+        "shot": {
+          "kind": "constant",
+          "value": 0.6000000238418579
+        },
+        "smooth_edges": true,
+        "studio": {
+          "ambient": 0.0,
+          "environment": 0.3499999940395355,
+          "environment_rotation": -45.0,
+          "lights": [
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -2.5,
+                -0.800000011920929,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -2.5,
+                -0.4000000059604645,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -2.5,
+                0.0,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -2.5,
+                0.4000000059604645,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -2.5,
+                0.800000011920929,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -0.30000001192092896,
+                -0.20000000298023224,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -0.30000001192092896,
+                0.20000000298023224,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.8999999761581421,
+                0.7200000286102295
+              ],
+              "enabled": true,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 2.4000000953674316
+              },
+              "position": [
+                -0.30000001192092896,
+                0.6000000238418579,
+                3.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                -14.0
+              ],
+              "size": [
+                7.0,
+                0.07000000029802322
+              ]
+            }
+          ]
+        },
+        "type": "material"
+      },
+      "version": 1
+    },
+    "729eec9a-221f-4b05-be12-638cc858eac8": {
+      "id": "729eec9a-221f-4b05-be12-638cc858eac8",
+      "inputs": {
+        "background": "62b45cd5-8be9-4a47-932b-7676d0a5d42a",
+        "foreground": "2f3da830-69a5-46a3-acc4-0a3fa592b0ed"
+      },
+      "label": "Glowing metal",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 1
+              },
+              "value": 0.15000000596046448
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 0.800000011920929
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 3
+              },
+              "value": 0.30000001192092896
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "type": "blend"
+      },
+      "version": 1
+    },
+    "79cd5711-128a-4ee7-a0d8-3f3124be3f37": {
+      "id": "79cd5711-128a-4ee7-a0d8-3f3124be3f37",
+      "inputs": {
+        "background": "729eec9a-221f-4b05-be12-638cc858eac8",
+        "foreground": "c1fdb06c-02bf-44ef-a3b6-3dd24abca724"
+      },
+      "label": "Glowing edges",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 1
+              },
+              "value": 0.699999988079071
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 3
+              },
+              "value": 0.550000011920929
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "type": "blend"
+      },
+      "version": 1
+    },
+    "8c1670e3-7652-4c3a-8b12-916a3fbc8f3f": {
+      "id": "8c1670e3-7652-4c3a-8b12-916a3fbc8f3f",
+      "inputs": {},
+      "label": "Midnight background",
+      "operation": {
+        "color": [
+          0.00800000037997961,
+          0.00800000037997961,
+          0.00800000037997961,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "977b958b-2ea7-42a5-8024-bf5c2f0bd8bc": {
+      "id": "977b958b-2ea7-42a5-8024-bf5c2f0bd8bc",
+      "inputs": {
+        "image": "404833b5-34c9-4d6b-9380-5b9333e27649"
+      },
+      "label": "Metal mass",
+      "operation": {
+        "filter": "gaussian",
+        "radius": {
+          "kind": "constant",
+          "value": 36.0
+        },
+        "type": "blur"
+      },
+      "version": 1
+    },
+    "9d77ed6d-99b5-47a0-8de9-d58b0e98919d": {
+      "id": "9d77ed6d-99b5-47a0-8de9-d58b0e98919d",
+      "inputs": {
+        "image": "62b45cd5-8be9-4a47-932b-7676d0a5d42a"
+      },
+      "label": "White heat",
+      "operation": {
+        "high": [
+          7.0,
+          4.199999809265137,
+          1.600000023841858,
+          1.0
+        ],
+        "low": [
+          3.0,
+          1.0,
+          0.15000000596046448,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "version": 1
+    },
+    "a966b644-e470-4f85-ae88-90d727c62984": {
+      "id": "a966b644-e470-4f85-ae88-90d727c62984",
+      "inputs": {
+        "background": "8c1670e3-7652-4c3a-8b12-916a3fbc8f3f",
+        "foreground": "cb96c7cf-0ef5-47b5-91b6-db3781e328ba"
+      },
+      "label": "Material title over neutral background",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "c033b947-c10f-4d41-a432-972dc90c55b4": {
+      "id": "c033b947-c10f-4d41-a432-972dc90c55b4",
+      "inputs": {
+        "image": "21650712-512d-4cbb-a6aa-ff0f1aba3dc0"
+      },
+      "label": "Artwork palette",
+      "operation": {
+        "high": [
+          1.600000023841858,
+          1.7999999523162842,
+          2.0,
+          1.0
+        ],
+        "low": [
+          0.30000001192092896,
+          0.44999998807907104,
+          0.800000011920929,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c1fdb06c-02bf-44ef-a3b6-3dd24abca724": {
+      "id": "c1fdb06c-02bf-44ef-a3b6-3dd24abca724",
+      "inputs": {
+        "image": "9d77ed6d-99b5-47a0-8de9-d58b0e98919d",
+        "mask": "1e7b0296-5208-438a-b544-7a0ddc560600"
+      },
+      "label": "Hot edges",
+      "operation": {
+        "type": "mask"
+      },
+      "version": 1
+    },
+    "cb96c7cf-0ef5-47b5-91b6-db3781e328ba": {
+      "id": "cb96c7cf-0ef5-47b5-91b6-db3781e328ba",
+      "inputs": {
+        "background": "79cd5711-128a-4ee7-a0d8-3f3124be3f37",
+        "foreground": "41c18d6c-197d-448e-be44-a295af014017"
+      },
+      "label": "Heat haze glow",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 1
+              },
+              "value": 0.30000001192092896
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 0.6000000238418579
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 3
+              },
+              "value": 0.30000001192092896
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 500.0
+      },
+      "version": 1
+    }
+  },
+  "output": "a966b644-e470-4f85-ae88-90d727c62984",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

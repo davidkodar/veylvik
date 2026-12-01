@@ -1,0 +1,120 @@
+{
+  "frame_count": 240,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "height": 360,
+  "nodes": {
+    "123e5277-a2a4-4515-b09a-27679874be8d": {
+      "id": "123e5277-a2a4-4515-b09a-27679874be8d",
+      "inputs": {
+        "background": "3b2f6bf1-abd9-4feb-be53-94deb62a944d",
+        "foreground": "36773e78-1081-4313-996d-2e36eaff1cd6"
+      },
+      "label": "Composite",
+      "operation": {
+        "type": "merge"
+      },
+      "version": 1
+    },
+    "36773e78-1081-4313-996d-2e36eaff1cd6": {
+      "id": "36773e78-1081-4313-996d-2e36eaff1cd6",
+      "inputs": {
+        "image": "4d604a2a-e8d2-473b-8776-c1d9ef09db1f"
+      },
+      "label": "Offset",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 80.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 40.0
+        }
+      },
+      "version": 1
+    },
+    "3727419f-aaf9-4011-806b-960e6fd63b90": {
+      "id": "3727419f-aaf9-4011-806b-960e6fd63b90",
+      "inputs": {},
+      "label": "Noise",
+      "operation": {
+        "scale": {
+          "kind": "constant",
+          "value": 18.0
+        },
+        "seed": 42,
+        "type": "noise"
+      },
+      "version": 1
+    },
+    "3b2f6bf1-abd9-4feb-be53-94deb62a944d": {
+      "id": "3b2f6bf1-abd9-4feb-be53-94deb62a944d",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          0.014999999664723873,
+          0.02500000037252903,
+          0.05999999865889549,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "version": 1
+    },
+    "4d604a2a-e8d2-473b-8776-c1d9ef09db1f": {
+      "id": "4d604a2a-e8d2-473b-8776-c1d9ef09db1f",
+      "inputs": {
+        "image": "ba5dbccd-8cac-4400-aad2-ae5eb7cc302c"
+      },
+      "label": "Soft glow",
+      "operation": {
+        "filter": "box",
+        "radius": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "type": "blur"
+      },
+      "version": 1
+    },
+    "ba5dbccd-8cac-4400-aad2-ae5eb7cc302c": {
+      "id": "ba5dbccd-8cac-4400-aad2-ae5eb7cc302c",
+      "inputs": {
+        "image": "3727419f-aaf9-4011-806b-960e6fd63b90"
+      },
+      "label": "Animated exposure",
+      "operation": {
+        "stops": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": -2.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 2.0
+            }
+          ],
+          "kind": "linear"
+        },
+        "type": "exposure"
+      },
+      "version": 1
+    }
+  },
+  "output": "123e5277-a2a4-4515-b09a-27679874be8d",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 640
+}

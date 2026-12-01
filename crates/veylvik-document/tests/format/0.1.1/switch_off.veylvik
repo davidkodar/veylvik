@@ -1,0 +1,562 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "218ec390-1286-411e-8247-a84a8c263aaf": {
+      "controls": {
+        "off": {
+          "default": {
+            "keys": [
+              {
+                "time": {
+                  "rate": 5,
+                  "ticks": 7
+                },
+                "value": 0.0
+              },
+              {
+                "time": {
+                  "rate": 5,
+                  "ticks": 12
+                },
+                "value": 1.0
+              },
+              {
+                "time": {
+                  "rate": 5,
+                  "ticks": 17
+                },
+                "value": 1.0
+              },
+              {
+                "time": {
+                  "rate": 5,
+                  "ticks": 19
+                },
+                "value": 0.0
+              }
+            ],
+            "kind": "linear"
+          },
+          "label": "Off",
+          "node": "82cb5660-4b70-40b7-a7a1-8ecb02012054",
+          "parameter": "p1"
+        }
+      },
+      "id": "218ec390-1286-411e-8247-a84a8c263aaf",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "82cb5660-4b70-40b7-a7a1-8ecb02012054",
+              "port": "image"
+            }
+          ]
+        }
+      },
+      "label": "Television Switch-off",
+      "members": [
+        "82cb5660-4b70-40b7-a7a1-8ecb02012054"
+      ],
+      "output": "82cb5660-4b70-40b7-a7a1-8ecb02012054"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "2b27cbdd-5398-4b39-b1e3-2542b051f516": {
+      "id": "2b27cbdd-5398-4b39-b1e3-2542b051f516",
+      "inputs": {
+        "image": "4e8b958a-d01e-4a89-b3af-4bd0d152e19f",
+        "mask": "89f87de3-e93c-478c-95cd-15bb0cbc11d5"
+      },
+      "label": "Color inside artwork",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "35ecfceb-cb8f-4bcb-922a-e37d79da76ce": {
+      "id": "35ecfceb-cb8f-4bcb-922a-e37d79da76ce",
+      "inputs": {
+        "image": "2b27cbdd-5398-4b39-b1e3-2542b051f516"
+      },
+      "label": "Artwork motion",
+      "operation": {
+        "along": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "pivot_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "pivot_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "scale_x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "scale_y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "turn": false,
+        "type": "affine",
+        "x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": -18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 18.0
+            }
+          ],
+          "kind": "smooth"
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "4e8b958a-d01e-4a89-b3af-4bd0d152e19f": {
+      "id": "4e8b958a-d01e-4a89-b3af-4bd0d152e19f",
+      "inputs": {
+        "image": "89a3c142-ce22-4fde-bec3-791d38507892"
+      },
+      "label": "Artwork palette",
+      "operation": {
+        "high": [
+          1.600000023841858,
+          1.7999999523162842,
+          2.0,
+          1.0
+        ],
+        "low": [
+          0.30000001192092896,
+          0.44999998807907104,
+          0.800000011920929,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "82cb5660-4b70-40b7-a7a1-8ecb02012054": {
+      "id": "82cb5660-4b70-40b7-a7a1-8ecb02012054",
+      "inputs": {
+        "image": "a8850a26-d428-458a-a6b3-cbf2c49ba47a"
+      },
+      "label": "Switch off",
+      "operation": {
+        "code": "// slider off 0 1 0\n\n// An old television switched off: the picture collapses to a bright line across the\n// screen, the line draws in to a point, and the point glows a moment and dies.\nfn shade(at: vec2<f32>) -> vec4<f32> {\n    if u.off <= 0.0 {\n        return image(at);\n    }\n    let centre = size * 0.5;\n    let fall = clamp(u.off / 0.36, 0.0, 1.0);\n    let draw = clamp((u.off - 0.36) / 0.26, 0.0, 1.0);\n    let die = clamp((u.off - 0.62) / 0.38, 0.0, 1.0);\n    let tall = mix(1.0, 0.0035, 1.0 - pow(1.0 - fall, 3.0));\n    let wide = mix(1.0, 0.004, draw * draw);\n    let from_centre = at - centre;\n    var light = vec3<f32>(0.0);\n    if abs(from_centre.y) <= centre.y * tall && abs(from_centre.x) <= centre.x * wide {\n        let seen = image(centre + from_centre / vec2<f32>(wide, tall));\n        // The same light in less room: brighter, and whiter as it piles up.\n        let most = max(seen.r, max(seen.g, seen.b));\n        light = seen.rgb * (1.0 + 5.0 * fall) + vec3<f32>(most) * fall * 2.0;\n    }\n    let reach = centre.x * wide + 3.0;\n    let across = smoothstep(reach, reach * 0.6, abs(from_centre.x));\n    let glow = exp(-pow(from_centre.y / (1.5 + size.y * 0.0022), 2.0)) * across * fall * (1.0 - die);\n    let halo = exp(-pow(from_centre.y / (size.y * 0.02), 2.0)) * across * fall * (1.0 - draw) * 0.12;\n    let spot = exp(-dot(from_centre, from_centre) / pow(size.y * 0.011 * (1.0 - 0.6 * die), 2.0)) * draw * pow(1.0 - die, 2.0) * 5.0;\n    light += vec3<f32>(0.82, 0.93, 1.0) * (glow * 2.2 + halo + spot);\n    return vec4<f32>(light, 1.0);\n}\n",
+        "follow": null,
+        "p1": {
+          "keys": [
+            {
+              "time": {
+                "rate": 5,
+                "ticks": 7
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 5,
+                "ticks": 12
+              },
+              "value": 1.0
+            },
+            {
+              "time": {
+                "rate": 5,
+                "ticks": 17
+              },
+              "value": 1.0
+            },
+            {
+              "time": {
+                "rate": 5,
+                "ticks": 19
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "linear"
+        },
+        "p10": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p11": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p12": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p13": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p14": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p15": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p16": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p2": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p3": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p4": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p5": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p6": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p7": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p8": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p9": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "shader"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 500.0
+      },
+      "version": 1
+    },
+    "89a3c142-ce22-4fde-bec3-791d38507892": {
+      "id": "89a3c142-ce22-4fde-bec3-791d38507892",
+      "inputs": {},
+      "label": "Vertical palette ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 720.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 360.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "89f87de3-e93c-478c-95cd-15bb0cbc11d5": {
+      "id": "89f87de3-e93c-478c-95cd-15bb0cbc11d5",
+      "inputs": {},
+      "label": "Editable vector artwork",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "FLOW",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 400.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 24.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 680.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "a3ff11d3-3be3-4135-ab43-f26eb0cb09fa": {
+      "id": "a3ff11d3-3be3-4135-ab43-f26eb0cb09fa",
+      "inputs": {},
+      "label": "Midnight background",
+      "operation": {
+        "color": [
+          0.0020000000949949026,
+          0.004000000189989805,
+          0.012000000104308128,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "a8850a26-d428-458a-a6b3-cbf2c49ba47a": {
+      "id": "a8850a26-d428-458a-a6b3-cbf2c49ba47a",
+      "inputs": {
+        "background": "a3ff11d3-3be3-4135-ab43-f26eb0cb09fa",
+        "foreground": "35ecfceb-cb8f-4bcb-922a-e37d79da76ce"
+      },
+      "label": "Before · artwork on midnight",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "bbed9802-e21c-4952-afa0-8229eac9f62b": {
+      "id": "bbed9802-e21c-4952-afa0-8229eac9f62b",
+      "inputs": {},
+      "label": "Switch-off sound",
+      "operation": {
+        "file": "builtin:switch_off",
+        "gain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "timing": {
+          "source_in": {
+            "rate": 1,
+            "ticks": 0
+          },
+          "source_out": null,
+          "start": {
+            "rate": 20,
+            "ticks": 19
+          }
+        },
+        "type": "sound"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 650.0
+      },
+      "version": 1
+    }
+  },
+  "output": "82cb5660-4b70-40b7-a7a1-8ecb02012054",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

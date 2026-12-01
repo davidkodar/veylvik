@@ -1,0 +1,662 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "e5995e7b-31ef-4f96-a4dc-85dabcd7962e": {
+      "controls": {
+        "color": {
+          "default": [
+            0.10000000149011612,
+            1.2000000476837158,
+            2.0,
+            1.0
+          ],
+          "label": "Color",
+          "node": "250d6c4d-6097-4357-b01b-5ea86397436b",
+          "parameter": "color"
+        },
+        "edge_intensity": {
+          "default": {
+            "kind": "constant",
+            "value": 0.800000011920929
+          },
+          "label": "Edge intensity",
+          "node": "a3e433ec-ebda-4e25-b149-8da8ded0129e",
+          "parameter": "opacity"
+        },
+        "halo_energy": {
+          "default": {
+            "kind": "constant",
+            "value": 2.0
+          },
+          "label": "Halo energy",
+          "node": "283e45b5-f425-4c02-b7b8-ab501e54e146",
+          "parameter": "stops"
+        },
+        "halo_spread": {
+          "default": {
+            "kind": "constant",
+            "value": 16.0
+          },
+          "label": "Halo spread",
+          "node": "89390741-3582-4ff3-b7a6-7736a64fbaf1",
+          "parameter": "radius"
+        },
+        "width": {
+          "default": {
+            "kind": "constant",
+            "value": 2.0
+          },
+          "label": "Width",
+          "node": "cf413293-a778-4230-9424-39cb2da8d110",
+          "parameter": "radius"
+        }
+      },
+      "id": "e5995e7b-31ef-4f96-a4dc-85dabcd7962e",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "d7e7338f-c7a7-4943-b6de-78b53d7425a1",
+              "port": "image"
+            },
+            {
+              "node": "bb073fe0-c62f-4586-915c-cca7bbb28d46",
+              "port": "background"
+            },
+            {
+              "node": "7cac9864-9f2c-4ee4-8a49-e2caf81f78b4",
+              "port": "background"
+            }
+          ]
+        }
+      },
+      "label": "Neon Outline",
+      "members": [
+        "096c3532-7ef8-4d0e-96c7-98669410e858",
+        "250d6c4d-6097-4357-b01b-5ea86397436b",
+        "283e45b5-f425-4c02-b7b8-ab501e54e146",
+        "6bc1157a-21ab-4599-b3b6-6a5361d9137f",
+        "7cac9864-9f2c-4ee4-8a49-e2caf81f78b4",
+        "89390741-3582-4ff3-b7a6-7736a64fbaf1",
+        "8d1eeaf0-958c-4000-9b06-46490b6966b5",
+        "a3e433ec-ebda-4e25-b149-8da8ded0129e",
+        "bb073fe0-c62f-4586-915c-cca7bbb28d46",
+        "cf413293-a778-4230-9424-39cb2da8d110",
+        "d7e7338f-c7a7-4943-b6de-78b53d7425a1"
+      ],
+      "output": "a3e433ec-ebda-4e25-b149-8da8ded0129e"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "096c3532-7ef8-4d0e-96c7-98669410e858": {
+      "id": "096c3532-7ef8-4d0e-96c7-98669410e858",
+      "inputs": {
+        "image": "7cac9864-9f2c-4ee4-8a49-e2caf81f78b4",
+        "mask": "d7e7338f-c7a7-4943-b6de-78b53d7425a1"
+      },
+      "label": "Valid edge samples",
+      "operation": {
+        "type": "mask"
+      },
+      "version": 1
+    },
+    "250d6c4d-6097-4357-b01b-5ea86397436b": {
+      "id": "250d6c4d-6097-4357-b01b-5ea86397436b",
+      "inputs": {},
+      "label": "Neon color",
+      "operation": {
+        "color": [
+          0.10000000149011612,
+          1.2000000476837158,
+          2.0,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "version": 1
+    },
+    "283e45b5-f425-4c02-b7b8-ab501e54e146": {
+      "id": "283e45b5-f425-4c02-b7b8-ab501e54e146",
+      "inputs": {
+        "image": "89390741-3582-4ff3-b7a6-7736a64fbaf1"
+      },
+      "label": "Halo energy",
+      "operation": {
+        "stops": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "type": "exposure"
+      },
+      "version": 1
+    },
+    "53b9d9e2-8567-484d-ba81-bb369413f9a5": {
+      "id": "53b9d9e2-8567-484d-ba81-bb369413f9a5",
+      "inputs": {},
+      "label": "Vertical palette ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 720.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 360.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "5a725743-d2fd-46ab-b136-fdfb21ba57fd": {
+      "id": "5a725743-d2fd-46ab-b136-fdfb21ba57fd",
+      "inputs": {},
+      "label": "Editable vector artwork",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "NEON",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 400.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 24.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 680.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "5babbeb2-2606-48ce-ada5-ca9cfb2b9276": {
+      "id": "5babbeb2-2606-48ce-ada5-ca9cfb2b9276",
+      "inputs": {},
+      "label": "Midnight background",
+      "operation": {
+        "color": [
+          0.0020000000949949026,
+          0.004000000189989805,
+          0.012000000104308128,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "6bc1157a-21ab-4599-b3b6-6a5361d9137f": {
+      "id": "6bc1157a-21ab-4599-b3b6-6a5361d9137f",
+      "inputs": {
+        "image": "250d6c4d-6097-4357-b01b-5ea86397436b",
+        "mask": "cf413293-a778-4230-9424-39cb2da8d110"
+      },
+      "label": "Neon core",
+      "operation": {
+        "type": "mask"
+      },
+      "version": 1
+    },
+    "7a22604f-bb72-4dd9-ae39-f3ee9688a864": {
+      "id": "7a22604f-bb72-4dd9-ae39-f3ee9688a864",
+      "inputs": {
+        "image": "53b9d9e2-8567-484d-ba81-bb369413f9a5"
+      },
+      "label": "Artwork palette",
+      "operation": {
+        "high": [
+          0.05999999865889549,
+          0.14000000059604645,
+          0.2199999988079071,
+          1.0
+        ],
+        "low": [
+          0.014999999664723873,
+          0.03500000014901161,
+          0.07000000029802322,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "7cac9864-9f2c-4ee4-8a49-e2caf81f78b4": {
+      "id": "7cac9864-9f2c-4ee4-8a49-e2caf81f78b4",
+      "inputs": {
+        "background": "caf4d08b-e2e8-4ca4-ba23-c3a80705be9b",
+        "foreground": "d7e7338f-c7a7-4943-b6de-78b53d7425a1"
+      },
+      "label": "Edge contrast",
+      "operation": {
+        "mode": "difference",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "version": 1
+    },
+    "89390741-3582-4ff3-b7a6-7736a64fbaf1": {
+      "id": "89390741-3582-4ff3-b7a6-7736a64fbaf1",
+      "inputs": {
+        "image": "6bc1157a-21ab-4599-b3b6-6a5361d9137f"
+      },
+      "label": "Halo spread",
+      "operation": {
+        "filter": "box",
+        "radius": {
+          "kind": "constant",
+          "value": 16.0
+        },
+        "type": "blur"
+      },
+      "version": 1
+    },
+    "8b4c6586-ae16-4c9e-93c0-6257a9ccdf39": {
+      "id": "8b4c6586-ae16-4c9e-93c0-6257a9ccdf39",
+      "inputs": {
+        "image": "7a22604f-bb72-4dd9-ae39-f3ee9688a864",
+        "mask": "5a725743-d2fd-46ab-b136-fdfb21ba57fd"
+      },
+      "label": "Color inside artwork",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "8d1eeaf0-958c-4000-9b06-46490b6966b5": {
+      "id": "8d1eeaf0-958c-4000-9b06-46490b6966b5",
+      "inputs": {
+        "image": "096c3532-7ef8-4d0e-96c7-98669410e858"
+      },
+      "label": "Luminance edges",
+      "operation": {
+        "channel": "luminance",
+        "type": "channel_mask"
+      },
+      "version": 1
+    },
+    "a3e433ec-ebda-4e25-b149-8da8ded0129e": {
+      "id": "a3e433ec-ebda-4e25-b149-8da8ded0129e",
+      "inputs": {
+        "background": "bb073fe0-c62f-4586-915c-cca7bbb28d46",
+        "foreground": "6bc1157a-21ab-4599-b3b6-6a5361d9137f"
+      },
+      "label": "Neon contours",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 500.0
+      },
+      "version": 1
+    },
+    "bb073fe0-c62f-4586-915c-cca7bbb28d46": {
+      "id": "bb073fe0-c62f-4586-915c-cca7bbb28d46",
+      "inputs": {
+        "background": "caf4d08b-e2e8-4ca4-ba23-c3a80705be9b",
+        "foreground": "283e45b5-f425-4c02-b7b8-ab501e54e146"
+      },
+      "label": "Neon halo",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.75
+        },
+        "type": "blend"
+      },
+      "version": 1
+    },
+    "caf4d08b-e2e8-4ca4-ba23-c3a80705be9b": {
+      "id": "caf4d08b-e2e8-4ca4-ba23-c3a80705be9b",
+      "inputs": {
+        "background": "5babbeb2-2606-48ce-ada5-ca9cfb2b9276",
+        "foreground": "f9ac9e11-638a-40aa-b8dd-fca5dc602964"
+      },
+      "label": "Before · artwork on midnight",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "cdd7bcfd-736f-41b8-87ab-db69633c6ffb": {
+      "id": "cdd7bcfd-736f-41b8-87ab-db69633c6ffb",
+      "inputs": {
+        "image": "8b4c6586-ae16-4c9e-93c0-6257a9ccdf39"
+      },
+      "label": "Artwork motion",
+      "operation": {
+        "along": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "pivot_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "pivot_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "scale_x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "scale_y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 0.9399999976158142
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0399999618530273
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 0.9399999976158142
+            }
+          ],
+          "kind": "smooth"
+        },
+        "turn": false,
+        "type": "affine",
+        "x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "y": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": 18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": -18.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": 18.0
+            }
+          ],
+          "kind": "smooth"
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "cf413293-a778-4230-9424-39cb2da8d110": {
+      "id": "cf413293-a778-4230-9424-39cb2da8d110",
+      "inputs": {
+        "image": "8d1eeaf0-958c-4000-9b06-46490b6966b5"
+      },
+      "label": "Edge width",
+      "operation": {
+        "radius": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "type": "morphology"
+      },
+      "version": 1
+    },
+    "d7e7338f-c7a7-4943-b6de-78b53d7425a1": {
+      "id": "d7e7338f-c7a7-4943-b6de-78b53d7425a1",
+      "inputs": {
+        "image": "caf4d08b-e2e8-4ca4-ba23-c3a80705be9b"
+      },
+      "label": "Edge sampling",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 6.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 6.0
+        }
+      },
+      "version": 1
+    },
+    "f9ac9e11-638a-40aa-b8dd-fca5dc602964": {
+      "id": "f9ac9e11-638a-40aa-b8dd-fca5dc602964",
+      "inputs": {
+        "image": "cdd7bcfd-736f-41b8-87ab-db69633c6ffb"
+      },
+      "label": "Title reveal",
+      "operation": {
+        "stops": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": -3.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 1.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              },
+              "value": -3.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "type": "exposure"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    }
+  },
+  "output": "a3e433ec-ebda-4e25-b149-8da8ded0129e",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}

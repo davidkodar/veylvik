@@ -1,0 +1,656 @@
+{
+  "frame_count": 96,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "9758af25-57ad-4daf-a538-285325933210": {
+      "controls": {
+        "dark-recess_threshold": {
+          "default": {
+            "kind": "constant",
+            "value": 0.25
+          },
+          "label": "Dark-recess threshold",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "threshold"
+        },
+        "match_grain": {
+          "default": {
+            "kind": "constant",
+            "value": 0.0
+          },
+          "label": "Match grain",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "grain"
+        },
+        "match_softness": {
+          "default": {
+            "kind": "constant",
+            "value": 0.6000000238418579
+          },
+          "label": "Match softness",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "softness"
+        },
+        "opacity": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Opacity",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "opacity"
+        },
+        "surface_distortion": {
+          "default": {
+            "kind": "constant",
+            "value": 0.0
+          },
+          "label": "Surface distortion",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "distortion"
+        },
+        "surface_lighting": {
+          "default": {
+            "kind": "constant",
+            "value": 0.44999998807907104
+          },
+          "label": "Surface lighting",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "lighting"
+        },
+        "surface_texture": {
+          "default": {
+            "kind": "constant",
+            "value": 0.6499999761581421
+          },
+          "label": "Surface texture",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "detail"
+        },
+        "wear_/_cracks": {
+          "default": {
+            "kind": "constant",
+            "value": 0.800000011920929
+          },
+          "label": "Wear / cracks",
+          "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+          "parameter": "wear"
+        }
+      },
+      "id": "9758af25-57ad-4daf-a538-285325933210",
+      "inputs": {
+        "layer": {
+          "label": "Text / image / effect",
+          "targets": [
+            {
+              "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+              "port": "foreground"
+            }
+          ]
+        },
+        "surface": {
+          "label": "Clean surface",
+          "targets": [
+            {
+              "node": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+              "port": "background"
+            }
+          ]
+        }
+      },
+      "label": "Paint on Surface",
+      "members": [
+        "0f86b9d0-3c51-4969-b21a-a0a14fb8843c"
+      ],
+      "output": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "0f86b9d0-3c51-4969-b21a-a0a14fb8843c": {
+      "id": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+      "inputs": {
+        "background": "c9387c81-7ddb-43f0-bae8-b41258169074",
+        "foreground": "cb002322-c4e0-4452-86fc-8fb31be96ace"
+      },
+      "label": "Paint integrated with surface",
+      "operation": {
+        "detail": {
+          "kind": "constant",
+          "value": 0.6499999761581421
+        },
+        "distortion": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "lighting": {
+          "kind": "constant",
+          "value": 0.44999998807907104
+        },
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "softness": {
+          "kind": "constant",
+          "value": 0.6000000238418579
+        },
+        "threshold": {
+          "kind": "constant",
+          "value": 0.25
+        },
+        "type": "surface_blend",
+        "wear": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        }
+      },
+      "version": 1
+    },
+    "7cd82848-0567-4afe-ab33-725b9f3e2b37": {
+      "id": "7cd82848-0567-4afe-ab33-725b9f3e2b37",
+      "inputs": {
+        "background": "c9387c81-7ddb-43f0-bae8-b41258169074",
+        "foreground": "cb002322-c4e0-4452-86fc-8fb31be96ace"
+      },
+      "label": "Before: clean lettering on wall",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "c9387c81-7ddb-43f0-bae8-b41258169074": {
+      "id": "c9387c81-7ddb-43f0-bae8-b41258169074",
+      "inputs": {
+        "image": "c9a8aec8-4419-4e8f-a51a-afeed15affd2",
+        "track": "da8c2a8e-3912-40c4-a51d-b103d6546357"
+      },
+      "label": "Wall follows camera",
+      "operation": {
+        "mode": "follow",
+        "type": "planar_warp"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "c9a8aec8-4419-4e8f-a51a-afeed15affd2": {
+      "id": "c9a8aec8-4419-4e8f-a51a-afeed15affd2",
+      "inputs": {
+        "image": "d573eb52-ef1e-4351-a419-dec15a743c3a"
+      },
+      "label": "Brick wall",
+      "operation": {
+        "bevel": {
+          "kind": "constant",
+          "value": 6.0
+        },
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushing": "auto",
+        "colours": null,
+        "emission": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "height_depth": {
+          "kind": "constant",
+          "value": 8.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "brick_red",
+        "lighting": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "normal_directx": false,
+        "normal_strength": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "optics": null,
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "scale": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "shot": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "smooth_edges": true,
+        "studio": {
+          "ambient": 0.0,
+          "environment": 0.6499999761581421,
+          "environment_rotation": -45.0,
+          "lights": [
+            {
+              "colour": [
+                1.0,
+                0.9599999785423279,
+                0.8899999856948853
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 1.2000000476837158
+              },
+              "position": [
+                -3.0,
+                -0.699999988079071,
+                -1.0
+              ],
+              "rotation": [
+                0.0,
+                -105.0,
+                0.0
+              ],
+              "size": [
+                1.5,
+                4.0
+              ]
+            },
+            {
+              "colour": [
+                0.9599999785423279,
+                0.9800000190734863,
+                1.0
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 1.2000000476837158
+              },
+              "position": [
+                3.0,
+                -0.30000001192092896,
+                1.5
+              ],
+              "rotation": [
+                0.0,
+                50.0,
+                0.0
+              ],
+              "size": [
+                2.299999952316284,
+                3.200000047683716
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                0.9300000071525574,
+                0.800000011920929
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 3.200000047683716
+              },
+              "position": [
+                -2.799999952316284,
+                2.5999999046325684,
+                1.5
+              ],
+              "rotation": [
+                -30.0,
+                -45.0,
+                0.0
+              ],
+              "size": [
+                1.7999999523162842,
+                2.0
+              ]
+            },
+            {
+              "colour": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "enabled": false,
+              "follow": false,
+              "intensity": {
+                "kind": "constant",
+                "value": 0.44999998807907104
+              },
+              "position": [
+                0.0,
+                -4.0,
+                2.0
+              ],
+              "rotation": [
+                60.0,
+                0.0,
+                0.0
+              ],
+              "size": [
+                7.0,
+                4.0
+              ]
+            }
+          ]
+        },
+        "type": "material"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "cb002322-c4e0-4452-86fc-8fb31be96ace": {
+      "id": "cb002322-c4e0-4452-86fc-8fb31be96ace",
+      "inputs": {
+        "image": "e8cad05c-dae2-40d2-855c-a1dbc9002358",
+        "track": "da8c2a8e-3912-40c4-a51d-b103d6546357"
+      },
+      "label": "Lettering follows same camera",
+      "operation": {
+        "mode": "follow",
+        "type": "planar_warp"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "d573eb52-ef1e-4351-a419-dec15a743c3a": {
+      "id": "d573eb52-ef1e-4351-a419-dec15a743c3a",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "version": 1
+    },
+    "da8c2a8e-3912-40c4-a51d-b103d6546357": {
+      "id": "da8c2a8e-3912-40c4-a51d-b103d6546357",
+      "inputs": {
+        "image": "c9a8aec8-4419-4e8f-a51a-afeed15affd2"
+      },
+      "label": "Authored camera motion (example)",
+      "operation": {
+        "data": {
+          "reference": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              1.0,
+              1.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "reference_time": {
+            "rate": 1,
+            "ticks": 0
+          },
+          "samples": [
+            {
+              "corners": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  1.0
+                ],
+                [
+                  0.0,
+                  1.0
+                ]
+              ],
+              "features": [],
+              "rms_pixels": 0.0,
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              }
+            },
+            {
+              "corners": [
+                [
+                  -0.06,
+                  -0.05
+                ],
+                [
+                  1.08,
+                  -0.01
+                ],
+                [
+                  1.03,
+                  1.08
+                ],
+                [
+                  -0.04,
+                  1.03
+                ]
+              ],
+              "features": [],
+              "rms_pixels": 0.0,
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              }
+            },
+            {
+              "corners": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  1.0
+                ],
+                [
+                  0.0,
+                  1.0
+                ]
+              ],
+              "features": [],
+              "rms_pixels": 0.0,
+              "time": {
+                "rate": 1,
+                "ticks": 4
+              }
+            }
+          ]
+        },
+        "type": "planar_track"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "e8cad05c-dae2-40d2-855c-a1dbc9002358": {
+      "id": "e8cad05c-dae2-40d2-855c-a1dbc9002358",
+      "inputs": {},
+      "label": "Editable mural lettering",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          0.949999988079071,
+          0.800000011920929,
+          0.44999998807907104,
+          1.0
+        ],
+        "content": "STAY\nCURIOUS",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 210.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 10.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 470.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    }
+  },
+  "output": "0f86b9d0-3c51-4969-b21a-a0a14fb8843c",
+  "saved_by": "0.1.1",
+  "schema": 1,
+  "width": 1920
+}
