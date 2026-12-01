@@ -239,6 +239,23 @@ fn a_bake_is_read_back_as_simulated_and_set_aside_when_the_pieces_change() {
         worlds(&evaluate(&doc, falling, seconds(2.0)).unwrap()),
         worlds(&simulated)
     );
+    // Noted with the settings it was made with: other gravity sets it aside.
+    let with = veylvik_scene::bake_settings(&doc.nodes[&falling].operation);
+    if let Operation::RigidBodies3d(r) = &mut doc.nodes.get_mut(&falling).unwrap().operation {
+        r.baked_with = with;
+        r.gravity = 900.0.into();
+    }
+    assert_eq!(
+        veylvik_scene::rigid_bake_state(&doc, falling).unwrap(),
+        BakeState::Changed
+    );
+    assert_ne!(
+        worlds(&evaluate(&doc, falling, seconds(2.0)).unwrap()),
+        worlds(&simulated)
+    );
+    if let Operation::RigidBodies3d(r) = &mut doc.nodes.get_mut(&falling).unwrap().operation {
+        r.baked_with = None;
+    }
     // Broken another way, the bake no longer fits: set aside and simulated.
     if let Operation::Fracture3d(f) = &mut doc.nodes.get_mut(&broken).unwrap().operation {
         f.seed = 99;

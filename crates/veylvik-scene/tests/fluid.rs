@@ -139,6 +139,19 @@ fn a_liquid_bake_is_read_back_as_simulated_and_set_aside_when_the_source_changes
         .map(|(a, b)| (0..3).map(|k| (a[k] - b[k]).abs()).fold(0.0, f32::max))
         .fold(0.0, f32::max);
     assert!(off < 0.5, "{off}");
+    // Noted with the settings it was made with: a thicker liquid sets it aside.
+    let with = veylvik_scene::bake_settings(&doc.nodes[&melt].operation);
+    if let Operation::Fluid3d(f) = &mut doc.nodes.get_mut(&melt).unwrap().operation {
+        f.baked_with = with;
+        f.viscosity = 0.9.into();
+    }
+    assert_eq!(
+        veylvik_scene::fluid_bake_state(&doc, melt).unwrap(),
+        BakeState::Changed
+    );
+    if let Operation::Fluid3d(f) = &mut doc.nodes.get_mut(&melt).unwrap().operation {
+        f.baked_with = None;
+    }
     if let Operation::Shape3d(s) = &mut doc.nodes.get_mut(&ball).unwrap().operation {
         s.placement.position = [40.0, 0.0, 0.0].into();
     }

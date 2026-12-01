@@ -170,7 +170,10 @@ pub(crate) fn simulate(
         };
     let bake = (!c.bake.is_empty()).then(|| baked(&c.bake)).flatten();
     match bake {
-        Some(bake) if fits(&bake, &sheets_at(doc, child, start, depth)?, c) => {
+        Some(bake)
+            if rigid::same_settings(c.baked_with.as_ref(), &Operation::Cloth3d(c.clone()))
+                && fits(&bake, &sheets_at(doc, child, start, depth)?, c) =>
+        {
             let sheets = sheets_at(doc, child, start, depth)?;
             place(&sheets, &|i| bake.pose(i, since), bake.grids());
         }
@@ -515,6 +518,9 @@ pub fn cloth_bake_state(doc: &Composition, id: NodeId) -> Result<rigid::BakeStat
         height: doc.height,
         node: &lookup,
     };
+    if !rigid::same_settings(c.baked_with.as_ref(), &Operation::Cloth3d(c.clone())) {
+        return Ok(rigid::BakeState::Changed);
+    }
     let start = f64::from(c.start.at(Time::new(0, 1)?)?);
     Ok(if fits(&bake, &sheets_at(&graph, child, start, 0)?, &c) {
         rigid::BakeState::Baked(bake.seconds())

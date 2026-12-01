@@ -77,6 +77,12 @@ pub struct Cloth3d {
     /// simulated while it still fits the sheets. Empty: simulated.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub bake: String,
+    /// The settings the bake was made with: a bake made with other settings is not read
+    /// (it is simulated again until it is baked again, or the settings are put back).
+    /// Settings a later Veylvik adds are not compared. None: not known (a bake from
+    /// before they were kept), so only where things start is checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baked_with: Option<serde_json::Value>,
 }
 
 pub static CLOTH_3D: NodeType = NodeType {

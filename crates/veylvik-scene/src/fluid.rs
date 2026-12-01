@@ -78,11 +78,16 @@ pub(crate) fn simulate(
     let smooth = f.smooth.min(8) as usize;
     let bake = (!f.bake.is_empty()).then(|| baked(&f.bake)).flatten();
     let (sources, points, from) = match bake {
-        Some(bake) if fits(&bake, &sources_at(doc, child, start, depth)?, spacing) => (
-            sources_at(doc, child, start, depth)?,
-            bake.pose(since),
-            bake.sources().to_vec(),
-        ),
+        Some(bake)
+            if rigid::same_settings(f.baked_with.as_ref(), &Operation::Fluid3d(f.clone()))
+                && fits(&bake, &sources_at(doc, child, start, depth)?, spacing) =>
+        {
+            (
+                sources_at(doc, child, start, depth)?,
+                bake.pose(since),
+                bake.sources().to_vec(),
+            )
+        }
         _ => {
             let sim = shared(doc, id, f, child, colliders, start, depth)?;
             let mut sim = sim
@@ -422,6 +427,9 @@ pub fn fluid_bake_state(doc: &Composition, id: NodeId) -> Result<rigid::BakeStat
         height: doc.height,
         node: &lookup,
     };
+    if !rigid::same_settings(f.baked_with.as_ref(), &Operation::Fluid3d(f.clone())) {
+        return Ok(rigid::BakeState::Changed);
+    }
     let start = f64::from(f.start.at(Time::new(0, 1)?)?);
     let spacing = f.droplet.at(seconds_to_time(start)?)?.clamp(2.0, 200.0);
     Ok(

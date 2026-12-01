@@ -13,6 +13,8 @@ enum Recording {
 /// A finished bake, to point its node at on the UI thread.
 pub struct Baked {
     node: NodeId,
+    /// The settings it was made with.
+    settings: Option<serde_json::Value>,
     /// The file, as the node names it (relative to the project).
     name: String,
     recording: Recording,
@@ -49,7 +51,8 @@ impl Studio {
             Ok(Simulated) => "Simulated: it moves the same way in this version of Veylvik. Bake it to keep it exactly as it is.".into(),
             Ok(Unread) => format!("The bake {bake} cannot be read: it is simulated"),
             Ok(Stale) => format!("The {moves} changed since it was baked: it is simulated until you bake it again"),
-            Ok(Baked(seconds)) => format!("Baked: {seconds:.1} seconds from Start, read from {bake}. The motion is the bake's: changed settings show once you Bake again or Simulate again."),
+            Ok(Changed) => "Its settings changed since it was baked: it is simulated with them until you bake it again (or put them back)".into(),
+            Ok(Baked(seconds)) => format!("Baked: {seconds:.1} seconds from Start, read from {bake}"),
             Err(e) => e.0,
         })
     }
@@ -68,6 +71,10 @@ impl Studio {
         };
         let doc = self.project.document.snapshot().clone();
         let node = self.draft.id;
+        let settings = doc
+            .nodes
+            .get(&node)
+            .and_then(|n| veylvik_scene::bake_settings(&n.operation));
         let label = doc
             .nodes
             .get(&node)
@@ -114,6 +121,7 @@ impl Studio {
             ctx.request_repaint();
             let baked = Baked {
                 node,
+                settings,
                 name,
                 recording,
             };
@@ -144,22 +152,27 @@ impl Studio {
                 s
             }
         };
-        self.set_simulation_bake(baked.node, baked.name.clone());
+        self.set_simulation_bake(baked.node, baked.name.clone(), baked.settings);
         self.status = format!("Baked {seconds:.1} seconds of motion to {}", baked.name);
     }
     /// Back to simulating the selected node (the file is left where it is).
     pub(crate) fn unbake_simulation(&mut self) {
-        self.set_simulation_bake(self.draft.id, String::new());
+        self.set_simulation_bake(self.draft.id, String::new(), None);
     }
-    fn set_simulation_bake(&mut self, id: NodeId, bake: String) {
+    fn set_simulation_bake(
+        &mut self,
+        id: NodeId,
+        bake: String,
+        settings: Option<serde_json::Value>,
+    ) {
         let doc = self.project.document.snapshot();
         let Some(mut node) = doc.nodes.get(&id).cloned() else {
             return;
         };
         match &mut node.operation {
-            Operation::RigidBodies3d(r) => r.bake = bake,
-            Operation::Cloth3d(c) => c.bake = bake,
-            Operation::Fluid3d(f) => f.bake = bake,
+            Operation::RigidBodies3d(r) => (r.bake, r.baked_with) = (bake, settings),
+            Operation::Cloth3d(c) => (c.bake, c.baked_with) = (bake, settings),
+            Operation::Fluid3d(f) => (f.bake, f.baked_with) = (bake, settings),
             _ => return,
         }
         match self.project.apply(&[Command::Put {

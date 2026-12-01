@@ -84,6 +84,28 @@ pub const MOST_BODIES: usize = 2048;
 /// Collision balls across all of them.
 const MOST_BALLS: usize = 120_000;
 
+/// What a bake is compared by: a simulation node's settings as written, less the bake
+/// itself (and, for a liquid, how smoothly its surface is drawn, which does not move it).
+pub fn bake_settings(operation: &Operation) -> Option<serde_json::Value> {
+    let mut value = serde_json::to_value(operation).ok()?;
+    let fields = value.as_object_mut()?;
+    for not_motion in ["bake", "baked_with", "smooth"] {
+        fields.remove(not_motion);
+    }
+    Some(value)
+}
+/// Whether a bake made with `baked_with` still fits `operation`'s settings: every setting
+/// it was made with is the same now (settings added since are not compared).
+pub(crate) fn same_settings(baked_with: Option<&serde_json::Value>, operation: &Operation) -> bool {
+    let (Some(then), Some(now)) = (
+        baked_with.and_then(|v| v.as_object()),
+        bake_settings(operation),
+    ) else {
+        return true;
+    };
+    then.iter()
+        .all(|(name, value)| now.get(name) == Some(value))
+}
 pub(crate) fn fnv(text: &str) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in text.bytes() {
@@ -370,12 +392,14 @@ pub(crate) fn setup_key(doc: &Graph<'_>, id: NodeId) -> u64 {
                 Operation::RigidBodies3d(r) if at == id => {
                     Operation::RigidBodies3d(RigidBodies3d {
                         bake: String::new(),
+                        baked_with: None,
                         ..r.clone()
                     })
                 }
                 Operation::Cloth3d(c) if at == id => {
                     Operation::Cloth3d(veylvik_document::nodes::Cloth3d {
                         bake: String::new(),
+                        baked_with: None,
                         ..c.clone()
                     })
                 }
@@ -383,6 +407,7 @@ pub(crate) fn setup_key(doc: &Graph<'_>, id: NodeId) -> u64 {
                 Operation::Fluid3d(f) if at == id => {
                     Operation::Fluid3d(veylvik_document::nodes::Fluid3d {
                         bake: String::new(),
+                        baked_with: None,
                         smooth: 0,
                         ..f.clone()
                     })
@@ -433,7 +458,10 @@ pub(crate) fn simulate(
     // A bake that still fits these pieces is read instead of simulated.
     let bake = (!r.bake.is_empty()).then(|| baked(&r.bake)).flatten();
     match bake {
-        Some(bake) if fits(&bake, &bodies_at(doc, child, start, depth)?) => {
+        Some(bake)
+            if same_settings(r.baked_with.as_ref(), &Operation::RigidBodies3d(r.clone()))
+                && fits(&bake, &bodies_at(doc, child, start, depth)?) =>
+        {
             let bodies = bodies_at(doc, child, start, depth)?;
             place(&bodies, &|i| bake.pose(i, since));
         }
@@ -594,6 +622,8 @@ pub enum BakeState {
     Unread,
     /// Made for other pieces (the scene before it changed): simulated.
     Stale,
+    /// Made with other settings (they changed since): simulated.
+    Changed,
     /// Read from its file, which covers so many seconds from Start.
     Baked(f32),
 }
@@ -612,6 +642,9 @@ pub fn bake_state(doc: &Composition, id: NodeId) -> Result<BakeState> {
         height: doc.height,
         node: &lookup,
     };
+    if !same_settings(r.baked_with.as_ref(), &Operation::RigidBodies3d(r.clone())) {
+        return Ok(BakeState::Changed);
+    }
     let start = f64::from(r.start.at(Time::new(0, 1)?)?);
     Ok(if fits(&bake, &bodies_at(&graph, child, start, 0)?) {
         BakeState::Baked(bake.seconds())

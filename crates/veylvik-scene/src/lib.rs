@@ -16,7 +16,8 @@ pub use fluid::{bake_fluid, fluid_bake_state, has_fluid_bake, keep_fluid_bake};
 pub use flutter::{Flutter, flutter};
 use math::{Mat4, mul, rotate, scale, translate};
 pub use rigid::{
-    BakeState, Piece, bake as bake_rigid, bake_state as rigid_bake_state, has_bake, keep_bake,
+    BakeState, Piece, bake as bake_rigid, bake_settings, bake_state as rigid_bake_state, has_bake,
+    keep_bake,
 };
 pub use shot::{ShotMatch, match_shot, shining, source_in_frame};
 use veylvik_document::{

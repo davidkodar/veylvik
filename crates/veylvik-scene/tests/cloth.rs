@@ -151,6 +151,44 @@ fn a_cloth_bake_is_read_back_as_simulated_and_set_aside_when_the_sheet_changes()
         points(&evaluate(&doc, flag, seconds(2.0)).unwrap()),
         simulated
     );
+    // Baked with its settings noted: other settings set the bake aside (stronger wind,
+    // another motion), the same settings put back read it again.
+    let with = veylvik_scene::bake_settings(&doc.nodes[&flag].operation);
+    let set_wind = |doc: &mut Composition, wind: f32| {
+        if let Operation::Cloth3d(c) = &mut doc.nodes.get_mut(&flag).unwrap().operation {
+            c.baked_with = with.clone();
+            c.wind_x = wind.into();
+        }
+    };
+    set_wind(&mut doc, 900.0);
+    assert!(matches!(
+        veylvik_scene::cloth_bake_state(&doc, flag).unwrap(),
+        BakeState::Baked(_)
+    ));
+    set_wind(&mut doc, 1500.0);
+    assert_eq!(
+        veylvik_scene::cloth_bake_state(&doc, flag).unwrap(),
+        BakeState::Changed
+    );
+    assert_ne!(
+        points(&evaluate(&doc, flag, seconds(2.0)).unwrap()),
+        simulated
+    );
+    set_wind(&mut doc, 900.0);
+    assert_eq!(
+        points(&evaluate(&doc, flag, seconds(2.0)).unwrap()),
+        simulated
+    );
+    // A setting a later Veylvik adds is not compared: a bake noted without it still fits.
+    if let Operation::Cloth3d(c) = &mut doc.nodes.get_mut(&flag).unwrap().operation {
+        let mut older = with.clone().unwrap();
+        older.as_object_mut().unwrap().remove("seed");
+        c.baked_with = Some(older);
+    }
+    assert!(matches!(
+        veylvik_scene::cloth_bake_state(&doc, flag).unwrap(),
+        BakeState::Baked(_)
+    ));
     // A larger flag: the bake no longer fits, and it is simulated again.
     if let Operation::Shape3d(s) = &mut doc.nodes.get_mut(&sheet).unwrap().operation {
         s.size_x = 520.0.into();
