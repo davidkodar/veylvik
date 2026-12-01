@@ -107,6 +107,23 @@ fn move_handle(operation: &mut Operation, handle: usize, delta: Vec2, time: Time
                 edit(&mut force.radius, time, delta.x, 0.0, far)?;
             }
         }
+        // A growth's root, and the end of its trunk (which way it grows, and how long).
+        Operation::Growth(growth) => {
+            let far = 1_000_000.0;
+            if handle == 0 {
+                edit(&mut growth.x, time, delta.x, -far, far)?;
+                edit(&mut growth.y, time, delta.y, -far, far)?;
+            } else {
+                let (length, angle) = (growth.length.at(time)?, growth.angle.at(time)?);
+                let (sin, cos) = angle.to_radians().sin_cos();
+                let tip = egui::vec2(cos, sin) * length + delta;
+                let turned = tip.y.atan2(tip.x).to_degrees();
+                // The nearest heading to the one it had, so a keyed turn does not jump a lap.
+                let turned = angle + (turned - angle + 180.0).rem_euclid(360.0) - 180.0;
+                edit(&mut growth.angle, time, turned - angle, -36000.0, 36000.0)?;
+                edit(&mut growth.length, time, tip.length() - length, 0.0, far)?;
+            }
+        }
         Operation::GridWarp(warp) => {
             let reach = veylvik_document::nodes::GRID_REACH;
             if let Some(point) = warp.points.get_mut(handle) {
@@ -385,6 +402,22 @@ pub fn show(
             }
             points
         }
+        Operation::Growth(growth) => {
+            let root = origin + egui::vec2(growth.x.at(time)?, growth.y.at(time)?) * scale;
+            let (sin, cos) = growth.angle.at(time)?.to_radians().sin_cos();
+            let tip = root + egui::vec2(cos, sin) * growth.length.at(time)? * scale;
+            painter.line_segment([root, tip], Stroke::new(1.0_f32, color));
+            vec![
+                (
+                    root,
+                    "Drag where it grows from. Apply commits; Revert discards.",
+                ),
+                (
+                    tip,
+                    "Drag the end of the trunk: which way it grows, and how long its first branch is. Apply commits; Revert discards.",
+                ),
+            ]
+        }
         Operation::GridWarp(warp) => {
             // The mesh as it stands: rest positions spread over the frame, plus offsets.
             let (columns, rows) = (warp.columns as usize, warp.rows as usize);
@@ -450,6 +483,40 @@ pub fn show(
 mod tests {
     use super::*;
     use veylvik_document::{Interpolation, Key};
+    #[test]
+    fn a_growths_tip_handle_turns_and_lengthens_its_trunk() {
+        let mut operation: Operation = serde_json::from_value(
+            veylvik_document::registry::TYPES
+                .iter()
+                .find(|kind| kind.type_id == "growth")
+                .unwrap()
+                .default_operation(),
+        )
+        .unwrap();
+        let time = Time { ticks: 0, rate: 24 };
+        let Operation::Growth(before) = operation.clone() else {
+            unreachable!()
+        };
+        // Pointing up (-90), 90 long: the tip moved 90 right lies at -45, 127 long.
+        let length = before.length.at(time).unwrap();
+        move_handle(&mut operation, 1, egui::vec2(length, 0.0), time).unwrap();
+        let Operation::Growth(after) = &operation else {
+            unreachable!()
+        };
+        assert!((after.angle.at(time).unwrap() + 45.0).abs() < 1e-3);
+        assert!((after.length.at(time).unwrap() - length * 2f32.sqrt()).abs() < 1e-2);
+        move_handle(&mut operation, 0, egui::vec2(5.0, -7.0), time).unwrap();
+        let Operation::Growth(moved) = &operation else {
+            unreachable!()
+        };
+        assert_eq!(
+            [moved.x.at(time).unwrap(), moved.y.at(time).unwrap()],
+            [
+                before.x.at(time).unwrap() + 5.0,
+                before.y.at(time).unwrap() - 7.0
+            ]
+        );
+    }
     #[test]
     fn gradient_handles_edit_endpoints_independently() {
         let mut operation = Operation::Gradient(veylvik_document::nodes::Gradient {

@@ -31,6 +31,7 @@ pub fn setting(name: &str, unit: &str) -> String {
         "std" => "σ",
         "pixels" => "px",
         "degrees" => "°",
+        "degrees clockwise" => "° cw",
         "seconds" => "s",
         "frames" => "fr",
         "decibels" => "dB",

@@ -50,6 +50,9 @@ pub(crate) struct InspectCx<'a> {
     pub plated: bool,
     /// The node on this node's Outline input (the words of a 3D text).
     pub outline: Option<veylvik_document::NodeId>,
+    /// On the scene feeding the node's Scene input: flat sheets (planes, image cards)
+    /// and other 3D objects.
+    pub sheets_and_solids: Option<(usize, usize)>,
 }
 impl InspectCx<'_> {
     /// Whether `port` is connected.
@@ -79,6 +82,8 @@ pub(crate) enum Request {
     /// Bake the flock (true) or go back to simulating it (false).
     BakeFlock(bool),
     BakeSimulation(bool),
+    /// Make the 3D shapes on this Cloth's scene sheets lying (almost) flat, to drape.
+    LayClothFlat,
     /// Start (or cancel) the eyedropper for this colour field.
     Pick(&'static str),
     /// Pick the object in focus in the viewer.

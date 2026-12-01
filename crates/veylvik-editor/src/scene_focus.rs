@@ -35,6 +35,38 @@ pub(crate) fn objects(doc: &veylvik_document::Composition) -> Vec<(NodeId, Strin
     list.sort_by(|a, b| a.1.cmp(&b.1));
     list
 }
+/// On the scene feeding `node`'s Scene input: the flat sheets that can become cloth
+/// (planes and image cards) and the other 3D objects; `None` with nothing connected.
+pub(crate) fn sheets_and_solids(
+    doc: &veylvik_document::Composition,
+    node: &veylvik_document::Node,
+) -> Option<(usize, usize)> {
+    let start = *node.inputs.get("scene")?;
+    let (mut sheets, mut solids) = (0, 0);
+    let mut seen = std::collections::BTreeSet::new();
+    let mut todo = vec![start];
+    while let Some(id) = todo.pop() {
+        if !seen.insert(id) || seen.len() > 4096 {
+            continue;
+        }
+        let Some(n) = doc.nodes.get(&id) else {
+            continue;
+        };
+        match &n.operation {
+            Operation::Shape3d(s) if s.kind == veylvik_document::nodes::ShapeKind::Plane => {
+                sheets += 1
+            }
+            Operation::ImageCard(_) => sheets += 1,
+            Operation::Shape3d(_)
+            | Operation::Text3d(_)
+            | Operation::Model3d(_)
+            | Operation::Figure3d(_) => solids += 1,
+            _ => {}
+        }
+        todo.extend(n.inputs.values().copied());
+    }
+    Some((sheets, solids))
+}
 /// What a camera can keep in focus: the objects, markers and 3D transforms (by the
 /// middle of what they move).
 pub(crate) fn targets(doc: &veylvik_document::Composition) -> Vec<(NodeId, String)> {

@@ -3,6 +3,10 @@ use crate::{Studio, eyedropper, nodes::Request, scene_focus};
 use eframe::egui;
 use veylvik_document::Operation;
 
+/// Degrees a sheet laid flat is turned about x: nearly flat, its far edge a little
+/// higher, so the camera sees its face.
+const LYING_TILT: f32 = -75.0;
+
 impl Studio {
     /// Does `request`. True when the inspector should stop drawing this frame (another
     /// node is selected, or the graph changed under it). `dirty`: the controls changed
@@ -31,6 +35,10 @@ impl Studio {
             }
             Request::SurroundLights { warm } => {
                 self.surround_lights(warm, dirty);
+                return true;
+            }
+            Request::LayClothFlat => {
+                self.lay_cloth_flat(dirty);
                 return true;
             }
             Request::MeasureGrain => self.measure_grain(ctx),
@@ -112,6 +120,61 @@ impl Studio {
         false
     }
     /// Adds surround lighting to the selected Render scene, once the inspector is clean.
+    /// The 3D shapes on the selected Cloth's scene that are not turned yet become planes
+    /// tilted back to lie nearly flat (a little towards the camera, so they are seen): the
+    /// cloth then falls on its face and drapes, one undo step.
+    fn lay_cloth_flat(&mut self, dirty: bool) {
+        if self.draft_dirty || dirty {
+            self.status = "Apply or revert the inspector first".into();
+            return;
+        }
+        let doc = self.project.document.snapshot();
+        let mut commands = Vec::new();
+        let mut todo: Vec<_> = self
+            .draft
+            .inputs
+            .get("scene")
+            .copied()
+            .into_iter()
+            .collect();
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(id) = todo.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            let Some(node) = doc.nodes.get(&id) else {
+                continue;
+            };
+            todo.extend(node.inputs.values().copied());
+            let Operation::Shape3d(shape) = &node.operation else {
+                continue;
+            };
+            if shape.placement.rotation.constant() != Some([0.0; 3]) {
+                continue;
+            }
+            let mut node = node.clone();
+            if let Operation::Shape3d(shape) = &mut node.operation {
+                shape.kind = veylvik_document::nodes::ShapeKind::Plane;
+                shape.placement.rotation =
+                    veylvik_document::track::Track3::Constant([LYING_TILT, 0.0, 0.0]);
+            }
+            commands.push(veylvik_document::Command::Put {
+                node: Box::new(node),
+            });
+        }
+        if commands.is_empty() {
+            self.tell("Nothing to lay flat: the shapes are turned already");
+            return;
+        }
+        match self.project.apply(&commands) {
+            Ok(_) => {
+                self.refresh_draft();
+                self.request_preview();
+                self.tell("Laid the sheet flat to drape");
+            }
+            Err(e) => self.fail(e),
+        }
+    }
     fn surround_lights(&mut self, warm: bool, dirty: bool) {
         if self.draft_dirty || dirty {
             self.status = "Apply or revert the inspector before adding lights".into();

@@ -557,9 +557,15 @@ pub fn controls(
                         .num_columns(2)
                         .show(ui, |ui| {
                             ui.label("Opacity");
-                            changed |= ui
-                                .add(egui::Slider::new(&mut letters.opacity, 0.0..=1.0))
-                                .changed();
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().slider_width = 120.0;
+                                changed |=
+                                    crate::design::slider(ui, &mut letters.opacity, 0.0..=1.0)
+                                        .changed();
+                                changed |=
+                                    crate::design::number(ui, &mut letters.opacity, 0.0..=1.0)
+                                        .changed();
+                            });
                             ui.end_row();
                             ui.label("Moved · px");
                             ui.horizontal(|ui| {

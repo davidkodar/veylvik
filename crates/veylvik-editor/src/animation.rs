@@ -221,6 +221,18 @@ pub fn scalar_with_default(
     time: Time,
     default: Option<f32>,
 ) -> bool {
+    scalar_row(ui, label, scalar, range, time, default, false)
+}
+/// [`scalar_with_default`]; `whole`: a count, shown and set in whole numbers.
+pub fn scalar_row(
+    ui: &mut egui::Ui,
+    label: &str,
+    scalar: &mut Scalar,
+    range: std::ops::RangeInclusive<f32>,
+    time: Time,
+    default: Option<f32>,
+    whole: bool,
+) -> bool {
     if !crate::inspector_tools::shown(ui.ctx(), label) {
         return false;
     }
@@ -273,8 +285,17 @@ pub fn scalar_with_default(
                         .max(24.);
                     edited |= crate::design::slider(ui, &mut value, range.clone()).changed();
                 }
-                edited |= crate::design::number(ui, &mut value, range.clone()).changed();
-                if edited {
+                edited |= crate::design::number_with(
+                    ui,
+                    &mut value,
+                    range.clone(),
+                    if whole { 0 } else { 3 },
+                )
+                .changed();
+                if whole {
+                    value = value.round();
+                }
+                if edited && value != old {
                     changed |= crate::handles::edit(
                         scalar,
                         time,

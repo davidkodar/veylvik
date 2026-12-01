@@ -102,8 +102,10 @@ fn kind<T: PartialEq + Copy>(
             .iter()
             .find(|(c, _)| c == value)
             .map_or("", |(_, l)| *l);
+        // Tall enough that every choice shows without scrolling.
         egui::ComboBox::from_id_salt(label)
             .selected_text(current)
+            .height(24.0 * choices.len() as f32 + 16.0)
             .show_ui(ui, |ui| {
                 for (choice, name) in choices {
                     changed |= ui.selectable_value(value, *choice, *name).changed();
@@ -484,6 +486,31 @@ impl Inspect for veylvik_document::nodes::Cloth3d {
     fn inspect(&mut self, ui: &mut egui::Ui, cx: &mut InspectCx<'_>) {
         use veylvik_document::nodes::ClothPin::*;
         ui.weak("From Start on, the planes and image cards on its Scene input are cloth: they hang, drape over the other solids and the Colliders, fold and blow in the wind. Settings are read once, at Start.");
+        match cx.sheets_and_solids {
+            Some((0, 0)) | Option::None => {
+                ui.colored_label(
+                    ui.visuals().warn_fg_color,
+                    "Nothing to make cloth of: connect a scene with a plane or an image card.",
+                );
+            }
+            Some((0, _)) => {
+                ui.colored_label(
+                    ui.visuals().warn_fg_color,
+                    "Nothing here becomes cloth: only planes and image cards do. Solids stay solid, and the cloth drapes over them.",
+                );
+            }
+            _ => {}
+        }
+        if cx
+            .sheets_and_solids
+            .is_some_and(|(sheets, solids)| sheets + solids > 0)
+            && ui
+                .button("Lay it flat to drape")
+                .on_hover_text("Makes the 3D shapes on its Scene input that are not turned yet planes lying nearly flat, so the cloth falls on its face and drapes over what is below (an upright sheet lands on its edge and crumples)")
+                .clicked()
+        {
+            cx.ask(super::Request::LayClothFlat);
+        }
         cx.dirty |= kind(
             ui,
             "Pin",
@@ -566,6 +593,19 @@ impl Inspect for veylvik_document::nodes::Fluid3d {
                 .on_hover_text("Which droplets pour first")
                 .changed();
         });
+        // Droplet is in pixels: small for a large frame, the liquid breaks into beads
+        // and takes far longer to work out.
+        let suits = crate::node_palette::FLUID_DROPLET * cx.frame[0] as f32 / 1920.0;
+        if self
+            .droplet
+            .at(cx.time)
+            .is_ok_and(|d| d < 0.75 * suits && suits >= 4.0)
+        {
+            ui.weak(format!(
+                "Droplets this small for a {} pixel wide frame bead and work out slowly; about {suits:.0} keeps it flowing as one liquid.",
+                cx.frame[0]
+            ));
+        }
         if let Some(status) = cx.flock_bake {
             ui.weak(status);
             ui.horizontal(|ui| {

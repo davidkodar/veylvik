@@ -212,6 +212,15 @@ pub fn number(
     value: &mut f32,
     range: std::ops::RangeInclusive<f32>,
 ) -> egui::Response {
+    number_with(ui, value, range, 3)
+}
+/// [`number`] showing at most `decimals` decimals (0 for a count).
+pub fn number_with(
+    ui: &mut egui::Ui,
+    value: &mut f32,
+    range: std::ops::RangeInclusive<f32>,
+    decimals: usize,
+) -> egui::Response {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(NUMBER_WIDTH, 26.), egui::Sense::hover());
     let mut field = ui.new_child(
         egui::UiBuilder::new()
@@ -231,7 +240,7 @@ pub fn number(
             egui::DragValue::new(value)
                 .speed(0.1)
                 .range(range)
-                .max_decimals(3),
+                .max_decimals(decimals),
         )
         .on_hover_text(hint)
 }

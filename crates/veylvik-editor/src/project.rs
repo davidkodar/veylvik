@@ -550,6 +550,21 @@ impl Project {
             } else {
                 Vec::new()
             };
+        // A drawn layer with nothing to read (shapes, a growth, a rectangle, an ellipse)
+        // is laid over the composition, as imported media is, so it shows at once.
+        let drawn = ports.is_empty()
+            && matches!(
+                operation,
+                Operation::Shapes(_)
+                    | Operation::Growth(_)
+                    | Operation::Rectangle(_)
+                    | Operation::Ellipse(_)
+            );
+        let in_line = if drawn {
+            self.layer_commands(id)
+        } else {
+            in_line
+        };
         let spliced =
             !in_line.is_empty() && self.apply(&[vec![put.clone()], in_line].concat()).is_ok();
         if !spliced {

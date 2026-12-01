@@ -186,6 +186,8 @@ impl Controls {
     }
 }
 
+/// A new Fluid's droplet spacing in a 1920-wide frame, in pixels.
+pub(crate) const FLUID_DROPLET: f32 = 12.0;
 pub fn operation(kind: &NodeType, width: u32, height: u32) -> Operation {
     let mut operation: Operation =
         serde_json::from_value(kind.default_operation()).expect("validated registry defaults");
@@ -305,6 +307,32 @@ pub fn operation(kind: &NodeType, width: u32, height: u32) -> Operation {
             let radius = width.min(height) as f32 * 0.25;
             *radius_x = radius.into();
             *radius_y = radius.into();
+        }
+        // Drawn layers start in the middle of the frame and sized by it, like the
+        // ellipse and rectangle (their own defaults are for a 1920 x 1080 corner).
+        Operation::Shapes(shapes) => {
+            let side = width.min(height) as f32 * 0.3;
+            for shape in &mut shapes.shapes {
+                shape.geometry = veylvik_document::vector::PathMask::rectangle(
+                    [width as f32 * 0.5, height as f32 * 0.5],
+                    [side * 0.5; 2],
+                    0.0,
+                );
+            }
+        }
+        Operation::Growth(growth) => {
+            let scale = height as f32 / 1080.0;
+            growth.x = (width as f32 * 0.5).into();
+            growth.y = (height as f32 * 0.9).into();
+            growth.length = (height as f32 * 0.2).into();
+            growth.width = (8.0 * scale).clamp(0.5, 256.0).into();
+        }
+        // Droplets are pixels apart: as many across the frame at any size, so a 4K
+        // liquid flows as the same liquid does in HD (and is not twice as fine and slow).
+        Operation::Fluid3d(fluid) => {
+            fluid.droplet = (FLUID_DROPLET * width as f32 / 1920.0)
+                .clamp(2.0, 200.0)
+                .into();
         }
         Operation::Affine(veylvik_document::nodes::Affine {
             pivot_x, pivot_y, ..

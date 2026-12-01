@@ -31,6 +31,7 @@ mod graph;
 mod graph_layout;
 mod handles;
 mod inspector_requests;
+mod motion_route;
 mod port_choices;
 mod readiness;
 mod transport;
@@ -1604,10 +1605,9 @@ impl Studio {
                     self.preview_started = Some(Instant::now());
                 }
                 self.preview_pending = true;
-                // Per-frame renders during playback must not make the status line flicker.
-                if !self.transport.playing {
-                    self.status = "Rendering…".into();
-                }
+                // The status line is left as it is: a render that holds the viewer up is
+                // named by the status bar itself while it lasts, so nothing written here
+                // can outlive it (written over a notice, it used to stay for good).
                 self.error = false;
             }
             Err(e) => {
@@ -2563,6 +2563,11 @@ impl Studio {
             plated: self.draft.inputs.contains_key("plate"),
             outline: self.draft.inputs.get("outline").copied(),
             flock_bake: flock_status.as_deref(),
+            sheets_and_solids: matches!(self.draft.operation, Operation::Cloth3d(_))
+                .then(|| {
+                    scene_focus::sheets_and_solids(self.project.document.snapshot(), &self.draft)
+                })
+                .flatten(),
         };
         match &mut self.draft.operation {
             op @ Operation::Text(veylvik_document::nodes::Text { .. }) => {
@@ -2676,7 +2681,7 @@ impl Studio {
                 } else {
                     names::setting(parameter.name, parameter.unit)
                 };
-                let changed = animation::scalar_with_default(
+                let changed = animation::scalar_row(
                     ui,
                     &label,
                     value,
@@ -2693,6 +2698,7 @@ impl Studio {
                         .ok()
                         .and_then(|value| value.at(time).ok())
                     }),
+                    parameter.unit == "count",
                 );
                 self.draft_dirty |= changed;
                 text_changed |= changed;
@@ -4497,6 +4503,27 @@ impl Studio {
                                     || (!self.text_viewer.active && !self.text_viewer.layout
                                         && (root == self.draft.id || editable_text::handles_in_scene(self.project.document.snapshot(),self.draft.id))))
                             {
+                                match motion_route::show(
+                                    ui,
+                                    canvas,
+                                    transform,
+                                    image,
+                                    self.project.document.snapshot(),
+                                    &mut self.draft.operation,
+                                    &self.draft.inputs,
+                                    time,
+                                ) {
+                                    Ok(changed) => {
+                                        if changed {
+                                            self.draft_dirty = true;
+                                            self.draft_preview_deadline.get_or_insert_with(|| {
+                                                Instant::now() + Duration::from_millis(32)
+                                            });
+                                            ui.ctx().request_repaint_after(Duration::from_millis(32));
+                                        }
+                                    }
+                                    Err(error) => self.fail(error),
+                                }
                                 match handles::show(
                                     ui,
                                     canvas,

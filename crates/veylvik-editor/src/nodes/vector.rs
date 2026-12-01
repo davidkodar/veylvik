@@ -20,12 +20,14 @@ pub(super) fn outline_controls(
     colour: Option<&mut [f32; 4]>,
 ) {
     let stroked = stroke_width.at(cx.time).is_ok_and(|w| w > 0.0) || stroke_width.keys().is_some();
+    // The stroke's controls are always there, greyed out without a stroke: appearing as
+    // the width is typed, they would move the field being typed in and take its keys.
     ui.horizontal(|ui| {
         cx.dirty |= ui
             .checkbox(fill, "Fill")
             .on_hover_text("Cover the inside; off, only the stroke is drawn")
             .changed();
-        if stroked {
+        ui.add_enabled_ui(stroked, |ui| {
             ui.label("Caps");
             egui::ComboBox::from_id_salt((salt, "caps"))
                 .selected_text(line.caps.label())
@@ -46,13 +48,15 @@ pub(super) fn outline_controls(
                             .changed();
                     }
                 });
-        }
+        })
+        .response
+        .on_disabled_hover_text("Give it a Stroke width to draw its outline");
     });
-    if let Some(colour) = colour
-        && stroked
-    {
-        ui.label("Stroke colour (linear RGB and opacity)");
-        cx.dirty |= animation::color(ui, colour);
+    if let Some(colour) = colour {
+        ui.add_enabled_ui(stroked, |ui| {
+            ui.label("Stroke colour (linear RGB and opacity)");
+            cx.dirty |= animation::color(ui, colour);
+        });
     }
     if !*fill && !stroked {
         ui.weak("Nothing is drawn: turn Fill on or give it a Stroke width.");
