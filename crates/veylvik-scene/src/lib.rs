@@ -259,19 +259,39 @@ pub struct Scene {
 }
 impl Scene {
     /// The centre of node `id`'s object: its resting place when it has one, else
-    /// the first object it made.
+    /// the middle of every object it made (a solid broken into pieces, all of them).
     pub fn centre(&self, id: NodeId) -> Option<[f32; 3]> {
         self.anchors
             .iter()
             .find(|(node, _)| *node == id)
             .map(|anchor| anchor.1)
             .or_else(|| {
-                self.objects
-                    .iter()
-                    .find(|o| o.node == id)
-                    .map(|o| o.sphere().0)
+                middles(&self.objects)
+                    .find(|(node, _)| *node == id)
+                    .map(|m| m.1)
             })
     }
+}
+/// Each node's objects taken together, in the order the nodes first appear: the middle of
+/// the box round their bounding spheres (one object's middle is its own centre).
+fn middles(objects: &[Object]) -> impl Iterator<Item = (NodeId, [f32; 3])> {
+    let mut boxes: Vec<(NodeId, [f32; 3], [f32; 3])> = Vec::new();
+    for o in objects {
+        let (c, r) = o.sphere();
+        let (lo, hi) = ([0, 1, 2].map(|k| c[k] - r), [0, 1, 2].map(|k| c[k] + r));
+        match boxes.iter_mut().find(|b| b.0 == o.node) {
+            Some(b) => {
+                for k in 0..3 {
+                    b.1[k] = b.1[k].min(lo[k]);
+                    b.2[k] = b.2[k].max(hi[k]);
+                }
+            }
+            None => boxes.push((o.node, lo, hi)),
+        }
+    }
+    boxes
+        .into_iter()
+        .map(|(node, lo, hi)| (node, [0, 1, 2].map(|k| (lo[k] + hi[k]) * 0.5)))
 }
 fn fail<T>(message: impl Into<String>) -> Result<T> {
     Err(Error(message.into()))
@@ -503,7 +523,7 @@ impl Scene {
     /// its centre. A missing object leaves the placement's rotation in charge.
     fn aim(&mut self) {
         let mut centres: Vec<(NodeId, [f32; 3])> = self.anchors.clone();
-        centres.extend(self.objects.iter().map(|o| (o.node, o.sphere().0)));
+        centres.extend(middles(&self.objects));
         // Resolve orbit positions before collecting camera targets: billboards and
         // lights aimed at a moving camera must see its actual position this frame.
         for camera in &mut self.cameras {

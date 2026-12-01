@@ -1875,8 +1875,10 @@ and `colour`.
   names a 3D object (shape, 3D text, image card, model or figure), a 3D transform
   (the middle of what it moves) or another camera or light, that the camera keeps
   looking at, upright, from wherever it is placed and as both move; the
-  placement's rotation is then not used. A missing object hands the rotation
-  back. Lights have the same setting.
+  placement's rotation is then not used. An object broken into pieces is looked
+  at as the middle of all its pieces, so the camera follows them as they scatter;
+  aim at a Marker for a steady shot. A missing object hands the rotation
+  back. Lights have the same setting, and Focus on finds the same middle.
 - **Particle instances**: a copy of the 3D objects on its scene input at every
   particle of the Particles node on its particles input: real geometry, lit,
   shadowed and reflecting like the scene's other solids (thin metal flakes make

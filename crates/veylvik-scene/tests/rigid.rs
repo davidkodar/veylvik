@@ -300,3 +300,42 @@ fn cut_faces_take_the_inside_look_and_each_piece_still_falls_as_one() {
         assert_eq!(pair[0].world, pair[1].world);
     }
 }
+
+#[test]
+fn a_camera_aimed_at_a_broken_solid_looks_at_the_middle_of_all_its_pieces() {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let (cube, broken) = broken_cube(&mut doc, 200.0, 16);
+    if let Operation::Shape3d(s) = &mut doc.nodes.get_mut(&cube).unwrap().operation {
+        s.placement.position = Track3::Constant([300.0, -100.0, 0.0]);
+    }
+    let mut camera = op(&registry::CAMERA_3D);
+    if let Operation::Camera3d(c) = &mut camera {
+        c.placement.position = Track3::Constant([-200.0, -300.0, 400.0]);
+        c.aim_at = Some(cube);
+        c.focus_on = Some(cube);
+    }
+    let camera = add(&mut doc, "camera", camera, &[]);
+    let scene = add(
+        &mut doc,
+        "scene",
+        op(&registry::MERGE_SCENES),
+        &[("scene", broken), ("scene_2", camera)],
+    );
+    let s = evaluate(&doc, scene, seconds(0.0)).unwrap();
+    assert!(s.objects.len() >= 12);
+    // The pieces carry the cube's id; the camera looks at where the cube stood, not at
+    // whichever piece came first.
+    let (lo, hi) = reach(&s);
+    let middle = [0, 1, 2].map(|k| (lo[k] + hi[k]) * 0.5);
+    let cam = s.camera(1, W, H);
+    let (at, depth) = cam.project(middle, W, H).unwrap();
+    assert!(
+        (at[0] - W as f32 / 2.0).abs() < 4.0 && (at[1] - H as f32 / 2.0).abs() < 4.0,
+        "{at:?}"
+    );
+    assert!(
+        (cam.focus(&s) - depth).abs() < 4.0,
+        "{} {depth}",
+        cam.focus(&s)
+    );
+}
