@@ -119,9 +119,10 @@ impl Browser {
             let query=self.query.to_lowercase();
             if matches!(self.source,Source::All|Source::Bundled|Source::Favourites|Source::Recent) {
                 ui.weak("Bundled with Veylvik");
-                for value in [TextFont::Display,TextFont::Sans {},TextFont::Italic {},TextFont::BoldItalic {},TextFont::Mono {}] {
+                for value in TextFont::bundled() {
                     let label=value.label().to_owned();
-                    if matches!(self.source,Source::All|Source::Bundled) && !matches!(value,TextFont::Sans{}|TextFont::Mono{}) {continue;}
+                    // One line a family; its other styles are in the style list beside it.
+                    if matches!(self.source,Source::All|Source::Bundled) && !matches!(value,TextFont::Sans{}|TextFont::Mono{}|TextFont::Medium{}|TextFont::Condensed{}|TextFont::Serif{}) {continue;}
                     if self.source==Source::Favourites && !self.favourites.contains(&label) || self.source==Source::Recent && !self.recent.contains(&label) {continue;}
                     if !query.split_whitespace().all(|word| label.to_lowercase().contains(word)) { continue; }
                     let display=if matches!(self.source,Source::All|Source::Bundled){label.split(" · ").next().unwrap_or(&label).to_owned()}else{label};
@@ -177,13 +178,7 @@ impl Browser {
                 .width(82.).truncate()
                 .selected_text(style)
                 .show_ui(ui, |ui| {
-                    for builtin in [
-                        TextFont::Sans {},
-                        TextFont::Display,
-                        TextFont::Italic {},
-                        TextFont::BoldItalic {},
-                        TextFont::Mono {},
-                    ] {
+                    for builtin in TextFont::bundled() {
                         if builtin.label().split(" · ").next() == Some(family.as_str())
                             && ui
                                 .selectable_label(

@@ -13,6 +13,18 @@ pub enum TextFont {
     // Unit variants keep builtin references small and portable.
     Display,
     Mono {},
+    /// Inter Black: a heavy, clean sans for headlines.
+    Heavy {},
+    /// Inter Light: a thin, quiet sans.
+    Light {},
+    /// Inter SemiBold: a sturdy sans for small, spaced-out lines.
+    Medium {},
+    /// Bebas Neue: tall condensed capitals.
+    Condensed {},
+    /// DM Serif Display: a high-contrast serif for titles.
+    Serif {},
+    /// DM Serif Display Italic.
+    SerifItalic {},
     Embedded {
         name: String,
         index: u32,
@@ -26,6 +38,22 @@ pub enum TextFont {
     },
 }
 impl TextFont {
+    /// The fonts that come with Veylvik, family by family.
+    pub fn bundled() -> [TextFont; 11] {
+        [
+            Self::Sans {},
+            Self::Display,
+            Self::Italic {},
+            Self::BoldItalic {},
+            Self::Mono {},
+            Self::Light {},
+            Self::Medium {},
+            Self::Heavy {},
+            Self::Condensed {},
+            Self::Serif {},
+            Self::SerifItalic {},
+        ]
+    }
     pub fn label(&self) -> &str {
         match self {
             Self::Sans {} => "Liberation Sans · Regular",
@@ -33,6 +61,12 @@ impl TextFont {
             Self::BoldItalic {} => "Liberation Sans · Bold Italic",
             Self::Display => "Liberation Sans · Bold",
             Self::Mono {} => "Hack · Regular",
+            Self::Heavy {} => "Inter · Black",
+            Self::Light {} => "Inter · Light",
+            Self::Medium {} => "Inter · SemiBold",
+            Self::Condensed {} => "Bebas Neue · Regular",
+            Self::Serif {} => "DM Serif Display · Regular",
+            Self::SerifItalic {} => "DM Serif Display · Italic",
             Self::Embedded { name, .. } => name,
             Self::Installed { family, .. } => family,
         }
@@ -133,7 +167,7 @@ pub fn validate(content: &str, font: &TextFont, language: &str) -> Result<()> {
 }
 pub fn font_schema() -> serde_json::Value {
     serde_json::json!({"oneOf":[
-        {"type":"object","properties":{"source":{"enum":["sans","display","mono","italic","bold_italic"]}},"required":["source"],"additionalProperties":false},
+        {"type":"object","properties":{"source":{"enum":["sans","display","mono","italic","bold_italic","heavy","light","medium","condensed","serif","serif_italic"]}},"required":["source"],"additionalProperties":false},
         {"type":"object","properties":{"source":{"const":"embedded"},"name":{"type":"string","minLength":1,"maxLength":256},"index":{"type":"integer","minimum":0,"maximum":u32::MAX},"data":{"type":"string","maxLength":MAX_FONT_BYTES.div_ceil(3)*4}},"required":["source","name","index","data"],"additionalProperties":false}
     ]})
 }

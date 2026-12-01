@@ -153,7 +153,11 @@ fn outlined(operation: &Operation, time: Time) -> Result<(PathMask, Vec<GlyphUni
             if factor >= 0.999 || options.run.font_size <= 1.0 {
                 break;
             }
-            options.run.font_size = (options.run.font_size * factor * 0.995).max(1.0);
+            let fitted = (options.run.font_size * factor * 0.995).max(1.0);
+            // Spacing between letters shrinks with them, or a widely spaced title
+            // could never fit.
+            options.run.tracking *= fitted / options.run.font_size;
+            options.run.font_size = fitted;
             options.line_height = Some(options.run.font_size * sample(line_height)?);
             wrapped = wrap(&font, content, &options.run, width)?;
             shaped = crate::rich::shape(&font, &wrapped, content, &options, &typography.spans)?;
@@ -427,7 +431,7 @@ mod tests {
                 matches!(
                     n.operation,
                     Operation::Text(veylvik_document::nodes::Text { .. })
-                )
+                ) && n.label.starts_with("Headline")
             })
             .unwrap();
         node.operation
@@ -563,6 +567,30 @@ pub fn font_data(font: &TextFont) -> Result<(Arc<[u8]>, u32)> {
             0,
         ),
         TextFont::Mono {} => (Arc::from(epaint_default_fonts::HACK_REGULAR), 0),
+        TextFont::Heavy {} => (
+            Arc::from(include_bytes!("../assets/fonts/Inter-Black.ttf").as_slice()),
+            0,
+        ),
+        TextFont::Light {} => (
+            Arc::from(include_bytes!("../assets/fonts/Inter-Light.ttf").as_slice()),
+            0,
+        ),
+        TextFont::Medium {} => (
+            Arc::from(include_bytes!("../assets/fonts/Inter-SemiBold.ttf").as_slice()),
+            0,
+        ),
+        TextFont::Condensed {} => (
+            Arc::from(include_bytes!("../assets/fonts/BebasNeue-Regular.ttf").as_slice()),
+            0,
+        ),
+        TextFont::Serif {} => (
+            Arc::from(include_bytes!("../assets/fonts/DMSerifDisplay-Regular.ttf").as_slice()),
+            0,
+        ),
+        TextFont::SerifItalic {} => (
+            Arc::from(include_bytes!("../assets/fonts/DMSerifDisplay-Italic.ttf").as_slice()),
+            0,
+        ),
         TextFont::Embedded { index, .. } => {
             (Arc::from(font.bytes().map_err(error)?.unwrap()), *index)
         }
@@ -583,10 +611,23 @@ mod authoring_tests {
                 matches!(
                     n.operation,
                     Operation::Text(veylvik_document::nodes::Text { .. })
-                )
+                ) && n.label.starts_with("Headline")
+            })
+            .map(|n| {
+                let mut operation = n.operation;
+                // Plain lettering: no entrance, no exit, even spacing.
+                if let Operation::Text(veylvik_document::nodes::Text {
+                    typography,
+                    tracking,
+                    ..
+                }) = &mut operation
+                {
+                    **typography = Default::default();
+                    *tracking = 24.0.into();
+                }
+                operation
             })
             .unwrap()
-            .operation
     }
     #[test]
     fn layout_boxes_fit_and_anchor_without_changing_legacy_baseline() {
@@ -623,6 +664,25 @@ mod authoring_tests {
         assert!(fitted[3] - fitted[1] <= 61.0);
     }
     #[test]
+    fn a_widely_spaced_title_fits_its_box_too() {
+        let mut op = text();
+        if let Operation::Text(veylvik_document::nodes::Text {
+            wrap_width,
+            box_height,
+            tracking,
+            typography,
+            ..
+        }) = &mut op
+        {
+            *wrap_width = 200.0.into();
+            *box_height = 80.0.into();
+            *tracking = 60.0.into();
+            typography.auto_fit = true;
+        }
+        let fitted = bounds(&outline(&op, Time::new(0, 1).unwrap()).unwrap());
+        assert!(fitted[2] - fitted[0] <= 200.0, "{fitted:?}");
+    }
+    #[test]
     fn staged_text_animation_is_stateless_and_preserves_complete_result() {
         let mut op = text();
         let end = outline(&op, Time::new(10, 1).unwrap()).unwrap();
@@ -650,7 +710,7 @@ mod rich_tests {
                 matches!(
                     n.operation,
                     Operation::Text(veylvik_document::nodes::Text { .. })
-                )
+                ) && n.label.starts_with("Headline")
             })
             .unwrap()
             .operation;
