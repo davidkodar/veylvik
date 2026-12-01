@@ -412,6 +412,8 @@ struct State<I, O> {
     background: std::collections::VecDeque<I>,
     paused: bool,
     made: u64,
+    /// A render that stopped on a fault in Veylvik's own code, told once.
+    fault: Option<String>,
 }
 struct Shared<I, O> {
     state: Mutex<State<I, O>>,
@@ -441,6 +443,7 @@ impl<I: Send + 'static, O: Send + 'static> LatestWorker<I, O> {
                 background: Default::default(),
                 paused: false,
                 made: 0,
+                fault: None,
             }),
             ready: Condvar::new(),
         });
@@ -475,11 +478,19 @@ impl<I: Send + 'static, O: Send + 'static> LatestWorker<I, O> {
                         if background {
                             // Nobody waits for this one. It gives way, where the work can
                             // be left, as soon as something is asked for the viewer.
-                            drop(render(generation, input, &mut || {
-                                let lock = state.state.lock().unwrap_or_else(|e| e.into_inner());
-                                lock.closed || lock.pending.is_some()
-                            }));
+                            let made = catch(|| {
+                                drop(render(generation, input, &mut || {
+                                    let lock =
+                                        state.state.lock().unwrap_or_else(|e| e.into_inner());
+                                    lock.closed || lock.pending.is_some()
+                                }))
+                            });
                             let mut lock = state.state.lock().unwrap_or_else(|e| e.into_inner());
+                            if let Err(fault) = made {
+                                // The same fault would stop every frame: prepare no more.
+                                lock.background.clear();
+                                lock.fault = Some(fault);
+                            }
                             lock.made += 1;
                             let last = lock.background.is_empty();
                             drop(lock);
@@ -491,14 +502,19 @@ impl<I: Send + 'static, O: Send + 'static> LatestWorker<I, O> {
                             }
                             continue;
                         }
-                        let output = render(generation, input, &mut || {
-                            let lock = state.state.lock().unwrap_or_else(|e| e.into_inner());
-                            lock.closed || lock.generation != generation
+                        let output = catch(|| {
+                            render(generation, input, &mut || {
+                                let lock = state.state.lock().unwrap_or_else(|e| e.into_inner());
+                                lock.closed || lock.generation != generation
+                            })
                         });
                         let published = {
                             let mut lock = state.state.lock().unwrap_or_else(|e| e.into_inner());
                             if !lock.closed && lock.generation == generation {
-                                lock.completed = Some(output);
+                                match output {
+                                    Ok(output) => lock.completed = Some(output),
+                                    Err(fault) => lock.fault = Some(fault),
+                                }
                                 true
                             } else {
                                 false
@@ -599,8 +615,25 @@ impl<I: Send + 'static, O: Send + 'static> LatestWorker<I, O> {
         if lock.closed {
             return Err(error("preview worker has stopped"));
         }
+        if let Some(fault) = lock.fault.take() {
+            return Err(error(format!(
+                "a render stopped on a fault in Veylvik ({fault}); the viewer goes on with \
+                 the next change"
+            )));
+        }
         Ok(lock.completed.take())
     }
+}
+/// Runs one render, turning a panic in it into what it said: one faulty render must not
+/// stop the viewer for the rest of the session.
+fn catch<T>(work: impl FnOnce() -> T) -> std::result::Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).map_err(|payload| {
+        payload
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "an unexplained fault".into())
+    })
 }
 impl<I, O> Drop for LatestWorker<I, O> {
     fn drop(&mut self) {
@@ -691,18 +724,37 @@ mod tests {
 mod failure_tests {
     use super::*;
     #[test]
-    fn worker_failure_wakes_host_and_closes_submission() {
+    fn a_render_that_panics_is_told_once_and_the_worker_goes_on() {
         let (tx, rx) = std::sync::mpsc::channel();
         let worker = LatestWorker::new(
-            |_, _: ()| -> () { panic!("test render failure") },
+            |_, fail: bool| -> u32 {
+                if fail {
+                    panic!("test render failure")
+                }
+                7
+            },
             move || {
                 tx.send(()).unwrap();
             },
         )
         .unwrap();
-        worker.submit(()).unwrap();
+        worker.submit(true).unwrap();
         rx.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert!(worker.try_take().is_err());
+        let told = worker.try_take().unwrap_err().to_string();
+        assert!(told.contains("test render failure"), "{told}");
+        assert!(worker.try_take().unwrap().is_none());
+        worker.submit(false).unwrap();
+        rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(worker.try_take().unwrap(), Some(7));
+    }
+    #[test]
+    fn a_wake_that_panics_closes_the_worker() {
+        let worker = LatestWorker::new(|_, _: ()| 1u32, || panic!("test wake failure")).unwrap();
+        worker.submit(()).unwrap();
+        let until = Instant::now() + Duration::from_secs(5);
+        while worker.try_take().is_ok() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(10));
+        }
         assert!(worker.submit(()).is_err());
     }
     #[test]
