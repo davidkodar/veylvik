@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use veylvik_document::{NodeId, Time};
 
 mod effect;
+mod gas;
 mod scene;
 mod shadows;
 mod simulation;
@@ -41,6 +42,7 @@ pub(crate) fn run(cx: &mut PassCx<'_, '_>) -> Result<()> {
         Kernel::External => effect::run(cx),
         Kernel::ParticleSimulation => simulation::run(cx),
         Kernel::ParticleShadows => shadows::run(cx),
+        Kernel::ParticleGas => gas::run(cx),
         other => Err(crate::error(format!("{other:?} is not a special pass"))),
     }
 }
@@ -58,6 +60,7 @@ pub(crate) fn words(
         Kernel::External => effect::words(plan, pass, request, words, value),
         Kernel::ParticleSimulation => simulation::words(plan, pass, request, words, value),
         Kernel::ParticleShadows => shadows::words(plan, pass, request, words, value),
+        Kernel::ParticleGas => gas::words(plan, pass, request, words, value),
         _ => Ok(()),
     }
 }

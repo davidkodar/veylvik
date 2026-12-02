@@ -21,9 +21,19 @@ pub(super) fn run(cx: &mut super::PassCx<'_, '_>) -> Result<()> {
     };
     let scene = scene_hook::scene_of(plan, scheduled.node, time)?;
     let lights = nodes::particles::shining(&scene.lights);
-    let sheet = match &plan.nodes[scheduled.node].operation {
-        Operation::Particles(p) => nodes::particles::sheet(p),
-        _ => 64 * 64,
+    let (sheet, gas) = match &plan.nodes[scheduled.node].operation {
+        Operation::Particles(p) => (
+            nodes::particles::sheet(p),
+            nodes::particles::in_gas(p, &plan.nodes[scheduled.node])
+                .then(|| {
+                    p.camera
+                        .at(time)
+                        .map(|c| c.round().clamp(0.0, 64.0) as usize)
+                })
+                .transpose()
+                .map_err(error)?,
+        ),
+        _ => (64 * 64, None),
     };
     let side = nodes::particles::shadow_side(plan.width, plan.height, sheet, lights.len());
     renderer.shadows(scene_hook::ShadowJob {
@@ -36,6 +46,25 @@ pub(super) fn run(cx: &mut super::PassCx<'_, '_>) -> Result<()> {
         target: &buffers[scheduled.output],
         models: inputs.models(),
     })?;
+    // The scene's gas, past the maps (see `nodes::particles::gas_at`).
+    if let Some(index) = gas {
+        let at = nodes::particles::gas_at(plan.width, plan.height);
+        let wrote = renderer.gas(scene_hook::GasJob {
+            device: &this.device,
+            queue: &this.queue,
+            encoder: &mut *encoder,
+            scene: &scene,
+            camera: scene.camera(index, plan.width, plan.height),
+            width: plan.width,
+            height: plan.height,
+            target: &buffers[scheduled.output],
+            at,
+            quick: cx.scene_quick,
+        })?;
+        if !wrote {
+            encoder.clear_buffer(&buffers[scheduled.output], u64::from(at) * 16, None);
+        }
+    }
     Ok(())
 }
 
@@ -54,5 +83,7 @@ pub(super) fn words(
         pass.node,
         request.time,
     )?);
+    // The gas it also measures is drawn from the baked grid in the viewer's quick look.
+    words.push(u32::from(request.scene_quick));
     Ok(())
 }

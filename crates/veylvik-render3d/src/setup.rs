@@ -375,6 +375,7 @@ impl Engine {
             splat_programs: std::sync::OnceLock::new(),
             volume_pass: std::sync::OnceLock::new(),
             bake_pass: std::sync::OnceLock::new(),
+            gas_pass: std::sync::OnceLock::new(),
             empty_grid: std::sync::OnceLock::new(),
             volume_grid: Mutex::new(None),
             bake_volumes: std::sync::atomic::AtomicBool::new(true),

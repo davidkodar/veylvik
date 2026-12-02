@@ -2,6 +2,7 @@
 //!
 //! Registered with `Renderer::set_scene_renderer`; the render crate plans the pass
 //! and hands over the scene, camera, card images and target buffer.
+mod gas;
 mod passes;
 mod resources;
 mod setup;
@@ -153,6 +154,8 @@ pub struct Engine {
     volume_pass: std::sync::OnceLock<wgpu::ComputePipeline>,
     /// Baking volumes' densities into their grid (volume_grid.rs), made on first use.
     bake_pass: std::sync::OnceLock<wgpu::ComputePipeline>,
+    /// The pass that measures the gas along each pixel's ray, for particles.
+    gas_pass: std::sync::OnceLock<wgpu::ComputePipeline>,
     /// A one-voxel grid for scenes with nothing to bake.
     empty_grid: std::sync::OnceLock<wgpu::TextureView>,
     /// The volumes' baked densities, kept between frames.
@@ -384,6 +387,9 @@ fn lens(
 impl SceneRenderer for Engine {
     fn shadows(&self, job: veylvik_render::ShadowJob<'_>) -> Result<()> {
         self.particle_shadows(job)
+    }
+    fn gas(&self, job: veylvik_render::GasJob<'_>) -> Result<bool> {
+        self.particle_gas(job)
     }
     fn held_bytes(&self) -> u64 {
         let texture = |t: &wgpu::Texture| {

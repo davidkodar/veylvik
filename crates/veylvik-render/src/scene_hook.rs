@@ -11,6 +11,11 @@ pub trait SceneRenderer: Send + Sync {
     fn shadows(&self, _job: ShadowJob<'_>) -> Result<()> {
         Err(error("this 3D renderer makes no shadow maps"))
     }
+    /// How the scene's gas dims light along each pixel's ray (see [`GasJob`]); false
+    /// when it wrote nothing (no gas), and the caller clears the target.
+    fn gas(&self, _job: GasJob<'_>) -> Result<bool> {
+        Ok(false)
+    }
     /// GPU bytes it keeps between renders (targets, meshes, textures...), which count
     /// against the renderer's budget.
     fn held_bytes(&self) -> u64 {
@@ -30,6 +35,24 @@ pub const SHADOW_LIGHTS: usize = 6;
 /// each `side` x `side` texels of light-space depth 0..1 (1 nearest the far end), written
 /// to `target`: from byte 0 [`SHADOW_VALUES`] floats a light, from [`SHADOW_HEADER`] the
 /// maps one after another, rows top first. A light that casts nothing has no map.
+/// How a scene's gas dims light along each pixel's ray through `camera`, for particles
+/// in that scene: into `target` from vec4 `at`, one `vec4<f32>` a 2 x 2 block of pixels
+/// (rows of `width / 2` rounded up), each the camera distances (straight ahead) where the
+/// gas begins, where half its optical depth lies and where it ends, and that whole optical
+/// depth (0: no gas).
+pub struct GasJob<'a> {
+    pub device: &'a wgpu::Device,
+    pub queue: &'a wgpu::Queue,
+    pub encoder: &'a mut wgpu::CommandEncoder,
+    pub scene: &'a veylvik_scene::Scene,
+    pub camera: veylvik_scene::Camera,
+    pub width: u32,
+    pub height: u32,
+    pub target: &'a wgpu::Buffer,
+    pub at: u32,
+    /// The viewer's quick look (`RenderRequest::scene_quick`).
+    pub quick: bool,
+}
 pub struct ShadowJob<'a> {
     pub device: &'a wgpu::Device,
     pub queue: &'a wgpu::Queue,

@@ -329,3 +329,93 @@ fn swirl_turns_the_gas_round_and_steps_and_the_heart_show() {
         "the heart's colour shows: {white:?} vs {reddish:?}"
     );
 }
+
+/// Particles filling the frame `z` towards the camera from the middle of a slab of gas
+/// 200 deep (or none), the particles alone rendered: their mean light.
+fn particles_by_gas(renderer: &Renderer, z: f32, density: f32, quick: bool) -> f32 {
+    particles_lit_by_gas(renderer, z, density, quick, 0.0)
+}
+fn particles_lit_by_gas(renderer: &Renderer, z: f32, density: f32, quick: bool, lit: f32) -> f32 {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let mut gas = op(&VOLUME_3D);
+    if let Operation::Volume3d(v) = &mut gas {
+        v.size_x = 4000.0.into();
+        v.size_y = 4000.0.into();
+        v.size_z = 200.0.into();
+        v.noise = 0.0.into();
+        v.softness = 0.0.into();
+        v.density = density.into();
+    }
+    let gas = add(&mut doc, gas, &[]);
+    let scene = add(&mut doc, op(&MERGE_SCENES), &[("scene", gas)]);
+    let c = |v: f32| serde_json::json!({"kind": "constant", "value": v});
+    let mut settings = registry::PARTICLES.default_operation();
+    for (name, value) in [
+        ("x", W as f32 / 2.0),
+        ("y", H as f32 / 2.0),
+        ("width", W as f32 * 3.0),
+        ("height", H as f32 * 3.0),
+        ("rate", 4000.0),
+        ("life", 10.0),
+        ("start", -10.0),
+        ("speed", 0.0),
+        ("gravity", 0.0),
+        ("wind", 0.0),
+        ("turbulence", 0.0),
+        ("z", z),
+        ("lit", lit),
+    ] {
+        settings[name] = c(value);
+    }
+    let particles: Operation = serde_json::from_value(settings).unwrap();
+    doc.output = add(&mut doc, particles, &[("scene", scene)]);
+    let mut request = RenderRequest::full(Time::new(0, 1).unwrap());
+    request.scene_quick = quick;
+    let pixels = renderer
+        .render_frame(
+            &Plan::compile(&doc).unwrap(),
+            request,
+            &ImageInputs::default(),
+        )
+        .unwrap()
+        .pixels;
+    // Away from the top rows, where the particles' own tables lie.
+    mean(&pixels, 10, W - 10, 20, H - 10)[0]
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn particles_behind_gas_are_dimmed_by_it_and_those_in_front_are_not() {
+    let renderer = renderer();
+    // Optical depth 0.5 per 100 px through 200 px: about a third comes through.
+    for quick in [false, true] {
+        let behind_clear = particles_by_gas(&renderer, -300.0, 0.0, quick);
+        let behind = particles_by_gas(&renderer, -300.0, 0.5, quick);
+        let front_clear = particles_by_gas(&renderer, 150.0, 0.0, quick);
+        let front = particles_by_gas(&renderer, 150.0, 0.5, quick);
+        let inside = particles_by_gas(&renderer, 0.0, 0.5, quick);
+        let inside_clear = particles_by_gas(&renderer, 0.0, 0.0, quick);
+        println!(
+            "quick {quick}: behind {behind} of {behind_clear}, inside {inside} of {inside_clear}, front {front} of {front_clear}"
+        );
+        assert!(behind_clear > 0.05, "particles are drawn: {behind_clear}");
+        let through = behind / behind_clear;
+        assert!(
+            (through - (-1.0_f32).exp()).abs() < 0.06,
+            "behind: {through}"
+        );
+        let half = inside / inside_clear;
+        assert!((half - (-0.5_f32).exp()).abs() < 0.08, "inside: {half}");
+        assert!(
+            (front / front_clear - 1.0).abs() < 0.01,
+            "in front: {front} vs {front_clear}"
+        );
+    }
+    // Lit by the scene, the gas is measured by the pass that makes its shadow maps.
+    let clear = particles_lit_by_gas(&renderer, -300.0, 0.0, false, 1.0);
+    let behind = particles_lit_by_gas(&renderer, -300.0, 0.5, false, 1.0);
+    println!("lit: behind {behind} of {clear}");
+    assert!(
+        clear > 0.01 && (behind / clear - (-1.0_f32).exp()).abs() < 0.06,
+        "lit: {behind} of {clear}"
+    );
+}

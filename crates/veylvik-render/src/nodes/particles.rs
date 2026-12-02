@@ -386,6 +386,16 @@ fn shadowing(node: &Particles, wiring: &veylvik_document::Node) -> bool {
     wiring.inputs.contains_key("scene")
         && !matches!(node.lit, Scalar::Constant { value } if value <= 0.0)
 }
+/// Whether particles are dimmed by the gas (volumes) of their scene that lies in front of
+/// them: filmed in a scene and not carried along with its camera.
+pub(crate) fn in_gas(node: &Particles, wiring: &veylvik_document::Node) -> bool {
+    wiring.inputs.contains_key("scene") && !node.with_camera && !node.counting
+}
+/// Where in the buffer the scene's gas lies (in vec4s): after the first quarter, which
+/// the shadow maps may fill; one texel a 2 x 2 block of pixels.
+pub(crate) fn gas_at(width: u32, height: u32) -> u32 {
+    (width * height).div_ceil(4)
+}
 /// Whether lit particles shade one another, and so are first counted into a grid.
 pub(crate) fn self_shadowing(node: &Particles, wiring: &veylvik_document::Node) -> bool {
     shadowing(node, wiring)
@@ -1165,16 +1175,17 @@ impl RenderNode for Particles {
                     | u8::from(shadowing(self, cx.node) && !self.counting) << 5
                     | u8::from(self_shadowing(self, cx.node) && !self.counting) << 6
                     | u8::from(shaded_by_another(self, cx.node)) << 7,
-            ) + {
-                // The sprite sheet's cells across and down less one, and how cells play.
-                let play = veylvik_document::nodes::SpritePlay::ALL
-                    .iter()
-                    .position(|p| serde_json::to_value(self.sprite_play).is_ok_and(|v| v == *p))
-                    .unwrap_or(0) as u32;
-                ((self.sprite_columns.clamp(1, 8) - 1) << 8
-                    | (self.sprite_rows.clamp(1, 8) - 1) << 12
-                    | play << 16) as f32
-            },
+            ) + f32::from(u8::from(in_gas(self, cx.node))) * (1 << 20) as f32
+                + {
+                    // The sprite sheet's cells across and down less one, and how cells play.
+                    let play = veylvik_document::nodes::SpritePlay::ALL
+                        .iter()
+                        .position(|p| serde_json::to_value(self.sprite_play).is_ok_and(|v| v == *p))
+                        .unwrap_or(0) as u32;
+                    ((self.sprite_columns.clamp(1, 8) - 1) << 8
+                        | (self.sprite_rows.clamp(1, 8) - 1) << 12
+                        | play << 16) as f32
+                },
             rows[ROWS - 1][0],
         ];
         Ok(())
@@ -1186,12 +1197,34 @@ fn plain_passes(this: &Particles, node: &veylvik_document::Node) -> Passes {
     }
     let direct_depth = node.inputs.contains_key("depth") && !node.inputs.contains_key("target");
     if !shadowing(this, node) {
-        return match (direct_depth, linking(this)) {
-            (true, false) => Passes::chain(&DEPTH_STEPS),
-            (false, false) => Passes::chain(&STEPS),
-            (true, true) => Passes::chain(&DEPTH_LINK_STEPS),
-            (false, true) => Passes::chain(&LINK_STEPS),
+        let steps: &[Step] = match (direct_depth, linking(this)) {
+            (true, false) => &DEPTH_STEPS,
+            (false, false) => &STEPS,
+            (true, true) => &DEPTH_LINK_STEPS,
+            (false, true) => &LINK_STEPS,
         };
+        if !in_gas(this, node) {
+            return Passes::chain(steps);
+        }
+        // The scene's gas first, which the prepare pass takes in (as it takes the shadow
+        // maps when lit: the shadows pass then measures the gas too).
+        let mut chain = vec![Step {
+            kernel: Kernel::ParticleGas,
+            inputs: [From::None; 4],
+        }];
+        chain.extend(steps.iter().map(|step| Step {
+            kernel: step.kernel,
+            inputs: if step.kernel == Kernel::ParticlePrepare {
+                let [a, b, c, _] = step.inputs;
+                [a, b, c, From::Step(0)]
+            } else {
+                step.inputs.map(|from| match from {
+                    From::Step(n) => From::Step(n + 1),
+                    other => other,
+                })
+            },
+        }));
+        return Passes::Chain(std::borrow::Cow::Owned(chain));
     }
     // Shadows: the scene's depth maps first, which the prepare pass takes in.
     let seen = if direct_depth { DEPTH } else { TARGET };

@@ -44,6 +44,9 @@ kernels! {
     /// Depth maps of a scene for particles it lights: made by the 3D renderer, as Render
     /// scene is (no program of its own).
     ParticleShadows => "particle_shadows", Special, none;
+    /// How the gas of the particles' scene dims light along each pixel's ray, made by
+    /// the 3D renderer (no program of its own).
+    ParticleGas => "particle_gas", Special, none;
     /// Where a flock's particles are at the frame, simulated by the renderer over many
     /// steps of the two kernels below (no program of its own).
     ParticleSimulation => "particle_simulation", Special, none;
@@ -1411,13 +1414,15 @@ impl Plan {
     }
     /// Whether the plan films a 3D scene anywhere, its branches included.
     pub fn films_scenes(&self) -> bool {
-        self.passes
+        self.passes.iter().any(|pass| {
+            matches!(
+                pass.kernel,
+                Kernel::RenderScene | Kernel::ParticleShadows | Kernel::ParticleGas
+            )
+        }) || self
+            .temporal
             .iter()
-            .any(|pass| matches!(pass.kernel, Kernel::RenderScene | Kernel::ParticleShadows))
-            || self
-                .temporal
-                .iter()
-                .any(|branch| branch.plan.films_scenes())
+            .any(|branch| branch.plan.films_scenes())
     }
     /// Every OCIO transform the plan uses: the viewer's, and those of OCIO nodes in it
     /// and its temporal branches.

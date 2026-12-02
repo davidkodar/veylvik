@@ -141,7 +141,7 @@ pub fn material_uniforms(
     ))
 }
 pub use scene_hook::{
-    Gathered, Moved, Picture as ScenePicture, SHADOW_HEADER, SHADOW_LIGHTS, SHADOW_VALUES,
+    GasJob, Gathered, Moved, Picture as ScenePicture, SHADOW_HEADER, SHADOW_LIGHTS, SHADOW_VALUES,
     SceneJob, ScenePass, SceneRenderer, ShadowJob, Trace, filmed_objects, object_name, output_pass,
 };
 mod texture;

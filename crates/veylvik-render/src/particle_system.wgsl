@@ -411,7 +411,8 @@ fn particle_prepare(@builtin(global_invocation_id) gid: vec3<u32>) {
     // the tile table and the sprite at the start are ever read: the frame beyond them is
     // left alone.
     let shadowed = (u32(p.extra.z) & 32u) != 0u;
-    if (u32(p.extra.z) & 8u) == 0u && !shadowed && i >= count + sheet_texels() { return; }
+    let gassy = (u32(p.extra.z) & GAS) != 0u;
+    if (u32(p.extra.z) & 8u) == 0u && !shadowed && !gassy && i >= count + sheet_texels() { return; }
     var out = vec4<f32>(0.0);
     if i < count {
         if p.extra.y > 0.5 {
@@ -443,6 +444,13 @@ fn particle_prepare(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (u32(p.extra.z) & 8u) != 0u && !holds_sprite {
         let there = third[i];
         if there.a > 0.5 { out.y = max(there.r, 0.0); }
+    }
+    // The scene's gas (fourth, from its own pass or past the shadow maps): each pixel takes
+    // one of its 2 x 2 block's four values into x, where nothing else lies past the sprite.
+    if gassy && i >= count + sheet_texels() {
+        let gw = (p.size_op.x + 1u) / 2u;
+        let b = gas_at() + (gid.y / 2u) * gw + gid.x / 2u;
+        out.x = fourth[b][(gid.y % 2u) * 2u + gid.x % 2u];
     }
     // The scene's shadow maps (fourth: the 3D renderer's views, then its maps from byte
     // 1024), one value a pixel in z from just after the sprite: the views' 128 values,
@@ -775,6 +783,30 @@ fn filmed_before(at: vec3<f32>) -> vec3<f32> {
 fn distance_to(at: vec3<f32>) -> f32 {
     let base = tiles() + ROWS * COUNT;
     return -dot(vec4<f32>(third[base + 8u].w, third[base + 9u].w, third[base + 10u].w, third[base + 11u].w), vec4<f32>(at, 1.0));
+}
+// Flag (extra.z): dimmed by the gas of the scene in front of them.
+const GAS: u32 = 1048576u;
+// Where the scene's gas begins in the buffer its pass writes (in vec4s).
+fn gas_at() -> u32 { return (p.size_op.x * p.size_op.y + 3u) / 4u; }
+// How much light of a particle `away` from the camera at pixel `at` comes through the gas
+// in front of it: its block's start, middle and end of the gas and its optical depth, taken
+// back from the prepare pass's x (fourth), the depth rising evenly start to middle to end.
+fn through_gas(at: vec2<f32>, away: f32) -> f32 {
+    if (u32(p.extra.z) & GAS) == 0u { return 1.0; }
+    let block = vec2<u32>(max(floor(at * 0.5), vec2<f32>(0.0)));
+    let q = block * 2u;
+    if q.x + 1u >= p.size_op.x || q.y + 1u >= p.size_op.y { return 1.0; }
+    let i = q.y * p.size_op.x + q.x;
+    if i < tiles() + sheet_texels() { return 1.0; }
+    let g = vec4<f32>(fourth[i].x, fourth[i + 1u].x, fourth[i + p.size_op.x].x, fourth[i + p.size_op.x + 1u].x);
+    if g.w <= 0.0 || away <= g.x { return 1.0; }
+    var share = 1.0;
+    if away < g.y {
+        share = 0.5 * (away - g.x) / max(g.y - g.x, 1e-3);
+    } else if away < g.z {
+        share = 0.5 + 0.5 * (away - g.y) / max(g.z - g.y, 1e-3);
+    }
+    return exp(-g.w * share);
 }
 // The distance of the 3D object at a pixel (0: none, or no depth connected).
 fn occluder(at: vec2<f32>) -> f32 {
@@ -1164,6 +1196,8 @@ fn draw(origin: vec3<f32>, launch: vec3<f32>, birth: f32, age: f32, own_life: f3
         if age > leave + flown { return; }
         opacity = min(age / max(0.04 * flight(own_life, birth), 1e-3), 1.0) * clamp((leave + flown - age) / (0.6 * flown), 0.0, 1.0);
     }
+    // Behind gas, as much as comes through it.
+    opacity *= through_gas(at, away);
     var colour = mix(look.first, look.last, share);
     if look.ramp && has_curve(8u, birth) { colour = life_colour(birth, share); }
     let unlit = colour;

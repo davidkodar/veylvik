@@ -1961,7 +1961,13 @@ and `colour`.
   through the volumes in the viewer and in output renders, 8 to 512; the most any
   volume in the scene asks for is used, and each ray's first step is spread by
   interleaved gradient noise so too few steps show as fine, even grain. Path tracing
-  does not step. The inspector's **Start from a look** sets every setting for
+  does not step. Particles filmed in a scene (its **Scene** input wired, With the
+  camera off) are dimmed by the scene's volumes in front of them, each by how much of
+  the gas lies between it and the camera: behind a slab they show as much light as
+  comes through it, inside it part of that, in front of it all of it. The gas is
+  measured at half resolution along each camera ray (where it begins, its middle and
+  its end, and how thick it is), so a particle in front of a sharp gas edge may take a
+  little of it. Particles do not light the gas. The inspector's **Start from a look** sets every setting for
   Ground mist, Sun-shaft haze, a Smoke puff or Dust, scaled to the frame and keeping
   where the volume is. Lights shine through it and objects shade it, so light shafts
   show through haze. In the preview each pixel's ray steps through the volumes up to
