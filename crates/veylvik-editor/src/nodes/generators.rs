@@ -175,6 +175,7 @@ impl Inspect for veylvik_document::nodes::Particles {
                     Some(id) => cx
                         .objects
                         .iter()
+                        .chain(cx.volumes.iter())
                         .find(|(o, _)| *o == id)
                         .map_or("Missing object".into(), |(_, label)| label.clone()),
                 };
@@ -188,6 +189,12 @@ impl Inspect for veylvik_document::nodes::Particles {
                         for (id, label) in cx.objects.iter() {
                             cx.dirty |= ui
                                 .selectable_value(&mut self.emit_from, Some(*id), label)
+                                .changed();
+                        }
+                        for (id, label) in cx.volumes.iter() {
+                            cx.dirty |= ui
+                                .selectable_value(&mut self.emit_from, Some(*id), label)
+                                .on_hover_text("Born through the volume, as thickly as its gas lies: the stars of a galaxy's arms or of a nebula's cluster")
                                 .changed();
                         }
                     })

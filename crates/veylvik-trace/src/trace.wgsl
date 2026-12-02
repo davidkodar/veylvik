@@ -789,7 +789,7 @@ fn feathered(l: Light, x: f32, y: f32) -> f32 {
 // ---- volumes (volume.wgsl says what a medium is at a point) ----
 fn medium_k(k: u32) -> Medium {
     let b = frame.volumes.x + MEDIUM_VEC4S * k;
-    return medium_of(data[b], data[b + 1u], data[b + 2u], data[b + 3u], data[b + 4u], data[b + 5u], data[b + 6u], data[b + 7u], data[b + 8u], data[b + 9u], data[b + 10u], data[b + 11u]);
+    return medium_of(data[b], data[b + 1u], data[b + 2u], data[b + 3u], data[b + 4u], data[b + 5u], data[b + 6u], data[b + 7u], data[b + 8u], data[b + 9u], data[b + 10u], data[b + 11u], data[b + 12u], data[b + 13u]);
 }
 // Where along a ray before `far` the media lie, and the most extinction anywhere there.
 struct Reach { start: f32, end: f32, most: f32 }
@@ -1115,6 +1115,9 @@ fn path(px: vec2<f32>) -> Seen {
     }
     var o = vec4<f32>(start, 1.0) * frame.camera;
     var d = normalize(vec4<f32>(dir, 0.0) * frame.camera);
+    // Finer gas detail where it is a few pixels across, seen from the lens.
+    medium_eye = vec4<f32>(0.0, 0.0, 0.0, 1.0) * frame.camera;
+    medium_pixel = 1.0 / max(f, 1e-3);
     guided = false;
     guide_albedo = vec3<f32>(1.0);
     guide_facing = -d;
@@ -1156,6 +1159,16 @@ fn path(px: vec2<f32>) -> Seen {
             let albedo = medium_albedo(m);
             guide(albedo, -d, travelled);
             if bounce == 0u { alpha = 1.0; }
+            // Lit glow where the ray meets the gas (a collision estimate: the event chose
+            // this medium in proportion to its extinction, which the light it gives off
+            // follows): the light falling here from every way, through the gas between.
+            if m.lit_glow > 0.0 {
+                let falling = 4.0 * PI * medium_direct(p, d, 0.0, true);
+                let sigma = medium_density(m, p);
+                var add = through * medium_lit_glow(m, p, sigma, falling) / max(sigma, 1e-12);
+                if limit > 0.0 && bounce > 0u { add = min(add, vec3<f32>(limit)); }
+                colour += add;
+            }
             through *= albedo;
             var add = through * medium_direct(p, d, m.forward, bounce == frame.counts.y);
             if limit > 0.0 && bounce > 0u { add = min(add, vec3<f32>(limit)); }

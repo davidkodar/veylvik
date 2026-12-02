@@ -15,6 +15,17 @@ pub(crate) fn picking(ctx: &egui::Context) -> bool {
 pub(crate) fn set_picking(ctx: &egui::Context, on: bool) {
     ctx.data_mut(|d| d.insert_temp(id(), on));
 }
+/// The volumes, by label, for the inspector.
+pub(crate) fn volumes(doc: &veylvik_document::Composition) -> Vec<(NodeId, String)> {
+    let mut list: Vec<(NodeId, String)> = doc
+        .nodes
+        .values()
+        .filter(|n| matches!(n.operation, Operation::Volume3d(_)))
+        .map(|n| (n.id, n.label.clone()))
+        .collect();
+    list.sort_by(|a, b| a.1.cmp(&b.1));
+    list
+}
 /// The 3D objects a camera can focus on, by label, for the inspector.
 pub(crate) fn objects(doc: &veylvik_document::Composition) -> Vec<(NodeId, String)> {
     let mut list: Vec<(NodeId, String)> = doc

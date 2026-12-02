@@ -2,27 +2,60 @@
 // values = (threshold, length in pixels, intensity, angle in radians),
 // extra = (rays, secondary pair's strength, fringe). The picture comes in as `second`.
 
-// Each bright 2 x 2 block of the picture adds its rays: the light above the threshold,
-// spread along each ray and fading out, split between the pixels it falls between.
+// Each star adds its rays: found at its brightest pixel (brighter than its eight
+// neighbours), with its whole light (its 3 x 3 pixels less the light round it) and its
+// light-weighted middle, so a star sliding across the pixels keeps the same rays in the
+// same place instead of flickering as one pixel or another crosses the threshold. The
+// rays fade in softly as a star's whole light rises from the threshold to twice it.
+fn spikes_at(q: vec2<i32>, size: vec2<i32>) -> vec3<f32> {
+    let c = clamp(q, vec2<i32>(0), size - vec2<i32>(1));
+    return max(second[u32(c.y * size.x + c.x)].rgb, vec3<f32>(0.0));
+}
+fn spikes_luma(c: vec3<f32>) -> f32 { return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722)); }
 @compute @workgroup_size(8, 8)
 fn spikes_scatter(@builtin(global_invocation_id) gid: vec3<u32>) {
     let size = vec2<i32>(p.size_op.xy);
-    let at = vec2<i32>(gid.xy) * 2;
+    let at = vec2<i32>(gid.xy);
     if at.x >= size.x || at.y >= size.y { return; }
-    var light = vec3<f32>(0.0);
-    for (var dy = 0; dy < 2; dy++) {
-        for (var dx = 0; dx < 2; dx++) {
-            let q = at + vec2<i32>(dx, dy);
-            if q.x < size.x && q.y < size.y {
-                light += max(second[u32(q.y * size.x + q.x)].rgb - vec3<f32>(p.values.x), vec3<f32>(0.0));
-            }
+    let own = spikes_luma(spikes_at(at, size));
+    if own <= 0.0 { return; }
+    // Only a star's brightest pixel (ties go to the first in reading order).
+    for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            if dx == 0 && dy == 0 { continue; }
+            let other = spikes_luma(spikes_at(at + vec2<i32>(dx, dy), size));
+            if other > own || (other == own && (dy < 0 || (dy == 0 && dx < 0))) { return; }
         }
     }
-    if max(light.r, max(light.g, light.b)) <= 0.0 { return; }
+    // The light round it: the ring of pixels two away.
+    var ring = vec3<f32>(0.0);
+    for (var k = -2; k <= 2; k++) {
+        ring += spikes_at(at + vec2<i32>(k, -2), size) + spikes_at(at + vec2<i32>(k, 2), size);
+    }
+    for (var k = -1; k <= 1; k++) {
+        ring += spikes_at(at + vec2<i32>(-2, k), size) + spikes_at(at + vec2<i32>(2, k), size);
+    }
+    let around = ring / 16.0;
+    var light = vec3<f32>(0.0);
+    var middle = vec2<f32>(0.0);
+    var weight = 0.0;
+    for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            let c = max(spikes_at(at + vec2<i32>(dx, dy), size) - around, vec3<f32>(0.0));
+            light += c;
+            let w = spikes_luma(c);
+            middle += vec2<f32>(f32(dx), f32(dy)) * w;
+            weight += w;
+        }
+    }
+    let threshold = max(p.values.x, 1e-4);
+    let whole = spikes_luma(light);
+    light *= smoothstep(threshold, 2.0 * threshold, whole);
+    if whole <= 0.0 || max(light.r, max(light.g, light.b)) <= 0.0 { return; }
     let length = max(p.values.y, 1.0);
     let steps = i32(min(length, 2048.0));
     let rays = i32(clamp(p.extra.x, 2.0, 16.0));
-    let centre = vec2<f32>(at) + vec2<f32>(1.0);
+    let centre = vec2<f32>(at) + vec2<f32>(0.5) + middle / max(weight, 1e-6);
     for (var r = 0; r < rays + 2; r++) {
         var strength = 1.0;
         var angle = p.values.w + 6.2831853 * f32(r) / f32(rays);

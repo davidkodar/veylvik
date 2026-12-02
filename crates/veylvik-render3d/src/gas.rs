@@ -10,7 +10,7 @@ struct Gas {
     counts: [f32; 4],
 }
 /// Steps along each ray: enough for where the gas lies, its depth is only a guide.
-const STEPS: f32 = 48.0;
+const STEPS: f32 = 64.0;
 impl Engine {
     fn gas_pipeline(&self, device: &wgpu::Device) -> &wgpu::ComputePipeline {
         self.gas_pass.get_or_init(|| {

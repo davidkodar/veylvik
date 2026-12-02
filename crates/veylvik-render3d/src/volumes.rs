@@ -38,6 +38,15 @@ pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
         swirl_falloff: v.swirl_falloff,
         heart_colour: v.heart_colour,
         from_file: v.grid.is_some(),
+        fine: v.fine_detail,
+        glow_by_thickness: v.glow_by_thickness,
+        coverage: v.coverage,
+        lit_glow: v.lit_glow,
+        hue_spread: v.hue_spread,
+        arms: v.arms,
+        arm_pitch: v.arm_pitch,
+        arm_width: v.arm_width,
+        between_arms: v.between_arms,
         field: None,
     }
 }

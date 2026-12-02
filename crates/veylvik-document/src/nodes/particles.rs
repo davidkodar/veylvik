@@ -213,6 +213,22 @@ pub struct ParticleSettings {
     /// many times brighter, the average unchanged (0: all alike).
     #[serde(default = "zero")]
     pub brightness_spread: Scalar,
+    /// Stars: diffraction spikes of each star itself (0: none), as bright as this share of
+    /// its light, cast by the brightest two in a thousand stars (with Brightness spread),
+    /// the very brightest longest: drawn from the star's own brightness and place, so
+    /// they never jump between stars or flicker as stars move across the pixels.
+    #[serde(default = "zero")]
+    pub spikes: Scalar,
+    /// The rays' length for the brightest stars, in pixels (nothing is drawn while Spikes
+    /// is 0, so files without it take the node's own default).
+    #[serde(default = "spike_length")]
+    pub spike_length: Scalar,
+    /// How many rays each star casts (2 to 16; 6 as a hexagonal mirror makes them).
+    #[serde(default = "six")]
+    pub spike_points: u32,
+    /// Which way the first ray points, in degrees.
+    #[serde(default = "spike_angle")]
+    pub spike_angle: Scalar,
     /// Flocking: particles within this many pixels of one another are neighbours that
     /// steer by each other (0: they do not, and the system is not simulated).
     #[serde(default = "zero")]
@@ -277,6 +293,15 @@ pub struct ParticleSettings {
 }
 fn release_life() -> Scalar {
     2.0.into()
+}
+fn spike_length() -> Scalar {
+    120.0.into()
+}
+fn spike_angle() -> Scalar {
+    30.0.into()
+}
+fn six() -> u32 {
+    6
 }
 fn zero() -> Scalar {
     0.0.into()
@@ -437,6 +462,10 @@ pub static PARTICLES: NodeType = NodeType {
         scalar("coolest", "kelvin", 0.0, 40_000.0, 0.0),
         scalar("hottest", "kelvin", 0.0, 40_000.0, 0.0),
         scalar("brightness_spread", "factor", 0.0, 1.0, 0.0),
+        scalar("spikes", "factor", 0.0, 10.0, 0.0),
+        scalar("spike_length", "pixels", 0.0, 2048.0, 120.0),
+        integer("spike_points", "rays", 2, 16, 6),
+        scalar("spike_angle", "degrees", -360.0, 360.0, 30.0),
         scalar("flock_radius", "pixels", 0.0, 2000.0, 0.0),
         scalar("cohesion", "pixels per second squared", 0.0, 100_000.0, 0.0),
         scalar(
@@ -580,6 +609,9 @@ node!(
         coolest,
         hottest,
         brightness_spread,
+        spikes,
+        spike_length,
+        spike_angle,
         start,
         duration,
         x,

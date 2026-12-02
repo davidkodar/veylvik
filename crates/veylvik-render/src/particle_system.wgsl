@@ -40,7 +40,7 @@ fn sheet_rows() -> u32 { return ((u32(p.extra.z) >> 12u) & 15u) + 1u; }
 fn sheet_width() -> u32 { return MIP * sheet_columns(); }
 fn sheet_texels() -> u32 { return MIP * MIP * sheet_columns() * sheet_rows(); }
 const SPRITE_RATE = 125u;
-const COUNT: u32 = 147u;
+const COUNT: u32 = 153u;
 const ROWS: u32 = 16u;
 // Setting numbers.
 const SPEED = 1u; const DIRECTION = 2u; const SPREAD = 3u; const GRAVITY = 4u; const WIND = 5u;
@@ -63,6 +63,7 @@ const COLOUR_CURVE = 85u;
 const LIT = 117u; const AMBIENT = 118u; const SCATTER = 119u; const HOLD = 126u;
 const SPARKLE = 127u; const SPARKLE_TURN = 128u; const SHADING = 129u; const BOKEH = 130u; const CLUMP = 131u; const CLUMP_RADIUS = 132u;
 const COOLEST = 144u; const HOTTEST = 145u; const BRIGHTNESS_SPREAD = 146u;
+const SPIKES = 147u; const SPIKE_LENGTH = 148u; const SPIKE_POINTS = 149u; const SPIKE_ANGLE = 150u;
 const SELF_SHADOW = 133u; const GLINT_WHITE = 134u; const SPARKLE_SPREAD = 135u; const RIBBON_SHADING = 136u; const RELEASE_LIFE = 139u; const FLIGHT = 140u;
 // The camera row's lights: how many at 36, then twelve values each from 40.
 const LIGHT_COUNT = 36u; const LIGHT_BASE = 40u;
@@ -742,12 +743,34 @@ fn starlight(c: vec3<f32>, thread: u32, generation: u32, birth: f32) -> vec3<f32
         let u = random(thread, generation, 41u);
         out = out * blackbody(low * pow(high / low, u * u));
     }
+    return out * star_brightness(thread, generation, birth);
+}
+// A star's brightness by the power law of Brightness spread (1 without it).
+fn star_brightness(thread: u32, generation: u32, birth: f32) -> f32 {
     let spread = setting(BRIGHTNESS_SPREAD, birth);
-    if spread > 0.0 {
-        let power = 1.0 + 12.0 * spread;
-        out = out * pow(random(thread, generation, 42u), power) * (power + 1.0);
-    }
-    return out;
+    if spread <= 0.0 { return 1.0; }
+    let power = 1.0 + 12.0 * spread;
+    return pow(random(thread, generation, 42u), power) * (power + 1.0);
+}
+// Whether particles are stars (a temperature range or a spread of brightness).
+fn is_star(birth: f32) -> bool {
+    return setting(COOLEST, birth) > 0.0 || setting(HOTTEST, birth) > 0.0 || setting(BRIGHTNESS_SPREAD, birth) > 0.0;
+}
+// A star as a lens images it: a pin-sharp core carrying most of its light, and a faint
+// soft halo round it that grows with its brightness (faint stars stay pinpoints, bright
+// ones bloom a little), instead of a soft disc of one size.
+// The share of the core and the halo is of the light a plain dot of the star's size
+// carries (`stamp` gives a wider dot more light), so a star is no brighter in all than
+// the dot it replaces.
+fn stamp_star(at: vec2<f32>, sharp: f32, light: vec4<f32>, thread: u32, generation: u32, birth: f32) {
+    let b = max(star_brightness(thread, generation, birth), 1e-3);
+    let bright = clamp(log2(b) / 4.0, 0.0, 1.0);
+    let halo = 0.02 + 0.06 * bright;
+    let core = min(sharp, 1.0);
+    let wide = sharp * (1.5 + 3.5 * bright);
+    let whole = stamp_light(sharp);
+    stamp(at, core, light * ((1.0 - halo) * whole / stamp_light(core)));
+    stamp(at, wide, light * (halo * whole / stamp_light(wide)));
 }
 fn turned(c: vec3<f32>, angle: f32) -> vec3<f32> {
     let k = vec3<f32>(0.57735027);
@@ -847,9 +870,48 @@ fn add_light(pixel: vec2<i32>, amount: vec4<f32>) {
     atomicAdd(&result[base], add.x); atomicAdd(&result[base + 1u], add.y);
     atomicAdd(&result[base + 2u], add.z); atomicAdd(&result[base + 3u], add.w);
 }
+// A star's own diffraction spikes: rays from its place, for the brightest two in a
+// thousand stars (by Brightness spread's law), longer the brighter it is (Spike length for
+// the brightest), each carrying a share (Spikes) of the star's light fading out along it.
+fn star_rays(at: vec2<f32>, light: vec4<f32>, thread: u32, generation: u32, birth: f32) {
+    let strength = setting(SPIKES, birth);
+    if strength <= 0.0 { return; }
+    // Only the brightest few in a thousand (as a telescope shows them), the very
+    // brightest longest: by where the star's draw falls in the brightness law.
+    let reach = clamp((random(thread, generation, 42u) - 0.998) / 0.002, 0.0, 1.0);
+    if reach <= 0.0 { return; }
+    let length = setting(SPIKE_LENGTH, birth) * sqrt(reach);
+    let steps = i32(min(length, 2048.0));
+    if steps < 2 { return; }
+    let rays = i32(clamp(setting(SPIKE_POINTS, birth), 2.0, 16.0));
+    let angle0 = setting(SPIKE_ANGLE, birth);
+    for (var r = 0; r < rays; r++) {
+        let angle = angle0 + 6.2831853 * f32(r) / f32(rays);
+        let dir = vec2<f32>(cos(angle), sin(angle));
+        for (var s = 1; s <= steps; s++) {
+            let t = f32(s) / length;
+            let fall = (1.0 - t) * (1.0 - t) * (1.0 - t) / (1.0 + 12.0 * t);
+            let amount = vec4<f32>(light.rgb * (strength * fall * 0.1), 0.0);
+            // Split between the four pixels the point falls between.
+            let q = at + dir * f32(s) - vec2<f32>(0.5);
+            let base = vec2<i32>(floor(q));
+            let f = q - floor(q);
+            add_light(base, amount * (1.0 - f.x) * (1.0 - f.y));
+            add_light(base + vec2<i32>(1, 0), amount * f.x * (1.0 - f.y));
+            add_light(base + vec2<i32>(0, 1), amount * (1.0 - f.x) * f.y);
+            add_light(base + vec2<i32>(1, 1), amount * f.x * f.y);
+        }
+    }
+}
 // A soft dot of `light` at `at`, added into the output. A dot smaller than a pixel is
 // drawn a pixel wide, with its light cut to its own size, so a crowd of tiny particles
 // is as bright in a small frame as it is in a large one.
+// About how much light `stamp` lays down for a dot of `radius` given 1 (its gaussian's
+// sum over the pixels).
+fn stamp_light(radius: f32) -> f32 {
+    let sigma = max(radius * 0.5, 0.45);
+    return min(radius * radius * 0.25 / (sigma * sigma), 1.0) * 6.2831853 * sigma * sigma;
+}
 fn stamp(at: vec2<f32>, radius: f32, given: vec4<f32>) {
     let sigma = max(radius * 0.5, 0.45);
     let light = given * min(radius * radius * 0.25 / (sigma * sigma), 1.0);
@@ -1264,9 +1326,15 @@ fn draw(origin: vec3<f32>, launch: vec3<f32>, birth: f32, age: f32, own_life: f3
     var trail = min(setting(STREAK, birth), age);
     // An exposure: the scene camera's own move during it streaks the particle too.
     let exposure = min(camera_row(17u), age);
+    // A bright star's own diffraction spikes, from its own brightness and place.
+    star_rays(at, light, thread, generation, birth);
     trail = max(trail, exposure);
     if trail <= 0.0 {
-        draw_dot(at, radius, sharp, light, birth);
+        if is_star(birth) && radius <= sharp * 1.3 {
+            stamp_star(at, sharp, light, thread, generation, birth);
+        } else {
+            draw_dot(at, radius, sharp, light, birth);
+        }
         // A clump: more grains round this one, each its own small way off (in depth too),
         // filmed and lit for itself and glinting with a facet of its own, for the cost of
         // drawing them only.

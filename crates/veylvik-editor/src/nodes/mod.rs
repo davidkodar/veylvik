@@ -40,6 +40,8 @@ pub(crate) struct InspectCx<'a> {
     pub picking: Option<&'static str>,
     /// The 3D objects in the composition, for a camera's Focus on.
     pub objects: &'a [(veylvik_document::NodeId, String)],
+    /// The volumes, by label (particles can be born in one).
+    pub volumes: &'a [(veylvik_document::NodeId, String)],
     /// The particle systems in the composition, for another's Shaded by.
     pub systems: &'a [(veylvik_document::NodeId, String)],
     /// Everything in the scene an object can face: objects, cameras and lights.
@@ -90,6 +92,7 @@ pub(crate) enum Request {
     /// Pick the object in focus in the viewer.
     PickFocus,
     /// Add surround lighting to this Render scene, warm or neutral.
+    DarkSurroundings,
     SurroundLights {
         warm: bool,
     },

@@ -64,6 +64,25 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct Error(pub String);
+/// A borrowed box as a borrow of what it holds, shared or mutable as it was borrowed (for
+/// `each_node!` over a node kept boxed in `Operation`).
+#[doc(hidden)]
+pub trait Unbox {
+    type Inner;
+    fn unbox(self) -> Self::Inner;
+}
+impl<'a, T> Unbox for &'a Box<T> {
+    type Inner = &'a T;
+    fn unbox(self) -> &'a T {
+        self
+    }
+}
+impl<'a, T> Unbox for &'a mut Box<T> {
+    type Inner = &'a mut T;
+    fn unbox(self) -> &'a mut T {
+        self
+    }
+}
 fn fail<T>(message: impl Into<String>) -> Result<T> {
     Err(Error(message.into()))
 }
@@ -119,7 +138,11 @@ macro_rules! each_node {
             $crate::Operation::Paint($node) => $body,
             $crate::Operation::DepthMerge($node) => $body,
             $crate::Operation::Cryptomatte($node) => $body,
-            $crate::Operation::Volume3d($node) => $body,
+            $crate::Operation::Volume3d($node) => {
+                // Boxed (it is large): the body sees the node itself, borrowed as it was.
+                let $node = $crate::Unbox::unbox($node);
+                $body
+            }
             $crate::Operation::Flutter3d($node) => $body,
             $crate::Operation::Fracture3d($node) => $body,
             $crate::Operation::RigidBodies3d($node) => $body,
@@ -222,7 +245,7 @@ pub enum Operation {
     DepthMerge(nodes::DepthMerge),
     Cryptomatte(nodes::Cryptomatte),
     #[serde(rename = "volume_3d")]
-    Volume3d(nodes::Volume3d),
+    Volume3d(Box<nodes::Volume3d>),
     #[serde(rename = "flutter_3d")]
     Flutter3d(nodes::Flutter3d),
     #[serde(rename = "fracture_3d")]

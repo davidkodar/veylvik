@@ -525,17 +525,19 @@ node!(Transform3d, TRANSFORM_3D, [], {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MergeScenes {}
-pub const MERGE_PORTS: [&str; 8] = [
+pub const MERGE_PORTS: [&str; 16] = [
     "scene", "scene_2", "scene_3", "scene_4", "scene_5", "scene_6", "scene_7", "scene_8",
+    "scene_9", "scene_10", "scene_11", "scene_12", "scene_13", "scene_14", "scene_15", "scene_16",
 ];
 pub static MERGE_SCENES: NodeType = NodeType {
     type_id: "merge_scenes",
     version: 1,
     label: "Merge scenes",
-    description: "Combines the objects, cameras and lights of up to eight scenes into one. Order does not matter: depth decides what is in front.",
+    description: "Combines the objects, cameras and lights of up to sixteen scenes into one. Order does not matter: depth decides what is in front.",
     inputs: &MERGE_PORTS,
     optional: &[
-        "scene_2", "scene_3", "scene_4", "scene_5", "scene_6", "scene_7", "scene_8",
+        "scene_2", "scene_3", "scene_4", "scene_5", "scene_6", "scene_7", "scene_8", "scene_9",
+        "scene_10", "scene_11", "scene_12", "scene_13", "scene_14", "scene_15", "scene_16",
     ],
     output: PortKind::Scene,
     parameters: &[],

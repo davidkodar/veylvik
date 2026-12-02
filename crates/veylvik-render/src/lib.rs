@@ -1736,9 +1736,11 @@ impl Renderer {
     /// of its buffers failed to allocate, say) was never sent: nothing of it is pending,
     /// and the device's error scope reports why.
     pub(crate) fn wait(&self, submission: wgpu::SubmissionIndex) -> Result<()> {
+        // Long enough for a heavy frame of a film (thick volumes at 4K take tens of
+        // seconds on the card); a card that has hung is still found out.
         match self.device.poll(wgpu::PollType::Wait {
             submission_index: Some(submission),
-            timeout: Some(std::time::Duration::from_secs(30)),
+            timeout: Some(std::time::Duration::from_secs(120)),
         }) {
             Ok(_) | Err(wgpu::PollError::WrongSubmissionIndex(..)) => Ok(()),
             Err(e) => Err(error(e)),

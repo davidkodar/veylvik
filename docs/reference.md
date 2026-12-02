@@ -700,7 +700,7 @@ PNGs with a pure-gamma grey ICC profile (common on roughness maps) and decodes t
 with that gamma, so their darkest values can read up to about 0.03 high; other ICC
 profiles are still refused. The three maps are packed into one image (normal xy,
 roughness, height) that the material reads as a fourth image. Map controls appear in
-the inspector once their map is connected. Nodes may have up to eight input ports;
+the inspector once their map is connected. Nodes that make a picture may have up to eight input ports (Merge scenes takes sixteen scenes);
 a pass binds four images.
 
 **Layered material** (`material_layers`) layers two materials of one shape: connect
@@ -1894,7 +1894,7 @@ and `colour`.
   count against the 256 evaluations a request may make.
 - **3D transform**: moves, turns and scales a whole scene (cameras and lights too)
   about the frame centre. Bypassed, it passes its scene through.
-- **Merge scenes**: combines up to eight scenes.
+- **Merge scenes**: combines up to sixteen scenes (nest them for more).
 - **Camera**: untouched, it frames the composition exactly at depth 0, at the
   distance its focal length and sensor width imply (1920 × 50 / 36 = 2667 pixels for
   the defaults at 1080p); placement moves and turns it from there. So its
@@ -1942,26 +1942,76 @@ and `colour`.
   sheets instead of puffs, as glowing gas and torn smoke are: the noise is pushed
   through itself by two coarser ones (domain warping) and folded into ridges, and the
   filaments thin out towards the shape's edge so no outline shows; it costs about
-  twice the noise. **Glow** makes it give off light itself, as a nebula's gas does, in
-  proportion to how dense it is at each point: a slab 100 pixels thick at its density
-  glows about Glow bright. It glows **Glow colour** in its outskirts, **Core colour**
+  twice the noise. **Glow** makes it give off light itself, as a nebula's gas does. With
+  **Glow by thickness** (on for every new Volume) Glow is how bright the gas looks
+  where it is thick: opaque gas shows Glow times its colour at any Density, thin wisps
+  in proportion to how much gas the eye looks through (a slab of optical depth 0.5
+  glows about 0.4 of that), so 0.3 to 1 reads well and Density changes how see-through
+  it is, not how bright. Off (projects made before it) Glow is the light it gives off
+  per 100 pixels whatever its density, so in thick gas the brightness comes to about
+  Glow divided by Density and useful values are tiny. **Lit glow** makes the gas
+  glow its own colours where the scene's lights reach it, as gas round hot young
+  stars does: it rises with the light falling on it (through the gas between, so a
+  cloud shades itself) and levels off at Lit glow where fully lit, so the side of a
+  cloud facing its stars shines along its rims and the far side stays dark, which is
+  what gives telescope pictures of nebulae their depth. It is the same in the
+  viewer and path traced. For an emission nebula keep Absorption high (0.8 to 0.9) so
+  the starlight it scatters, which is the light's own colour, does not grey its
+  colours. **Hue spread** (0 to 1) turns the glow's hues from place to place by a
+  slow noise three times the noise's size, for gas of many colours; small values
+  (0.05 to 0.1) keep the colours believable, more reaches colours nebulae do not show. It glows **Glow colour** in its outskirts, **Core colour**
   further in and **Heart colour** at its very middle (by default hydrogen's red,
   oxygen's teal and a white-hot heart above 1 that blooms). The glow needs no scene light, is dimmed by the medium in front of
   it, lights nothing else, and is the same in the preview and path traced (there an
   unbiased estimate at every tentative step of the delta tracking). For a nebula:
   a large sphere with low Density, Absorption about 0.4, Noise 1, Wisps 1, Softness
-  1 and a small Glow (0.1 to 0.3 for a few hundred pixels of depth), and a second,
-  thick, absorbing Volume with Wisps in front of it as a dark dust lane. **Swirl**
+  1, Coverage about 0.35 and Glow about 0.5, and a second, thick, absorbing Volume
+  with Wisps in front of it as a dark dust lane. **Coverage** (0 to 1) is the share of
+  its room its noise leaves gas in: 1 fills it as before, lower keeps only the densest
+  clumps with clear space between them. That is what gives a flight through gas its
+  depth: clouds near and far, rather than an even haze that averages out over the
+  long way through. **Fine detail** (0 to 1, on for every new Volume) adds finer
+  layers of its noise where the camera comes near enough to see them, each fading in
+  once it is a few pixels across, so up close the gas breaks into ever smaller wisps
+  (empty where thin, up to twice as dense where thick) while from afar it is
+  unchanged; it is the same in the viewer, in output renders and path traced, and not
+  for a volume read from a file. In space put the scene in the dark: without an
+  Environment the scene stands in a studio, whose light fills any gas, so choose
+  **Dark surroundings** on the Render scene (it adds an Environment that gives no
+  light). A galaxy or anything glowing behind a thin nebula shines through it, as it
+  would: hide it behind thicker gas or a dust lane, or fade it in. **Swirl**
   turns the noise about the volume's own y axis by that many degrees at its middle,
   less towards its rim by **Swirl falloff** (1 evenly, more only near the middle):
   the noise is drawn round into spiral arms, as a galaxy's or a swirling disk's (a
   flat sphere, its y size small, turned towards the camera; 300 to 500 degrees reads
-  as a galaxy, more as a storm). Key Swirl to set the arms turning. **Preview steps**
+  as a galaxy, more as a storm). Key Swirl to set the arms turning. **Arms** (1 to 8;
+  0, the default, none) gathers the gas into a galaxy's spiral arms in the volume's own
+  x-z plane: logarithmic spirals as tightly wound as **Arm pitch** (degrees between an
+  arm and a circle round the middle, default 18: 10 to 15 wraps them round like a
+  grand-design spiral, 30 and more opens them out), each **Arm width** of the room
+  between arms wide (default 0.35), with **Between arms** of the gas left between them
+  (default 0.15). The noise bends the arms, so they branch and fray instead of
+  running as perfect curves, and they fade in from the middle, where arms cannot be
+  told apart. Particles born in the volume (**Emit from**) follow the arms. A galaxy
+  is a flat sphere with arms and glow (unresolved starlight), a second, thinner one
+  with the same arms but narrower, turned a little about its own y axis (inside a
+  Transform with the galaxy's placement) and absorbing only, for the dust lanes along
+  the arms' inner edges, and particles born on the arms for their stars, clusters and
+  pink star-forming knots (a third arm volume of density 0 with low Coverage gives
+  their clumps). **Preview steps**
   (default 64) and **Final steps** (default 128) are the steps along each pixel's ray
   through the volumes in the viewer and in output renders, 8 to 512; the most any
-  volume in the scene asks for is used, and each ray's first step is spread by
-  interleaved gradient noise so too few steps show as fine, even grain. Path tracing
-  does not step. Particles filmed in a scene (its **Scene** input wired, With the
+  volume in the scene asks for is used. Each volume is stepped on its own stretch of
+  the ray: gas that only dims light is stepped more coarsely the thinner it is (at
+  least 16 steps), glowing gas gets all its steps however thin it is (it is seen all
+  along the ray), dense gas is stepped finely enough that no step dims the light by
+  more than about a third, and a step stops at a volume's edge. The steps grow with
+  their distance from the camera, as what they cover shrinks on screen: fine right in
+  front of the lens when flying inside a large volume, about even through one seen
+  from afar. Every pixel samples the middle of its steps, so a moving camera shows no
+  grain sparkling through the gas; Fine detail layers shorter than a few steps are
+  left out where the steps are that long, for the same reason. Path tracing does not
+  step. Particles filmed in a scene (its **Scene** input wired, With the
   camera off) are dimmed by the scene's volumes in front of them, each by how much of
   the gas lies between it and the camera: behind a slab they show as much light as
   comes through it, inside it part of that, in front of it all of it. The gas is
@@ -2542,7 +2592,11 @@ settles on the wrong kind of motion can still look sure. The
     born on a thin line then reads as a silk ribbon with a lit crest and a
     shaded fold, and several such streams stack in depth. It works out each
     particle's path twice more (beside it and a moment earlier), so it costs
-    about three times the movement. Particles born on a 3D object (Emit from)
+    about three times the movement. **Emit from** can also name a Volume of the
+    scene: particles are then born through it, as thickly as its gas lies (the same
+    shape, noise, swirl and coverage the renderers draw, or its file's grid), and
+    move with it: the stars of a galaxy's arms, or a cluster inside a nebula. They
+    have no surface to be lit as, so Shading does not apply to them. Particles born on a 3D object (Emit from)
     are lit as its surface near it and, once they have drifted off, as the sheet
     they flow in, peeling off that surface: it spans their flow and the surface's
     direction across it.

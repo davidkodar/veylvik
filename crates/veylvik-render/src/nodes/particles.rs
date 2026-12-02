@@ -9,7 +9,7 @@ const SLOTS: f32 = 4.0;
 /// Threads in one dispatch row (1024 workgroups of 64).
 pub(crate) const ROW: u32 = 65536;
 /// Settings in a row, and rows through the last life (as in particle_system.wgsl).
-pub(crate) const COUNT: usize = 147;
+pub(crate) const COUNT: usize = 153;
 pub(crate) const ROWS: usize = 16;
 /// The target's tile size for a frame (as in particle_system.wgsl).
 fn tile(pixels: u64) -> u32 {
@@ -162,6 +162,10 @@ fn settings(node: &Particles, time: Time) -> Result<[f32; COUNT]> {
     row[144] = at(&node.coolest)?;
     row[145] = at(&node.hottest)?;
     row[146] = at(&node.brightness_spread)?;
+    row[147] = at(&node.spikes)?;
+    row[148] = at(&node.spike_length)?;
+    row[149] = node.spike_points.clamp(2, 16) as f32;
+    row[150] = at(&node.spike_angle)?.to_radians();
     if let Some(ramp) = node.colour_over_life {
         for (k, colour) in ramp.iter().enumerate() {
             row[85 + 4 * k..89 + 4 * k].copy_from_slice(colour);
@@ -169,9 +173,12 @@ fn settings(node: &Particles, time: Time) -> Result<[f32; COUNT]> {
     }
     Ok(row)
 }
-fn scalars(node: &Particles) -> [&Scalar; 75] {
+fn scalars(node: &Particles) -> [&Scalar; 78] {
     [
         &node.life,
+        &node.spikes,
+        &node.spike_length,
+        &node.spike_angle,
         &node.coolest,
         &node.hottest,
         &node.brightness_spread,
@@ -539,7 +546,11 @@ fn surface_of(object: veylvik_document::NodeId, cx: &Cx<'_>, life: f32) -> Resul
     let pieces: Vec<&veylvik_scene::Object> =
         now.objects.iter().filter(|o| o.node == object).collect();
     if pieces.is_empty() {
-        return Ok(Vec::new());
+        // A volume: born through it, as thickly as its gas lies.
+        return match now.volumes.iter().find(|v| v.node == object) {
+            Some(volume) => volume_births(object, volume, cx, life, &scene_at),
+            None => Ok(Vec::new()),
+        };
     }
     // Each piece's place at the moments a particle may have been born.
     let seconds = cx.time.seconds().map_err(error)?;
@@ -656,6 +667,106 @@ fn surface_of(object: veylvik_document::NodeId, cx: &Cx<'_>, life: f32) -> Resul
             for row in rows {
                 values.extend_from_slice(row);
             }
+        }
+    }
+    for t in &triangles {
+        values.extend_from_slice(t);
+    }
+    Ok(values)
+}
+/// Candidate places tried through a volume when particles are born in it.
+const VOLUME_TRIES: u32 = 98304;
+/// Births through a volume, in the surface table's form: tiny triangles at places tried
+/// through its box (the same places every frame), each weighted by how much gas the
+/// renderers draw there, so the particles lie where its gas does; the volume's place at
+/// the moments they may have been born carries them along with it.
+fn volume_births(
+    object: veylvik_document::NodeId,
+    volume: &veylvik_scene::Volume,
+    cx: &Cx<'_>,
+    life: f32,
+    scene_at: &dyn Fn(Time) -> Result<veylvik_scene::Scene>,
+) -> Result<Vec<f32>> {
+    let seconds = cx.time.seconds().map_err(error)?;
+    let mut rows = Vec::with_capacity(ROWS);
+    for r in 0..ROWS {
+        let at = seconds - f64::from(life) + f64::from(life) * r as f64 / (ROWS - 1) as f64;
+        let world = if r == ROWS - 1 {
+            volume.world
+        } else {
+            scene_at(Time::new((at * 24000.0).round() as i64, 24000).map_err(error)?)?
+                .volumes
+                .iter()
+                .find(|v| v.node == object)
+                .map_or(volume.world, |v| v.world)
+        };
+        rows.push([world[0], world[1], world[2]]);
+    }
+    let half = volume.size.map(|s| s * 0.5);
+    // Each try's room: as near a cube as the volume allows (a flat disk's room was its
+    // width over the cube root of the tries, several times wider than the tries' spacing
+    // across it, so what was born there spread over far more than its own clump).
+    let even = (volume.size.iter().product::<f32>() / VOLUME_TRIES as f32).cbrt();
+    let cell = volume.size.map(|s| even.min(s));
+    // Its two widest ways and its thinnest (the triangles lie across the widest, so in a
+    // flat disk they lie flat in it, not on edge).
+    let size = volume.size;
+    let thin = (0..3)
+        .min_by(|&a, &b| size[a].total_cmp(&size[b]))
+        .unwrap_or(1);
+    let wide = match thin {
+        0 => (1, 2),
+        1 => (0, 2),
+        _ => (0, 1),
+    };
+    let random = |n: u32, k: u32| {
+        let mut h = n.wrapping_mul(0x9e37_79b9) ^ k.wrapping_mul(0x85eb_ca6b) ^ 0x2545_f491;
+        h = (h ^ (h >> 16)).wrapping_mul(0x7feb_352d);
+        h = (h ^ (h >> 15)).wrapping_mul(0x846c_a68b);
+        (h ^ (h >> 16)) as f32 / 4294967295.0
+    };
+    let mut triangles: Vec<[f32; 11]> = Vec::new();
+    let mut total = 0.0f32;
+    for n in 0..VOLUME_TRIES {
+        let q = [0usize, 1, 2].map(|a| (random(n, a as u32) * 2.0 - 1.0) * half[a]);
+        let share = volume.density_share(q);
+        if share <= 0.01 {
+            continue;
+        }
+        // A triangle round the place, about two tries' room across, so the particles born
+        // on neighbouring ones fill the space between rather than gathering in flat little
+        // patches: its sides at right angles across the try's room, turned at random, so it
+        // is never a sliver (random sides made many, which showed as scratches of stars in
+        // thin volumes such as a galaxy's disk), and tilted at random along the third way.
+        let turn = random(n, 3) * std::f32::consts::TAU;
+        let (s, c) = turn.sin_cos();
+        let tilt = |k: u32| (random(n, k) - 0.5) * 2.0 * cell[thin];
+        let mut e1 = [0.0; 3];
+        let mut e2 = [0.0; 3];
+        e1[wide.0] = 2.0 * cell[wide.0] * c;
+        e1[wide.1] = 2.0 * cell[wide.1] * s;
+        e1[thin] = tilt(4);
+        e2[wide.0] = -2.0 * cell[wide.0] * s;
+        e2[wide.1] = 2.0 * cell[wide.1] * c;
+        e2[thin] = tilt(5);
+        let a = [0, 1, 2].map(|i| q[i] - (e1[i] + e2[i]) / 3.0);
+        total += share;
+        triangles.push([
+            0.0, a[0], a[1], a[2], e1[0], e1[1], e1[2], e2[0], e2[1], e2[2], total,
+        ]);
+    }
+    let room = (u64::from(cx.width) * u64::from(cx.height))
+        .saturating_sub(u64::from(tiles_of(cx.width, cx.height)) + (COUNT * (ROWS + 1)) as u64 + 2)
+        .saturating_sub((ROWS * 12) as u64)
+        / 11;
+    triangles.truncate((room as usize).min(SURFACE_MOST));
+    if triangles.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut values = vec![triangles.len() as f32, 1.0];
+    for row in &rows {
+        for line in row {
+            values.extend_from_slice(line);
         }
     }
     for t in &triangles {

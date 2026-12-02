@@ -7,11 +7,17 @@ const H: u32 = 128;
 /// A bright 2 x 2 star at the middle of a black frame (and a dim one at the corner),
 /// with diffraction spikes set by `set`.
 fn spiked(set: impl FnOnce(&mut nodes::DiffractionSpikes)) -> Vec<[f32; 4]> {
-    let renderer = Renderer::new().unwrap();
     let mut sky = vec![[0.0, 0.0, 0.0, 1.0]; (W * H) as usize];
     for (x, y) in [(63, 63), (64, 63), (63, 64), (64, 64)] {
         sky[(y * W + x) as usize] = [20.0, 20.0, 20.0, 1.0];
     }
+    spiked_sky(sky, set)
+}
+fn spiked_sky(
+    mut sky: Vec<[f32; 4]>,
+    set: impl FnOnce(&mut nodes::DiffractionSpikes),
+) -> Vec<[f32; 4]> {
+    let renderer = Renderer::on_shared_device().unwrap();
     sky[(10 * W + 10) as usize] = [0.8, 0.8, 0.8, 1.0];
     let mut inputs = ImageInputs::default();
     inputs.insert("sky", Arc::new(Image::new(W, H, sky).unwrap()));
@@ -93,4 +99,36 @@ fn a_bright_star_casts_rays_along_its_points_and_nothing_else_changes() {
     let fringed = spiked(|s| s.fringe = 1.0.into());
     let (near, far) = (at(&fringed, 70, 64), at(&fringed, 100, 64));
     assert!(far[0] / far[2] > near[0] / near[2], "{near:?} {far:?}");
+}
+
+/// A star of light 80 at (64 + shift, 64), spread over the pixels it falls between as a
+/// star sliding across the frame is: its rays' light far out along the ray to the right.
+fn ray_of_star_at(shift: f32) -> f32 {
+    let mut sky = vec![[0.0, 0.0, 0.0, 1.0]; (W * H) as usize];
+    let x = 64.0 + shift;
+    let (left, part) = (x.floor() as u32, x - x.floor());
+    for (px, share) in [(left, 1.0 - part), (left + 1, part)] {
+        for (py, down) in [(63u32, 0.5f32), (64, 0.5)] {
+            let v = 80.0 * share * down;
+            sky[(py * W + px) as usize] = [v, v, v, 1.0];
+        }
+    }
+    let p = spiked_sky(sky, |_| {});
+    // The ray to the right, past the star (which moves with it by under a pixel).
+    (78..100).map(|x| at(&p, x, 63)[1] + at(&p, x, 64)[1]).sum()
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn a_star_sliding_across_the_pixels_keeps_its_rays() {
+    // Its light falls on one column, then shares two, as it moves a fraction of a pixel:
+    // the rays it casts stay the same (no flicker as a pixel crosses the threshold).
+    let rays: Vec<f32> = [0.0, 0.25, 0.5, 0.75]
+        .into_iter()
+        .map(ray_of_star_at)
+        .collect();
+    eprintln!("rays as the star slides: {rays:?}");
+    let (low, high) = rays
+        .iter()
+        .fold((f32::MAX, 0.0f32), |(l, h), &r| (l.min(r), h.max(r)));
+    assert!(low > 0.0 && high < 1.15 * low, "{rays:?}");
 }

@@ -128,9 +128,6 @@ fn haze_glows_where_lit_and_is_dark_in_an_objects_shadow() {
 
 /// A volume that only swallows light (no scene lights reach it), glowing `glow`; with
 /// `wisps`, broken by noise drawn out into filaments.
-fn glowing(renderer: &Renderer, quality: SceneQuality, glow: f32) -> Vec<[f32; 4]> {
-    glowing_with(renderer, quality, glow, None, false)
-}
 fn glowing_with(
     renderer: &Renderer,
     quality: SceneQuality,
@@ -192,14 +189,14 @@ fn a_glowing_volume_shines_by_itself_alike_in_the_preview_and_traced() {
     let renderer = renderer();
     let mut seen = Vec::new();
     for quality in [SceneQuality::Preview, SceneQuality::PathTraced] {
-        let dark = mean(
-            &glowing(&renderer, quality, 0.0),
-            W / 2 - 10,
-            W / 2 + 10,
-            H / 2 - 10,
-            H / 2 + 10,
-        );
-        let glow = glowing(&renderer, quality, 1.0);
+        // Glow as light given off per 100 pixels (files made before Glow by thickness).
+        let old = |glow| {
+            glowing_set(&renderer, quality, glow, None, false, |v| {
+                v.glow_by_thickness = false
+            })
+        };
+        let dark = mean(&old(0.0), W / 2 - 10, W / 2 + 10, H / 2 - 10, H / 2 + 10);
+        let glow = old(1.0);
         let lit = mean(&glow, W / 2 - 10, W / 2 + 10, H / 2 - 10, H / 2 + 10);
         let outer = mean(&glow, 0, 12, H / 2 - 10, H / 2 + 10);
         eprintln!("{quality:?}: without glow {dark:?}, with {lit:?}, towards the edge {outer:?}");
@@ -551,4 +548,336 @@ fn a_volume_read_from_a_file_is_drawn_from_its_grid_alike_in_every_render() {
     assert!((q[3] - f[3]).abs() < 0.01 * f[3], "{q:?} vs {f:?}");
     let (a, b) = (whole(&preview), whole(&traced));
     assert!((a[3] - b[3]).abs() < 0.06 * b[3], "{a:?} vs {b:?}");
+}
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn glow_by_thickness_is_the_brightness_of_opaque_gas_at_any_density() {
+    let renderer = renderer();
+    for quality in [SceneQuality::Preview, SceneQuality::PathTraced] {
+        let at = |density: f32, by_thickness: bool| {
+            let p = glowing_set(&renderer, quality, 0.5, None, false, |v| {
+                v.density = density.into();
+                v.glow_by_thickness = by_thickness;
+                v.fine_detail = 0.0.into();
+            });
+            mean(&p, W / 2 - 10, W / 2 + 10, H / 2 - 10, H / 2 + 10)[0]
+        };
+        // Opaque either way (200 pixels at density 3 or 12): Glow 0.5 x its colour.
+        let (thick, thicker) = (at(3.0, true), at(12.0, true));
+        eprintln!(
+            "{quality:?}: by thickness {thick} / {thicker}, per 100 px {} / {}",
+            at(3.0, false),
+            at(12.0, false)
+        );
+        assert!(
+            (thick - thicker).abs() < 0.1 * thicker,
+            "{quality:?}: {thick} vs {thicker}"
+        );
+        assert!(thick > 0.2 && thick < 1.0, "{quality:?}: {thick}");
+        // The old way it dims as the gas grows denser.
+        assert!(at(3.0, false) > 2.5 * at(12.0, false), "{quality:?}");
+    }
+}
+
+/// How much a picture's red varies from pixel to pixel (its finest structure).
+fn fine_structure(p: &[[f32; 4]]) -> f32 {
+    let mut sum = 0.0;
+    for y in 14..H - 14 {
+        for x in 24..W - 24 {
+            let at = |dx: i32, dy: i32| {
+                p[((y as i32 + dy) as u32 * W + (x as i32 + dx) as u32) as usize][0]
+            };
+            let mut around = 0.0;
+            for dy in -4..=4 {
+                for dx in -4..=4 {
+                    around += at(dx, dy);
+                }
+            }
+            sum += (at(0, 0) - around / 81.0).abs();
+        }
+    }
+    sum / ((W - 40) * (H - 20)) as f32
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn finer_noise_appears_where_the_camera_can_see_it_and_nowhere_else() {
+    let renderer = renderer();
+    let p = SceneQuality::Preview;
+    let with = |fine: f32, size: f32, detail: f32| {
+        glowing_set(&renderer, p, 1.0, Some(0.0), false, |v| {
+            v.fine_detail = fine.into();
+            v.noise_size = size.into();
+            v.detail = detail.into();
+            // Thick enough that what is seen is the gas's near side, not layers a few pixels
+            // across averaged along a long way in (which they are, rightly, in thin gas).
+            v.size_z = 100.0.into();
+            v.density = 4.0.into();
+        })
+    };
+    // Coarse noise of two layers: finer ones are many pixels across, and show.
+    let (plain, finer) = (with(0.0, 300.0, 2.0), with(1.0, 300.0, 2.0));
+    let (a, b) = (fine_structure(&plain), fine_structure(&finer));
+    eprintln!("fine structure without {a}, with {b}");
+    assert!(b > 1.5 * a, "finer layers add detail up close: {a} vs {b}");
+    // Its brightness is kept roughly (over this small patch the coarsest new layer spans
+    // only a few cells, so its own average moves it).
+    let whole = |q: &[[f32; 4]]| mean(q, 20, W - 20, 10, H - 10)[0];
+    assert!((whole(&plain) - whole(&finer)).abs() < 0.3 * whole(&plain));
+    // Noise already as fine as a pixel: nothing finer can be seen, nothing changes.
+    assert!(
+        with(0.0, 60.0, 6.0) == with(1.0, 60.0, 6.0),
+        "unseen layers change nothing"
+    );
+}
+
+/// A clumpy glowing volume and particles born in it: (the gas alone, the particles alone).
+fn born_in_gas(renderer: &Renderer) -> (Vec<[f32; 4]>, Vec<[f32; 4]>) {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let mut gas = op(&VOLUME_3D);
+    if let Operation::Volume3d(v) = &mut gas {
+        v.shape = VolumeShape::Box;
+        v.size_x = 300.0.into();
+        v.size_y = 180.0.into();
+        v.size_z = 40.0.into();
+        v.density = 4.0.into();
+        v.glow = 1.0.into();
+        v.noise = 1.0.into();
+        v.noise_size = 70.0.into();
+        v.coverage = 0.4.into();
+        v.fine_detail = 0.0.into();
+    }
+    let gas = add(&mut doc, gas, &[]);
+    let scene = add(&mut doc, op(&MERGE_SCENES), &[("scene", gas)]);
+    let picture = add(&mut doc, op(&RENDER_SCENE), &[("scene", scene)]);
+    let c = |v: f32| serde_json::json!({"kind": "constant", "value": v});
+    let mut settings = registry::PARTICLES.default_operation();
+    for (name, value) in [
+        ("rate", 3000.0),
+        ("life", 10.0),
+        ("start", -10.0),
+        ("speed", 0.0),
+        ("gravity", 0.0),
+        ("wind", 0.0),
+        ("turbulence", 0.0),
+        ("lit", 0.0),
+        ("size", 1.0),
+    ] {
+        settings[name] = c(value);
+    }
+    settings["emit_from"] = serde_json::json!(gas);
+    let stars: Operation = serde_json::from_value(settings).unwrap();
+    let stars = add(&mut doc, stars, &[("scene", scene)]);
+    let render = |output| {
+        let mut doc = doc.clone();
+        doc.output = output;
+        renderer
+            .render_frame(
+                &Plan::compile(&doc).unwrap(),
+                RenderRequest::full(Time::new(0, 1).unwrap()),
+                &ImageInputs::default(),
+            )
+            .unwrap()
+            .pixels
+    };
+    (render(picture), render(stars))
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn particles_born_in_a_volume_lie_where_its_gas_is() {
+    let renderer = renderer();
+    let (gas, stars) = born_in_gas(&renderer);
+    // Where the gas is thick and where it is clear, inside the box's outline.
+    let (mut in_gas, mut gas_px, mut in_clear, mut clear_px) = (0.0, 0, 0.0, 0);
+    for y in H / 2 - 40..H / 2 + 40 {
+        for x in W / 2 - 70..W / 2 + 70 {
+            let i = (y * W + x) as usize;
+            if gas[i][3] > 0.25 {
+                in_gas += stars[i][0];
+                gas_px += 1;
+            } else if gas[i][3] < 0.03 {
+                in_clear += stars[i][0];
+                clear_px += 1;
+            }
+        }
+    }
+    let (thick, clear) = (
+        in_gas / gas_px.max(1) as f32,
+        in_clear / clear_px.max(1) as f32,
+    );
+    eprintln!(
+        "stars a pixel: in the gas {thick} ({gas_px} px), in the clear {clear} ({clear_px} px)"
+    );
+    assert!(
+        gas_px > 200 && clear_px > 200,
+        "the gas is clumpy: {gas_px} {clear_px}"
+    );
+    assert!(
+        thick > 4.0 * clear,
+        "born where the gas is: {thick} vs {clear}"
+    );
+}
+
+/// A thick ball of gas that only glows where light reaches it, a sun straight above.
+fn lit_ball(renderer: &Renderer, quality: SceneQuality, hue: f32) -> Vec<[f32; 4]> {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let mut ball = op(&VOLUME_3D);
+    if let Operation::Volume3d(v) = &mut ball {
+        v.shape = VolumeShape::Sphere;
+        for side in [&mut v.size_x, &mut v.size_y, &mut v.size_z] {
+            *side = 90.0.into();
+        }
+        v.density = 6.0.into();
+        v.absorption = 1.0.into();
+        v.noise = 0.0.into();
+        v.softness = 0.2.into();
+        v.lit_glow = 1.0.into();
+        v.hue_spread = hue.into();
+        v.glow_colour = [1.0, 0.3, 0.2].into();
+        v.core_colour = [1.0, 0.3, 0.2].into();
+        v.heart_colour = [1.0, 0.3, 0.2].into();
+    }
+    let ball = add(&mut doc, ball, &[]);
+    let mut sun = op(&LIGHT_3D);
+    if let Operation::Light3d(l) = &mut sun {
+        l.kind = LightKind::Sun;
+        l.placement.rotation = [90.0, 0.0, 0.0].into();
+        l.intensity = 2.0.into();
+    }
+    let sun = add(&mut doc, sun, &[]);
+    let dark = add(
+        &mut doc,
+        {
+            let mut e = op(&ENVIRONMENT_3D);
+            if let Operation::Environment3d(e) = &mut e {
+                e.intensity = 0.0.into();
+            }
+            e
+        },
+        &[],
+    );
+    let scene = add(
+        &mut doc,
+        op(&MERGE_SCENES),
+        &[("scene", ball), ("scene_2", sun), ("scene_3", dark)],
+    );
+    let mut render = op(&RENDER_SCENE);
+    if let Operation::RenderScene(r) = &mut render {
+        r.quality = quality;
+        r.samples = 256;
+    }
+    doc.output = add(&mut doc, render, &[("scene", scene)]);
+    renderer
+        .render_frame(
+            &Plan::compile(&doc).unwrap(),
+            RenderRequest::full(Time::new(0, 1).unwrap()),
+            &ImageInputs::default(),
+        )
+        .unwrap()
+        .pixels
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn gas_glows_where_its_lights_reach_it_and_stays_dark_behind() {
+    let renderer = renderer();
+    let mut seen = Vec::new();
+    for quality in [SceneQuality::Preview, SceneQuality::PathTraced] {
+        let p = lit_ball(&renderer, quality, 0.0);
+        let top = mean(&p, W / 2 - 10, W / 2 + 10, H / 2 - 36, H / 2 - 26)[0];
+        let bottom = mean(&p, W / 2 - 10, W / 2 + 10, H / 2 + 26, H / 2 + 36)[0];
+        eprintln!("{quality:?}: facing the sun {top}, away from it {bottom}");
+        assert!(top > 0.05, "{quality:?}: it glows where lit: {top}");
+        assert!(
+            top > 4.0 * bottom,
+            "{quality:?}: dark behind: {top} vs {bottom}"
+        );
+        seen.push(mean(&p, W / 2 - 45, W / 2 + 45, H / 2 - 45, H / 2 + 45)[0]);
+    }
+    assert!(
+        (seen[0] - seen[1]).abs() < 0.3 * seen[1],
+        "preview and traced alike: {seen:?}"
+    );
+    // Hue spread turns its colours from place to place.
+    let hue_of = |p: &[[f32; 4]]| {
+        let c = mean(p, W / 2 - 20, W / 2 + 20, H / 2 - 36, H / 2 - 26);
+        c[1] / c[0].max(1e-6)
+    };
+    let plain = lit_ball(&renderer, SceneQuality::Preview, 0.0);
+    let turned = lit_ball(&renderer, SceneQuality::Preview, 1.0);
+    eprintln!(
+        "green to red without {}, with {}",
+        hue_of(&plain),
+        hue_of(&turned)
+    );
+    assert!(
+        (hue_of(&turned) - hue_of(&plain)).abs() > 0.1,
+        "hue spread turns the colour"
+    );
+}
+
+/// A disk of glowing gas seen face on (its y axis towards the camera): the light round a
+/// ring at half its radius, angle by angle.
+fn round_the_ring(pixels: &[[f32; 4]]) -> Vec<f32> {
+    (0..48)
+        .map(|k| {
+            let a = k as f32 / 48.0 * std::f32::consts::TAU;
+            let (x, y) = (
+                W as f32 / 2.0 + 45.0 * a.cos(),
+                H as f32 / 2.0 + 45.0 * a.sin(),
+            );
+            let p = pixels[y as usize * W as usize + x as usize];
+            p[0] + p[1] + p[2]
+        })
+        .collect()
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn spiral_arms_gather_the_gas_alike_in_every_render() {
+    let renderer = renderer();
+    let disk = |quality, quick, arms: u32| {
+        glowing_set(&renderer, quality, 1.0, None, quick, |v| {
+            v.shape = VolumeShape::Sphere;
+            v.size_x = 190.0.into();
+            v.size_y = 30.0.into();
+            v.size_z = 190.0.into();
+            v.placement.rotation = [90.0, 0.0, 0.0].into();
+            v.density = 0.1.into();
+            v.arms = arms;
+            v.arm_pitch = 20.0.into();
+        })
+    };
+    let spread = |ring: &[f32]| {
+        let most = ring.iter().cloned().fold(0.0, f32::max);
+        let least = ring.iter().cloned().fold(f32::MAX, f32::min);
+        (most, least)
+    };
+    let plain = round_the_ring(&disk(SceneQuality::Preview, false, 0));
+    eprintln!("ring without arms {plain:?}");
+    let (most, least) = spread(&plain);
+    assert!(
+        least > 0.9 * most,
+        "without arms the ring is even: {least} of {most}"
+    );
+    let ring = round_the_ring(&disk(SceneQuality::Preview, false, 2));
+    let (most, least) = spread(&ring);
+    assert!(
+        least < 0.4 * most,
+        "arms leave little between them: {least} of {most}"
+    );
+    // Two arms: the light rises and falls twice round the ring.
+    let peaks = (0..48)
+        .filter(|&k| {
+            ring[k] > ring[(k + 47) % 48] && ring[k] >= ring[(k + 1) % 48] && ring[k] > 0.7 * most
+        })
+        .count();
+    assert_eq!(peaks, 2, "{ring:?}");
+    // The viewer's baked grid and the path tracer draw the same arms.
+    let quick = round_the_ring(&disk(SceneQuality::Preview, true, 2));
+    let traced = round_the_ring(&disk(SceneQuality::PathTraced, false, 2));
+    let alike = |other: &[f32], share: f32| {
+        let differ: f32 = ring.iter().zip(other).map(|(a, b)| (a - b).abs()).sum();
+        differ < share * ring.iter().sum::<f32>()
+    };
+    assert!(alike(&quick, 0.1), "{quick:?} vs {ring:?}");
+    assert!(alike(&traced, 0.25), "{traced:?} vs {ring:?}");
 }

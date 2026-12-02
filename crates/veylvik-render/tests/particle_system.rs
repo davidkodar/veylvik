@@ -2768,8 +2768,10 @@ fn stars_take_their_temperatures_colour_and_a_few_shine_far_brighter() {
         "average kept: {s:?} vs {p:?}"
     );
     let peak = |q: &[[f32; 4]]| q.iter().map(|v| v[1]).fold(0.0f32, f32::max);
+    // (The brightest are also drawn broader, their light spread over it, so their
+    // peak rises less than their light.)
     assert!(
-        peak(&bright) > 3.0 * peak(&plain),
+        peak(&bright) > 2.0 * peak(&plain),
         "{} vs {}",
         peak(&bright),
         peak(&plain)

@@ -4,6 +4,7 @@
 //! "Home" is the frame centre at depth 0; positions are offsets from where each node
 //! naturally sits. The home camera sees exactly the 2D frame at depth 0.
 mod cloth;
+mod density;
 mod fluid;
 mod flutter;
 mod grid;
@@ -258,6 +259,22 @@ pub struct Volume {
     /// Steps along each ray through it in the viewer and in output renders.
     pub preview_steps: u32,
     pub final_steps: u32,
+    /// How strongly finer noise breaks it up where the camera is near (0 to 1).
+    pub fine_detail: f32,
+    /// Glow is its brightness where thick (light given off follows its density).
+    pub glow_by_thickness: bool,
+    /// The share of its room its noise leaves gas in (1: all).
+    pub coverage: f32,
+    /// How brightly it glows its own colours where the scene's lights reach it.
+    pub lit_glow: f32,
+    /// How far a slow noise turns its glow's hues from place to place (0 to 1).
+    pub hue_spread: f32,
+    /// Spiral arms (0: none), their pitch (degrees), width (share of the room between
+    /// arms) and the gas left between them (share).
+    pub arms: u32,
+    pub arm_pitch: f32,
+    pub arm_width: f32,
+    pub between_arms: f32,
     /// The grid read from its file that fills its box (`volume_grid_by_id`), in place of
     /// its shape and noise; None: none.
     pub grid: Option<u64>,
@@ -1225,6 +1242,15 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 heart_colour: v.heart_colour.at(time)?.map(|c| c.max(0.0)),
                 preview_steps: v.preview_steps,
                 final_steps: v.final_steps,
+                fine_detail: v.fine_detail.at(time)?.clamp(0.0, 1.0),
+                glow_by_thickness: v.glow_by_thickness,
+                coverage: v.coverage.at(time)?.clamp(0.0, 1.0),
+                lit_glow: v.lit_glow.at(time)?.max(0.0),
+                hue_spread: v.hue_spread.at(time)?.clamp(0.0, 1.0),
+                arms: v.arms.min(8),
+                arm_pitch: v.arm_pitch.at(time)?.clamp(3.0, 80.0),
+                arm_width: v.arm_width.at(time)?.clamp(0.05, 1.0),
+                between_arms: v.between_arms.at(time)?.clamp(0.0, 1.0),
                 grid: if v.file.is_empty() {
                     None
                 } else {

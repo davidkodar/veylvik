@@ -62,3 +62,42 @@ pub fn surround_lights(
         result: json!({"render":render,"rig":merged,"hint":"Four editable softboxes; existing lighting is preserved. Adjust their intensity to balance the scene."}),
     })
 }
+/// Dark surroundings for a Render scene, as in space: an Environment that gives no light
+/// (without one the scene stands in a studio, whose light fills any gas), merged into its
+/// scene as one undo step.
+pub fn dark_surroundings(doc: &Composition, render: NodeId) -> Result<crate::authoring::Authored> {
+    let node = doc
+        .nodes
+        .get(&render)
+        .ok_or_else(|| Error("Render scene not found".into()))?;
+    if !matches!(node.operation, Operation::RenderScene(_)) {
+        return Err(Error(
+            "Select a Render scene node to make its surroundings dark".into(),
+        ));
+    }
+    let root = *node
+        .inputs
+        .get("scene")
+        .ok_or_else(|| Error("Render scene has no scene input".into()))?;
+    let mut scene = Scene::below(doc);
+    let dark = scene.add(
+        "Dark surroundings",
+        &ENVIRONMENT_3D,
+        json!({"intensity": c(0.0), "background": false}),
+        &[],
+    )?;
+    let merged = scene.merge("Scene in the dark", vec![root, dark])?;
+    let built = scene.built(
+        merged,
+        None,
+        vec![Command::Connect {
+            id: render,
+            input: "scene".into(),
+            source: Some(merged),
+        }],
+    );
+    Ok(crate::authoring::Authored {
+        commands: built.commands,
+        result: json!({"render": render, "environment": dark, "hint": "Nothing lights the scene now but its own lights and glowing gas."}),
+    })
+}

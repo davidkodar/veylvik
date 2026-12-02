@@ -381,6 +381,7 @@ impl Inspect for veylvik_document::nodes::Volume3d {
         })
         .response
         .on_hover_text("Set every setting for ready-made haze or smoke, scaled to this frame, keeping where it is; then adjust");
+        ui.weak("In space: on the Render scene choose Dark surroundings, or the studio round the scene lights the gas. Lower Coverage leaves clumps with clear space between them, which is what gives a flight through it depth.");
         ui.horizontal(|ui| {
             ui.label("File");
             cx.dirty |= ui
@@ -955,6 +956,13 @@ impl Inspect for RenderScene {
                 }
             }
         });
+        if ui
+            .button("Dark surroundings (space)")
+            .on_hover_text("Without an Environment the scene stands in a studio whose light fills any gas; this adds one that gives no light, so only the scene's own lights and glowing gas light it")
+            .clicked()
+        {
+            cx.ask(super::Request::DarkSurroundings);
+        }
         ui.weak("Films the scene on its Scene input. Camera 1 is the first camera in the scene; 0 is the home view that matches 2D. Occlusion shades the environment light where surfaces meet, so objects sit on the floor (0 = off).");
         use veylvik_document::nodes::ScenePass;
         // One choice of what it outputs: the picture, its depth, or another render pass.

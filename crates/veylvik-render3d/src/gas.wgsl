@@ -23,7 +23,7 @@ fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
 }
 fn gas_medium(k: u32) -> Medium {
     let b = MEDIUM_VEC4S * k;
-    var m = medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u], media[b + 10u], media[b + 11u]);
+    var m = medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u], media[b + 10u], media[b + 11u], media[b + 12u], media[b + 13u]);
     // Outside the quick look the noise is worked out where it is read.
     if gas.counts.z < 0.5 { m.field = -1.0; }
     return m;
@@ -40,13 +40,28 @@ fn gas_along_rays(@builtin(global_invocation_id) gid: vec3<u32>) {
     let ahead = -ray.z;
     let o = vec4<f32>(0.0, 0.0, 0.0, 1.0) * gas.camera;
     let d = normalize(vec4<f32>(ray, 0.0) * gas.camera);
+    // Its blocks are two pixels across.
+    medium_eye = o;
+    medium_pixel = 2.0 / f;
     let count = u32(gas.counts.x);
+    // Where along the ray each medium is, and its own step there: its stretch over as many
+    // steps as the gas it may hold needs (as the volume pass steps), so a thin dust cloud
+    // inside a wide faint haze is followed closely instead of falling between samples (which
+    // made stars behind it blink from frame to frame).
+    var spans: array<vec2<f32>, 64>;
+    var strides: array<f32, 64>;
     var start = 1.0e9;
     var end = 0.0;
     for (var k = 0u; k < count; k++) {
-        let span = medium_span(gas_medium(k), o, d);
+        let m = gas_medium(k);
+        var span = medium_span(m, o, d);
+        span.x = max(span.x, 0.0);
+        if m.sigma <= 0.0 { span = vec2<f32>(1.0, 0.0); }
+        spans[k] = span;
+        let thickest = medium_most(m) * max(span.y - span.x, 0.0);
+        strides[k] = max(span.y - span.x, 0.0) / max(gas.counts.y * clamp(thickest / 3.0, 0.05, 1.0), 16.0);
         if span.y > span.x {
-            start = min(start, max(span.x, 0.0));
+            start = min(start, span.x);
             end = max(end, span.y);
         }
     }
@@ -54,36 +69,51 @@ fn gas_along_rays(@builtin(global_invocation_id) gid: vec3<u32>) {
         along[index] = vec4<f32>(0.0);
         return;
     }
-    let steps = u32(gas.counts.y);
-    let step = (end - start) / f32(steps);
-    // The optical depth step by step, kept to find where its half lies.
+    // Twice along the same steps: the whole depth first, then where half of it is reached.
     var depth = 0.0;
     var first = -1.0;
     var last = start;
-    var sums: array<f32, 64>;
-    for (var s = 0u; s < steps; s++) {
-        let q = o + d * (start + step * (f32(s) + 0.5));
-        var sigma = 0.0;
-        for (var k = 0u; k < count; k++) { sigma += medium_density(gas_medium(k), q); }
-        if sigma > 0.0 {
-            if first < 0.0 { first = start + step * f32(s); }
-            last = start + step * f32(s + 1u);
+    var middle = start;
+    for (var pass_ = 0u; pass_ < 2u; pass_++) {
+        var t = start;
+        var running = 0.0;
+        for (var s = 0u; s < 1024u; s++) {
+            if t >= end { break; }
+            var step = 1.0e30;
+            var next = end;
+            for (var k = 0u; k < count; k++) {
+                let span = spans[k];
+                if span.y <= span.x { continue; }
+                if span.x <= t && t < span.y { step = min(step, strides[k]); next = min(next, span.y); }
+                else if span.x > t { next = min(next, span.x); }
+            }
+            if step >= 1.0e30 { t = next; continue; }
+            step = min(step, 0.08 * t + 1.0);
+            step = min(step, max(next - t, 1e-3));
+            let q = o + d * (t + 0.5 * step);
+            medium_along = step;
+            var sigma = 0.0;
+            for (var k = 0u; k < count; k++) { sigma += medium_density(gas_medium(k), q); }
+            if pass_ == 0u {
+                if sigma > 0.0 {
+                    if first < 0.0 { first = t; }
+                    last = t + step;
+                }
+                depth += sigma * step;
+            } else {
+                let before = running;
+                running += sigma * step;
+                if running >= 0.5 * depth {
+                    let part = clamp((0.5 * depth - before) / max(running - before, 1e-9), 0.0, 1.0);
+                    middle = t + step * part;
+                    break;
+                }
+            }
+            t += step;
         }
-        depth += sigma * step;
-        sums[s] = depth;
-    }
-    if depth <= 1e-5 || first < 0.0 {
-        along[index] = vec4<f32>(0.0);
-        return;
-    }
-    var middle = first;
-    for (var s = 0u; s < steps; s++) {
-        if sums[s] >= 0.5 * depth {
-            // Between this step's start and end, by how far its share reaches.
-            let before = select(0.0, sums[max(s, 1u) - 1u], s > 0u);
-            let part = clamp((0.5 * depth - before) / max(sums[s] - before, 1e-9), 0.0, 1.0);
-            middle = start + step * (f32(s) + part);
-            break;
+        if pass_ == 0u && (depth <= 1e-5 || first < 0.0) {
+            along[index] = vec4<f32>(0.0);
+            return;
         }
     }
     along[index] = vec4<f32>(first * ahead, middle * ahead, last * ahead, depth);

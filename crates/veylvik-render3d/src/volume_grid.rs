@@ -82,6 +82,7 @@ fn key(m: &Medium, slab: Slab) -> u64 {
             m.wisps,
             m.swirl,
             m.swirl_falloff,
+            m.coverage,
         ]
         .map(f32::to_bits),
     );
@@ -134,7 +135,10 @@ impl Engine {
         encoder: &mut wgpu::CommandEncoder,
         scene: &veylvik_scene::Scene,
         quick: bool,
-    ) -> Result<(Vec<[[f32; 4]; 12]>, wgpu::TextureView)> {
+    ) -> Result<(
+        Vec<[[f32; 4]; veylvik_trace::MEDIUM_VEC4S]>,
+        wgpu::TextureView,
+    )> {
         let mut media: Vec<(Medium, Option<std::sync::Arc<veylvik_scene::VolumeGrid>>)> =
             Vec::new();
         for v in &scene.volumes {
@@ -188,7 +192,8 @@ impl Engine {
         for (slab, &i) in slabs.iter().zip(&noisy) {
             media[i].0.field = Some(*slab);
         }
-        let packed: Vec<[[f32; 4]; 12]> = media.iter().filter_map(|m| m.0.packed()).collect();
+        let packed: Vec<[[f32; 4]; veylvik_trace::MEDIUM_VEC4S]> =
+            media.iter().filter_map(|m| m.0.packed()).collect();
         let stale: Vec<(usize, usize, u64)> = noisy
             .iter()
             .enumerate()

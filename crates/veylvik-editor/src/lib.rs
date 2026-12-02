@@ -2556,6 +2556,7 @@ impl Studio {
             .and_then(|id| self.project.document.snapshot().nodes.get(id))
             .map(|n| n.label.clone());
         let focus_objects = scene_focus::objects(self.project.document.snapshot());
+        let volumes = scene_focus::volumes(self.project.document.snapshot());
         let scene_things = scene_focus::things(self.project.document.snapshot());
         let focus_targets = scene_focus::targets(self.project.document.snapshot());
         let particle_systems: Vec<_> = self
@@ -2595,6 +2596,7 @@ impl Studio {
                 .filter(|p| p.node == self.draft.id)
                 .map(|p| p.field),
             objects: &focus_objects,
+            volumes: &volumes,
             things: &scene_things,
             systems: &particle_systems,
             targets: &focus_targets,

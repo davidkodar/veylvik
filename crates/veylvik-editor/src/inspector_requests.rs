@@ -38,6 +38,10 @@ impl Studio {
                 self.surround_lights(warm, dirty);
                 return true;
             }
+            Request::DarkSurroundings => {
+                self.dark_surroundings(dirty);
+                return true;
+            }
             Request::LayClothFlat => {
                 self.lay_cloth_flat(dirty);
                 return true;
@@ -174,6 +178,25 @@ impl Studio {
                 self.tell("Laid the sheet flat to drape");
             }
             Err(e) => self.fail(e),
+        }
+    }
+    fn dark_surroundings(&mut self, dirty: bool) {
+        if self.draft_dirty || dirty {
+            self.status = "Apply or revert the inspector before changing the surroundings".into();
+            return;
+        }
+        match veylvik_presets::dark_surroundings(self.project.document.snapshot(), self.draft.id)
+            .and_then(|dark| {
+                self.project
+                    .apply(&dark.commands)
+                    .map_err(|e| veylvik_document::Error(e.to_string()))
+            }) {
+            Ok(_) => {
+                self.refresh_draft();
+                self.request_preview();
+                self.status = "The scene's surroundings are dark now, as in space".into();
+            }
+            Err(e) => self.status = e.to_string(),
         }
     }
     fn surround_lights(&mut self, warm: bool, dirty: bool) {

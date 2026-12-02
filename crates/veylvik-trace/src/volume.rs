@@ -1,6 +1,8 @@
 //! Volumes (smoke, mist, haze) as both renderers read them: one medium in eight vec4s for the shared `volume.wgsl`, which says what the medium is at any point.
 use crate::scene::Mat4;
 
+/// How many vec4s one medium takes (MEDIUM_VEC4S in the WGSL).
+pub const MEDIUM_VEC4S: usize = 14;
 /// The shared WGSL: a medium's density, edges, noise and phase function (no bindings).
 pub const VOLUME_WGSL: &str = include_str!("volume.wgsl");
 /// What a volume fills.
@@ -54,13 +56,29 @@ pub struct Medium {
     /// Its densities come from a file's grid: its glow is coloured by how dense it is,
     /// not by how far in it is.
     pub from_file: bool,
+    /// How strongly finer noise breaks it up where the camera is near (0 to 1).
+    pub fine: f32,
+    /// Glow is its brightness where thick (light given off follows its density).
+    pub glow_by_thickness: bool,
+    /// The share of its room its noise leaves gas in (1: all).
+    pub coverage: f32,
+    /// How brightly it glows its own colours where the scene's lights reach it.
+    pub lit_glow: f32,
+    /// How far a slow noise turns its glow's hues from place to place (0 to 1).
+    pub hue_spread: f32,
+    /// Spiral arms gathering its gas in its own x-z plane (0: none), their pitch
+    /// (degrees), width (share of the room between arms) and the gas between them.
+    pub arms: u32,
+    pub arm_pitch: f32,
+    pub arm_width: f32,
+    pub between_arms: f32,
     /// Its slab in the renderer's baked grid of densities (see `medium_field` in the
     /// WGSL), or None when its density is worked out at each point.
     pub field: Option<Slab>,
 }
 impl Medium {
-    /// The twelve vec4s `medium_of` reads, or None when its placing cannot be undone (flat).
-    pub fn packed(&self) -> Option<[[f32; 4]; 12]> {
+    /// The vec4s `medium_of` reads, or None when its placing cannot be undone (flat).
+    pub fn packed(&self) -> Option<[[f32; 4]; MEDIUM_VEC4S]> {
         let to_box = crate::scene::affine_inverse(&self.world)?;
         let shape = match self.shape {
             Shape::Box => 0.0,
@@ -107,14 +125,28 @@ impl Medium {
             [
                 self.swirl,
                 self.swirl_falloff.clamp(0.05, 16.0),
-                f32::from(u8::from(self.from_file)),
-                0.0,
+                // Flags: 1 a file's grid, 2 glow by thickness.
+                f32::from(u8::from(self.from_file) | u8::from(self.glow_by_thickness) << 1),
+                self.fine.clamp(0.0, 1.0),
             ],
             [
                 self.heart_colour[0],
                 self.heart_colour[1],
                 self.heart_colour[2],
+                self.coverage.clamp(0.0, 1.0),
+            ],
+            [
+                self.lit_glow.max(0.0),
+                self.hue_spread.clamp(0.0, 1.0),
                 0.0,
+                0.0,
+            ],
+            [
+                self.arms.min(8) as f32,
+                // How fast the arms turn with the log of the radius.
+                1.0 / self.arm_pitch.clamp(3.0, 80.0).to_radians().tan(),
+                self.arm_width.clamp(0.05, 1.0),
+                self.between_arms.clamp(0.0, 1.0),
             ],
         ])
     }

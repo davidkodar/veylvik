@@ -23,7 +23,7 @@ impl Look {
         else {
             return;
         };
-        *node = fresh;
+        *node = *fresh;
         node.placement = placement;
         node.seed = seed;
         node.shape = self.shape;

@@ -4,7 +4,7 @@ pub mod examples;
 mod gold_title;
 mod surround_lights;
 pub mod tools;
-pub use surround_lights::surround_lights;
+pub use surround_lights::{dark_surroundings, surround_lights};
 pub mod particles;
 pub mod showcase;
 pub mod title_style;
