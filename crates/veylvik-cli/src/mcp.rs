@@ -237,6 +237,7 @@ impl Session {
                     region,
                     scene_view: None,
                     scene_reflections: false,
+                    scene_quick: false,
                 },
                 &inputs,
             )?;
@@ -249,6 +250,7 @@ impl Session {
                     region,
                     scene_view: None,
                     scene_reflections: false,
+                    scene_quick: false,
                 },
                 &inputs,
             )?

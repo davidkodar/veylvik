@@ -586,6 +586,10 @@ pub struct RenderRequest {
     /// colour of its own, instead of the picture: the editor's view for placing lights.
     /// Never set for output renders.
     pub scene_reflections: bool,
+    /// Draws volumes from their densities baked into a grid instead of working the
+    /// noise out at every step: much quicker, the finest wisps a little softer. The
+    /// editor's viewer and its playback; never set for output renders.
+    pub scene_quick: bool,
 }
 impl RenderRequest {
     pub fn full(time: Time) -> Self {
@@ -594,6 +598,7 @@ impl RenderRequest {
             region: None,
             scene_view: None,
             scene_reflections: false,
+            scene_quick: false,
         }
     }
 }

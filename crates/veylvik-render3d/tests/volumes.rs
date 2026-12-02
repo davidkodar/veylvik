@@ -129,13 +129,14 @@ fn haze_glows_where_lit_and_is_dark_in_an_objects_shadow() {
 /// A volume that only swallows light (no scene lights reach it), glowing `glow`; with
 /// `wisps`, broken by noise drawn out into filaments.
 fn glowing(renderer: &Renderer, quality: SceneQuality, glow: f32) -> Vec<[f32; 4]> {
-    glowing_with(renderer, quality, glow, None)
+    glowing_with(renderer, quality, glow, None, false)
 }
 fn glowing_with(
     renderer: &Renderer,
     quality: SceneQuality,
     glow: f32,
     wisps: Option<f32>,
+    quick: bool,
 ) -> Vec<[f32; 4]> {
     let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
     let mut gas = op(&VOLUME_3D);
@@ -165,7 +166,10 @@ fn glowing_with(
     renderer
         .render_frame(
             &Plan::compile(&doc).unwrap(),
-            RenderRequest::full(Time::new(0, 1).unwrap()),
+            RenderRequest {
+                scene_quick: quick,
+                ..RenderRequest::full(Time::new(0, 1).unwrap())
+            },
             &ImageInputs::default(),
         )
         .unwrap()
@@ -210,9 +214,9 @@ fn a_glowing_volume_shines_by_itself_alike_in_the_preview_and_traced() {
 fn wispy_gas_is_drawn_out_alike_in_the_preview_and_traced() {
     let renderer = renderer();
     let whole = |p: &[[f32; 4]]| mean(p, 20, W - 20, 10, H - 10);
-    let puffs = glowing_with(&renderer, SceneQuality::Preview, 1.0, Some(0.0));
-    let wisps = glowing_with(&renderer, SceneQuality::Preview, 1.0, Some(1.0));
-    let traced = glowing_with(&renderer, SceneQuality::PathTraced, 1.0, Some(1.0));
+    let puffs = glowing_with(&renderer, SceneQuality::Preview, 1.0, Some(0.0), false);
+    let wisps = glowing_with(&renderer, SceneQuality::Preview, 1.0, Some(1.0), false);
+    let traced = glowing_with(&renderer, SceneQuality::PathTraced, 1.0, Some(1.0), false);
     let (a, b, c) = (whole(&puffs), whole(&wisps), whole(&traced));
     eprintln!("puffs {a:?}, wisps {b:?}, traced wisps {c:?}");
     // Drawn out, the gas is another shape: the picture changes a good deal.
@@ -226,5 +230,45 @@ fn wispy_gas_is_drawn_out_alike_in_the_preview_and_traced() {
     assert!(
         (b[0] - c[0]).abs() < 0.15 * c[0],
         "preview {b:?} vs traced {c:?}"
+    );
+}
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn the_viewers_quick_volumes_look_as_the_full_ones_and_output_renders_never_bake() {
+    let baking = renderer();
+    // A second engine that never bakes.
+    let never = renderer();
+    let engine = Arc::new(veylvik_render3d::Engine::new(never.device()));
+    engine
+        .bake_volumes
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    never.set_scene_renderer(engine);
+    let exact = glowing_with(&never, SceneQuality::Preview, 1.0, Some(1.0), false);
+    // An output render (not quick) is worked out in full: the very same picture.
+    let output = glowing_with(&baking, SceneQuality::Preview, 1.0, Some(1.0), false);
+    assert!(output == exact, "an output render used the baked grid");
+    // The viewer's quick look, from the grid: the same gas, a little softer.
+    let quick = glowing_with(&baking, SceneQuality::Preview, 1.0, Some(1.0), true);
+    assert!(quick != exact, "the viewer did not use the grid");
+    let whole = |p: &[[f32; 4]]| mean(p, 20, W - 20, 10, H - 10);
+    let (a, b) = (whole(&quick), whole(&exact));
+    let near = quick
+        .iter()
+        .zip(&exact)
+        .filter(|(p, q)| (p[0] - q[0]).abs() < 0.1 * q[0].max(0.05))
+        .count();
+    eprintln!(
+        "quick {a:?}, exact {b:?}, {near} of {} pixels within a tenth",
+        quick.len()
+    );
+    assert!((a[0] - b[0]).abs() < 0.03 * b[0], "{a:?} vs {b:?}");
+    assert!(near > quick.len() * 9 / 10, "{near}");
+    // Path traced is always worked out in full, quick or not.
+    let traced_quick = glowing_with(&baking, SceneQuality::PathTraced, 1.0, Some(1.0), true);
+    let traced_exact = glowing_with(&never, SceneQuality::PathTraced, 1.0, Some(1.0), true);
+    assert!(
+        traced_quick == traced_exact,
+        "a traced picture used the baked grid"
     );
 }

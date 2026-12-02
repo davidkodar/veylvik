@@ -6,7 +6,8 @@ pub(super) fn run(cx: &mut super::PassCx<'_, '_>) -> Result<()> {
     let (plan, at_pass, scheduled, time, inputs) = (cx.plan, cx.at, cx.pass, cx.time, cx.inputs);
     let (buffers, sources, ids, visible, byte_size) =
         (cx.buffers, cx.sources, cx.ids, cx.visible, cx.byte_size);
-    let (scene_view, scene_reflections) = (cx.scene_view, cx.scene_reflections);
+    let (scene_view, scene_reflections, scene_quick) =
+        (cx.scene_view, cx.scene_reflections, cx.scene_quick);
     let encoder: &mut wgpu::CommandEncoder = &mut *cx.encoder;
     let resources = &mut *cx.resources;
     let made = &mut *cx.made;
@@ -114,6 +115,7 @@ pub(super) fn run(cx: &mut super::PassCx<'_, '_>) -> Result<()> {
             height: plan.height,
             depth: scene_hook::shows_depth(plan, scheduled.node),
             reflections: scene_reflections,
+            quick: scene_quick,
             images: &images,
             models: inputs.models(),
             splats: inputs.all_splats(),
@@ -159,6 +161,10 @@ pub(super) fn words(
     )?);
     if request.scene_reflections {
         words.push(4);
+    }
+    // A quick picture's volumes come from a coarser grid: another picture.
+    if request.scene_quick {
+        words.push(5);
     }
     if let Some(view) = request.scene_view {
         words.push(3);

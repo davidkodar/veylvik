@@ -257,6 +257,7 @@ fn a_free_view_films_the_scene_without_changing_it() {
                 RenderRequest {
                     scene_view: view,
                     scene_reflections: false,
+                    scene_quick: false,
                     ..RenderRequest::full(Time::new(0, 1).unwrap())
                 },
                 &inputs,
@@ -310,6 +311,7 @@ fn the_preview_scheduler_shows_the_free_view_not_a_cached_frame() {
                 RenderRequest {
                     scene_view: view,
                     scene_reflections: false,
+                    scene_quick: false,
                     ..RenderRequest::full(Time::new(0, 1).unwrap())
                 },
                 inputs.clone(),

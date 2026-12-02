@@ -102,6 +102,8 @@ pub struct Job<'a> {
     pub splats: Option<SplatBuffers<'a>>,
     /// The scene's volumes, each `crate::Medium::packed`.
     pub media: &'a [[[f32; 4]; 10]],
+    /// The grid their baked densities are in (None: none baked).
+    pub field: Option<&'a wgpu::TextureView>,
 }
 /// Gaussian splats on the GPU: 16 floats each (place and opacity, size, turn, colour), and
 /// their spherical harmonics past the first, as surfaces' `SplatColour` places them.
@@ -134,6 +136,8 @@ pub struct Tracer {
     sky_down: wgpu::ComputePipeline,
     sky_layout: wgpu::BindGroupLayout,
     denoiser: crate::denoise::Denoiser,
+    /// A one-voxel grid of densities, for renders whose volumes have none baked.
+    pub(crate) empty_field: wgpu::TextureView,
 }
 /// The table: 256 x 128 running shares, 128 row shares and the sum (sky_table.wgsl). It
 /// heads the pictures' buffer, padded to whole vec4s.
@@ -312,6 +316,17 @@ impl Tracer {
         entries.push(storage(6, false));
         entries.push(storage(7, true));
         entries.push(storage(8, true));
+        // Volumes' baked densities (volume.wgsl's `medium_grid`): read voxel by voxel.
+        entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 9,
+            visibility: wgpu::ShaderStages::COMPUTE,
+            ty: wgpu::BindingType::Texture {
+                sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                view_dimension: wgpu::TextureViewDimension::D3,
+                multisampled: false,
+            },
+            count: None,
+        });
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("path tracer"),
             entries: &entries,
@@ -365,6 +380,22 @@ impl Tracer {
             sky_down: sky("sky_down"),
             sky_layout,
             denoiser: crate::denoise::Denoiser::new(device),
+            empty_field: device
+                .create_texture(&wgpu::TextureDescriptor {
+                    label: Some("no volume grid"),
+                    size: wgpu::Extent3d {
+                        width: 1,
+                        height: 1,
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D3,
+                    format: wgpu::TextureFormat::R32Float,
+                    usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                })
+                .create_view(&Default::default()),
         }
     }
     /// GPU bytes kept between frames (the meshes' geometry, the denoiser's buffers).
@@ -398,6 +429,7 @@ impl Tracer {
             blend,
             splats,
             media,
+            field,
         } = job;
         if let Some(look) = looks.iter().find(|l| l.lighting.len() != LOOK_LIGHTING) {
             return Err(format!(
@@ -519,6 +551,7 @@ impl Tracer {
                 }),
             },
             &pictures,
+            field.unwrap_or(&self.empty_field),
         );
         // The environment's table, made again each frame (a few hundred thousand texel
         // reads): the environment may be another picture, or the same one changed.
@@ -635,6 +668,7 @@ impl Tracer {
         environment: &wgpu::Buffer,
         out: wgpu::BindingResource<'_>,
         pictures: &wgpu::Buffer,
+        field: &wgpu::TextureView,
     ) -> wgpu::BindGroup {
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("path tracer"),
@@ -679,6 +713,10 @@ impl Tracer {
                 wgpu::BindGroupEntry {
                     binding: 8,
                     resource: pictures.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 9,
+                    resource: wgpu::BindingResource::TextureView(field),
                 },
             ],
         })

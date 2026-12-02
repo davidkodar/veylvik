@@ -336,6 +336,11 @@ impl<F: Send + 'static> PreviewScheduler<F> {
         request: RenderRequest,
         inputs: ImageInputs,
     ) -> Result<PreviewTicket> {
+        // Everything the viewer shows, and prepares to play, takes the quick way.
+        let request = RenderRequest {
+            scene_quick: true,
+            ..request
+        };
         let generation = self.worker.submit(Job {
             revision,
             plan,
@@ -367,7 +372,10 @@ impl<F: Send + 'static> PreviewScheduler<F> {
             .map(|time| Job {
                 revision,
                 plan: plan.clone(),
-                request: RenderRequest::full(time),
+                request: RenderRequest {
+                    scene_quick: true,
+                    ..RenderRequest::full(time)
+                },
                 inputs: inputs.clone(),
                 look: Some(look),
                 background: true,

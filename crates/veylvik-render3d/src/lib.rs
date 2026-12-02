@@ -7,6 +7,7 @@ mod resources;
 mod setup;
 mod shadow;
 mod traced;
+mod volume_grid;
 mod volumes;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -150,6 +151,15 @@ pub struct Engine {
     splat_programs: std::sync::OnceLock<veylvik_splat::Renderer>,
     /// The volume pass (volumes.rs), made on first use.
     volume_pass: std::sync::OnceLock<wgpu::ComputePipeline>,
+    /// Baking volumes' densities into their grid (volume_grid.rs), made on first use.
+    bake_pass: std::sync::OnceLock<wgpu::ComputePipeline>,
+    /// A one-voxel grid for scenes with nothing to bake.
+    empty_grid: std::sync::OnceLock<wgpu::TextureView>,
+    /// The volumes' baked densities, kept between frames.
+    volume_grid: Mutex<Option<volume_grid::Grid>>,
+    /// Whether noisy volumes are baked into the grid (on) or worked out at every step
+    /// (off: slower, for comparing the two).
+    pub bake_volumes: std::sync::atomic::AtomicBool,
     #[allow(clippy::type_complexity)]
     splat_sets: Mutex<
         Vec<(
@@ -433,6 +443,7 @@ impl SceneRenderer for Engine {
             + particles
             + splats
             + self.traced_bytes()
+            + self.grid_bytes()
     }
     fn release(&self) {
         if let Ok(mut kept) = self.targets.lock() {
@@ -463,6 +474,7 @@ impl SceneRenderer for Engine {
             sets.clear();
         }
         self.release_traced();
+        self.release_grid();
     }
     fn render(&self, job: SceneJob<'_>) -> Result<()> {
         // A render pass is cast by the tracer, whichever the quality.
@@ -1295,6 +1307,7 @@ impl Engine {
                     shadow_maps: &maps.array,
                     shadow_sampler: &maps.sampler,
                     strength,
+                    quick: job.quick,
                 },
             )?
         };

@@ -1963,6 +1963,16 @@ and `colour`.
   scatters many times, and the volume shades objects behind it from the lights and
   is seen in reflections and through glass. At most 64 volumes a scene; a keyed
   drift speed applies to the whole time so far, not from the key on.
+  In Studio's viewer (and the playback it prepares) a volume with Noise is drawn the
+  quick way: its density is baked into a grid of voxels shaped like its box, about as
+  fine every way and no finer than half its finest noise layer (all volumes' grids
+  together at most 32 million voxels, 128 MiB, counted in the GPU budget and let go
+  when memory is short), baked again only when its shape, noise or drift changes, and
+  each step of a ray reads the grid instead of working out layers of noise. That is
+  several times faster (a wispy nebula: about 13 ms a 1080p frame against 75), and the
+  finest wisps are a little softer. Output renders (export, render queue, command
+  line, MCP, a host's clips) and path tracing always work the noise out in full, so
+  what is exported is exactly what it was.
 - **Flutter**: waves through everything on its Scene input, as a banner or a
   sheet of cloth moves in wind. Waves travel along each shape's own x, left to
   right, swinging its surface out of its plane by **Amplitude** pixels, a crest

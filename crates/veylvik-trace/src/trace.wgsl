@@ -54,6 +54,11 @@ const DOWN: u32 = 128u;
 // The environment as a table to draw directions from (sky_table.wgsl), then every
 // picture surfaces read, one after another; their places are in `data`.
 @group(0) @binding(8) var<storage, read> pictures: array<vec4<f32>>;
+// Volumes' baked densities, slab after slab (volume.wgsl's `medium_grid`).
+@group(0) @binding(9) var field_grid: texture_3d<f32>;
+fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
+    return medium_grid(field_grid, m, q);
+}
 const UNLIT: u32 = 1u;
 const CATCHER: u32 = 2u;
 const CARD: u32 = 4u;

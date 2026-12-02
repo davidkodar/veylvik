@@ -112,6 +112,7 @@ fn trace_into(
             blend: 1.0,
             splats: None,
             media: &[],
+            field: None,
         })
         .unwrap();
     queue.submit([encoder.finish()]);

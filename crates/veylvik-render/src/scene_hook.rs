@@ -66,6 +66,8 @@ pub struct SceneJob<'a> {
     pub depth: bool,
     /// Paint each light's reflection in a colour of its own instead of the picture.
     pub reflections: bool,
+    /// Volumes from their baked grid (`RenderRequest::scene_quick`); never when traced.
+    pub quick: bool,
     /// Imported models by file path (`Geometry::Model { path }`).
     pub models: &'a std::collections::BTreeMap<String, std::sync::Arc<veylvik_scene::Model>>,
     /// Gaussian splats by file path (`Geometry::Splats { path }`).

@@ -167,6 +167,7 @@ fn export(
                 region: Some(region),
                 scene_view: None,
                 scene_reflections: false,
+                scene_quick: false,
             },
             &inputs,
         )?;
@@ -185,6 +186,7 @@ fn export(
                         region: Some(region),
                         scene_view: None,
                         scene_reflections: false,
+                        scene_quick: false,
                     },
                     inputs,
                 )?;

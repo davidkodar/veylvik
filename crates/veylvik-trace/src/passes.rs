@@ -151,6 +151,7 @@ impl Tracer {
                 size: wgpu::BufferSize::new(pixels * 16),
             }),
             &pictures,
+            &self.empty_field,
         );
         let pipeline = self.pass_pipeline(device);
         let mut compute = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {

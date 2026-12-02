@@ -1,5 +1,5 @@
 //! Volumes (smoke, mist, haze) in the interactive renderer: after the solids, a pass steps each pixel's camera ray through the media to the nearest solid (volume_pass.wgsl), with the same medium the path tracer reads (veylvik-trace's volume.wgsl).
-use crate::{Engine, error};
+use crate::Engine;
 use veylvik_render::Result;
 use veylvik_trace::{Medium, VolumeShape};
 
@@ -32,16 +32,8 @@ pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
         glow_colour: v.glow_colour,
         core_colour: v.core_colour,
         wisps: v.wisps,
+        field: None,
     }
-}
-/// The scene's media packed for the shared WGSL, those whose placing can be undone.
-pub(crate) fn packed(scene: &veylvik_scene::Scene) -> Vec<[f32; 4]> {
-    scene
-        .volumes
-        .iter()
-        .filter_map(|v| medium(v).packed())
-        .flatten()
-        .collect()
 }
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -61,6 +53,8 @@ pub(crate) struct Behind<'a> {
     pub shadow_maps: &'a wgpu::TextureView,
     pub shadow_sampler: &'a wgpu::Sampler,
     pub strength: f32,
+    /// The viewer's quick look: noisy volumes from their baked grid.
+    pub quick: bool,
 }
 impl Engine {
     fn volume_pipeline(&self, device: &wgpu::Device) -> &wgpu::ComputePipeline {
@@ -101,14 +95,15 @@ impl Engine {
         [width, height]: [u32; 2],
         behind: Behind<'_>,
     ) -> Result<Option<wgpu::TextureView>> {
-        let media = packed(scene);
+        if scene.volumes.is_empty() {
+            return Ok(None);
+        }
+        let (media, grid) = self.media(device, queue, encoder, scene, behind.quick)?;
         if media.is_empty() {
             return Ok(None);
         }
-        let count = media.len() / 8;
-        if count > 64 {
-            return Err(error("a scene may hold at most 64 volumes"));
-        }
+        let count = media.len();
+        let media: Vec<[f32; 4]> = media.into_iter().flatten().collect();
         let pipeline = self.volume_pipeline(device);
         let fogged = device
             .create_texture(&wgpu::TextureDescriptor {
@@ -200,6 +195,10 @@ impl Engine {
                 wgpu::BindGroupEntry {
                     binding: 4,
                     resource: media.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::TextureView(&grid),
                 },
             ],
         });

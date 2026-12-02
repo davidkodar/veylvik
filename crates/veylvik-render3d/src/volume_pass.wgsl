@@ -16,6 +16,12 @@ struct Fog {
 @group(1) @binding(2) var fog_depth: texture_depth_multisampled_2d;
 @group(1) @binding(3) var fogged: texture_storage_2d<rgba16float, write>;
 @group(1) @binding(4) var<storage, read> media: array<vec4<f32>>;
+@group(1) @binding(5) var field_grid: texture_3d<f32>;
+
+// A medium's baked density (volume.wgsl's `medium_grid` over this pass's grid).
+fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
+    return medium_grid(field_grid, m, q);
+}
 
 fn medium_at(k: u32) -> Medium {
     let b = MEDIUM_VEC4S * k;

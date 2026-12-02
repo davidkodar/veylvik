@@ -11,6 +11,13 @@ pub enum Shape {
     /// Lying on the bottom of the box (+y is down), thinning upwards.
     Ground,
 }
+/// Where a medium's baked densities are in a renderer's grid: the slab's first voxel
+/// along z and its voxels along x, y and z (at most 1023 each).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Slab {
+    pub z: u32,
+    pub cells: [u32; 3],
+}
 /// A medium filling a box placed in the world.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Medium {
@@ -38,6 +45,9 @@ pub struct Medium {
     pub core_colour: [f32; 3],
     /// How far its noise is drawn out into filaments and sheets (0 to 1).
     pub wisps: f32,
+    /// Its slab in the renderer's baked grid of densities (see `medium_field` in the
+    /// WGSL), or None when its density is worked out at each point.
+    pub field: Option<Slab>,
 }
 impl Medium {
     /// The ten vec4s `medium_of` reads, or None when its placing cannot be undone (flat).
@@ -67,9 +77,12 @@ impl Medium {
                 self.noise_size.max(1e-3),
                 self.detail.clamp(1.0, 6.0),
                 f32::from_bits(self.seed),
-                0.0,
+                f32::from_bits(self.field.map_or(0, |s| {
+                    let [x, y, z] = s.cells.map(|c| c.min(1023));
+                    x | y << 10 | z << 20
+                })),
             ],
-            [dx, dy, dz, 0.0],
+            [dx, dy, dz, self.field.map_or(-1.0, |s| s.z as f32)],
             [
                 self.glow_colour[0],
                 self.glow_colour[1],

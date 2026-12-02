@@ -84,6 +84,7 @@ impl Renderer {
                     region: request.region,
                     scene_view: None,
                     scene_reflections: false,
+                    scene_quick: request.scene_quick,
                 },
                 inputs,
             )?;

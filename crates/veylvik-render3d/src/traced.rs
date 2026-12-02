@@ -313,12 +313,8 @@ impl Engine {
             }
             (None, None) => None,
         };
-        // The scene's volumes, as the preview reads them.
-        let media: Vec<[[f32; 4]; 10]> = scene
-            .volumes
-            .iter()
-            .filter_map(|v| crate::volumes::medium(v).packed())
-            .collect();
+        // The scene's volumes, their noise worked out in full (a traced picture is final).
+        let (media, field) = self.media(device, queue, encoder, scene, false)?;
         let textures: Vec<Texture<'_>> = pictures
             .iter()
             .map(|(buffer, width, height)| Texture {
@@ -386,6 +382,7 @@ impl Engine {
                 blend,
                 splats: splat_buffers,
                 media: &media,
+                field: Some(&field),
             })
             .map_err(error)
     }

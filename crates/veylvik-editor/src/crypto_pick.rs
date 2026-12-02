@@ -25,6 +25,7 @@ pub fn object_at(
                 }),
                 scene_view: None,
                 scene_reflections: false,
+                scene_quick: false,
             },
             inputs,
         )

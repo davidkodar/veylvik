@@ -23,8 +23,12 @@ struct Medium {
     noise_size: f32,
     detail: f32,
     seed: u32,
-    // How far the noise has drifted, in the box frame.
+    // How far the noise has drifted, in the box frame; where its slab of the renderer's
+    // baked grid starts along z (`medium_field`), or below 0 when it has none and is worked
+    // out at each point; the slab's voxels along x, y and z.
     drift: vec3<f32>,
+    field: f32,
+    cells: vec3<u32>,
     // The light it gives off where thin, with its strength; the colour of its densest parts.
     glow_colour: vec3<f32>,
     glow: f32,
@@ -32,8 +36,12 @@ struct Medium {
     // How far its noise is drawn out into filaments and sheets (0 to 1).
     wisps: f32,
 }
+// A slab's voxels along x, y and z, ten bits each.
+fn medium_cells(packed: u32) -> vec3<u32> {
+    return vec3<u32>(packed & 1023u, (packed >> 10u) & 1023u, (packed >> 20u) & 1023u);
+}
 fn medium_of(a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, a4: vec4<f32>, a5: vec4<f32>, a6: vec4<f32>, a7: vec4<f32>, a8: vec4<f32>, a9: vec4<f32>) -> Medium {
-    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a8.xyz, a8.w, a9.xyz, a9.w);
+    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a7.w, medium_cells(bitcast<u32>(a6.w)), a8.xyz, a8.w, a9.xyz, a9.w);
 }
 fn medium_local(m: Medium, p: vec3<f32>) -> vec3<f32> {
     return vec4<f32>(p, 1.0) * m.to_box;
@@ -94,8 +102,42 @@ fn medium_edge(m: Medium, q: vec3<f32>) -> f32 {
     if m.shape == 2u { return 1.0 - max(max(a.x, a.z), select(0.0, a.y, q.y < 0.0)); }
     return 1.0 - max(max(a.x, a.y), a.z);
 }
+// The extinction (per world unit) at world point `p`: from the renderer's baked grid
+// when the medium has a slab there (the viewer's quick look), else worked out here.
 fn medium_density(m: Medium, p: vec3<f32>) -> f32 {
     let q = medium_local(m, p);
+    if m.field >= 0.0 {
+        if any(abs(q) > m.half) { return 0.0; }
+        return m.sigma * medium_field(m, q);
+    }
+    return m.sigma * medium_shape(m, q);
+}
+// A medium's baked density share at point `q` of its own frame, read from its slab of
+// `grid` (slabs one after another along z, each voxel at the middle of its cell, as many
+// along each side as the medium's `cells`); blended between the eight nearest by hand
+// (the grid is 32-bit, which not every card filters).
+fn medium_grid(grid: texture_3d<f32>, m: Medium, q: vec3<f32>) -> f32 {
+    let n = vec3<f32>(m.cells);
+    let g = clamp((q / m.half * 0.5 + vec3<f32>(0.5)) * n - vec3<f32>(0.5), vec3<f32>(0.0), n - vec3<f32>(1.0));
+    let a = vec3<u32>(floor(g));
+    let b = min(a + vec3<u32>(1u), m.cells - vec3<u32>(1u));
+    let f = g - floor(g);
+    let z0 = u32(m.field);
+    let c000 = textureLoad(grid, vec3<u32>(a.x, a.y, z0 + a.z), 0).r;
+    let c100 = textureLoad(grid, vec3<u32>(b.x, a.y, z0 + a.z), 0).r;
+    let c010 = textureLoad(grid, vec3<u32>(a.x, b.y, z0 + a.z), 0).r;
+    let c110 = textureLoad(grid, vec3<u32>(b.x, b.y, z0 + a.z), 0).r;
+    let c001 = textureLoad(grid, vec3<u32>(a.x, a.y, z0 + b.z), 0).r;
+    let c101 = textureLoad(grid, vec3<u32>(b.x, a.y, z0 + b.z), 0).r;
+    let c011 = textureLoad(grid, vec3<u32>(a.x, b.y, z0 + b.z), 0).r;
+    let c111 = textureLoad(grid, vec3<u32>(b.x, b.y, z0 + b.z), 0).r;
+    let x0 = mix(mix(c000, c100, f.x), mix(c010, c110, f.x), f.y);
+    let x1 = mix(mix(c001, c101, f.x), mix(c011, c111, f.x), f.y);
+    return mix(x0, x1, f.z);
+}
+// How much of its density the medium has at point `q` of its own frame (0 to 2): its
+// shape, its edges' fade and its noise. What a renderer bakes into its grid.
+fn medium_shape(m: Medium, q: vec3<f32>) -> f32 {
     var edge: f32;
     var falloff = 1.0;
     if m.shape == 1u {
@@ -137,7 +179,7 @@ fn medium_density(m: Medium, p: vec3<f32>) -> f32 {
         // Filaments thin out towards the edge instead of ending at it.
         shaped *= mix(1.0, fade, m.wisps);
     }
-    return m.sigma * falloff * shaped;
+    return falloff * shaped;
 }
 // The most extinction anywhere in the volume (for drawing free paths through it).
 fn medium_most(m: Medium) -> f32 {
