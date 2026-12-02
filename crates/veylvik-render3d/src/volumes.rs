@@ -3,8 +3,8 @@ use crate::Engine;
 use veylvik_render::Result;
 use veylvik_trace::{Medium, VolumeShape};
 
-/// Steps along each camera ray through the media.
-const STEPS: f32 = 64.0;
+/// Steps along each camera ray through the media, at most.
+const STEPS_MOST: u32 = 512;
 
 /// A scene's volume as both renderers read it.
 pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
@@ -32,6 +32,9 @@ pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
         glow_colour: v.glow_colour,
         core_colour: v.core_colour,
         wisps: v.wisps,
+        swirl: v.swirl.to_radians(),
+        swirl_falloff: v.swirl_falloff,
+        heart_colour: v.heart_colour,
         field: None,
     }
 }
@@ -133,7 +136,20 @@ impl Engine {
                 count as f32,
                 behind.light_count as f32,
                 behind.strength,
-                STEPS,
+                // As many as the volume that asks for most (the viewer's or an output's).
+                scene
+                    .volumes
+                    .iter()
+                    .map(|v| {
+                        if behind.quick {
+                            v.preview_steps
+                        } else {
+                            v.final_steps
+                        }
+                    })
+                    .max()
+                    .unwrap_or(64)
+                    .clamp(8, STEPS_MOST) as f32,
             ],
         };
         let uniform = veylvik_render::filled(

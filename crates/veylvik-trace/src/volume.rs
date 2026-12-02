@@ -45,13 +45,19 @@ pub struct Medium {
     pub core_colour: [f32; 3],
     /// How far its noise is drawn out into filaments and sheets (0 to 1).
     pub wisps: f32,
+    /// How far its noise turns about its own y axis at its middle (radians), and how fast
+    /// that falls away towards its rim (1: evenly; more: only near the middle).
+    pub swirl: f32,
+    pub swirl_falloff: f32,
+    /// The colour its glow takes at its very heart.
+    pub heart_colour: [f32; 3],
     /// Its slab in the renderer's baked grid of densities (see `medium_field` in the
     /// WGSL), or None when its density is worked out at each point.
     pub field: Option<Slab>,
 }
 impl Medium {
-    /// The ten vec4s `medium_of` reads, or None when its placing cannot be undone (flat).
-    pub fn packed(&self) -> Option<[[f32; 4]; 10]> {
+    /// The twelve vec4s `medium_of` reads, or None when its placing cannot be undone (flat).
+    pub fn packed(&self) -> Option<[[f32; 4]; 12]> {
         let to_box = crate::scene::affine_inverse(&self.world)?;
         let shape = match self.shape {
             Shape::Box => 0.0,
@@ -94,6 +100,13 @@ impl Medium {
                 self.core_colour[1],
                 self.core_colour[2],
                 self.wisps.clamp(0.0, 1.0),
+            ],
+            [self.swirl, self.swirl_falloff.clamp(0.05, 16.0), 0.0, 0.0],
+            [
+                self.heart_colour[0],
+                self.heart_colour[1],
+                self.heart_colour[2],
+                0.0,
             ],
         ])
     }

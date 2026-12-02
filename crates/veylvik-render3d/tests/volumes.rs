@@ -138,6 +138,16 @@ fn glowing_with(
     wisps: Option<f32>,
     quick: bool,
 ) -> Vec<[f32; 4]> {
+    glowing_set(renderer, quality, glow, wisps, quick, |_| {})
+}
+fn glowing_set(
+    renderer: &Renderer,
+    quality: SceneQuality,
+    glow: f32,
+    wisps: Option<f32>,
+    quick: bool,
+    set: impl FnOnce(&mut Volume3d),
+) -> Vec<[f32; 4]> {
     let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
     let mut gas = op(&VOLUME_3D);
     if let Operation::Volume3d(v) = &mut gas {
@@ -154,6 +164,7 @@ fn glowing_with(
             v.noise_size = 60.0.into();
             v.wisps = wisps.into();
         }
+        set(v);
     }
     let gas = add(&mut doc, gas, &[]);
     let scene = add(&mut doc, op(&MERGE_SCENES), &[("scene", gas)]);
@@ -196,9 +207,9 @@ fn a_glowing_volume_shines_by_itself_alike_in_the_preview_and_traced() {
         let light = |c: [f32; 4]| c[0] + c[1] + c[2];
         assert!(light(lit) > 1.6 && light(lit) < 4.0, "{quality:?}: {lit:?}");
         assert!(lit[0] > dark[0] + 0.5, "{quality:?}: {dark:?} {lit:?}");
-        // Oxygen's teal towards the middle, hydrogen's red farther out.
+        // Its colour changes from the outskirts in (the heart is tested on its own).
         assert!(
-            lit[1] / lit[0] > outer[1] / outer[0] + 0.05,
+            (lit[1] / lit[0] - outer[1] / outer[0]).abs() > 0.03,
             "{quality:?}: middle {lit:?}, edge {outer:?}"
         );
         seen.push(lit[0]);
@@ -270,5 +281,51 @@ fn the_viewers_quick_volumes_look_as_the_full_ones_and_output_renders_never_bake
     assert!(
         traced_quick == traced_exact,
         "a traced picture used the baked grid"
+    );
+}
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn swirl_turns_the_gas_round_and_steps_and_the_heart_show() {
+    let renderer = renderer();
+    let p = SceneQuality::Preview;
+    let still = glowing_set(&renderer, p, 1.0, Some(0.0), false, |_| {});
+    let turned = glowing_set(&renderer, p, 1.0, Some(0.0), false, |v| {
+        v.swirl = 540.0.into();
+        v.swirl_falloff = 1.5.into();
+    });
+    let moved = still
+        .iter()
+        .zip(&turned)
+        .filter(|(a, b)| (a[0] - b[0]).abs() > 0.05)
+        .count();
+    assert!(moved > still.len() / 4, "swirl changes the gas: {moved}");
+    // The viewer's baked grid holds the swirl too.
+    let quick = glowing_set(&renderer, p, 1.0, Some(0.0), true, |v| {
+        v.swirl = 540.0.into();
+        v.swirl_falloff = 1.5.into();
+    });
+    let whole = |q: &[[f32; 4]]| mean(q, 20, W - 20, 10, H - 10);
+    let (a, b) = (whole(&quick), whole(&turned));
+    assert!((a[0] - b[0]).abs() < 0.03 * b[0], "{a:?} vs {b:?}");
+    // Fewer steps through the gas: another picture.
+    let few = glowing_set(&renderer, p, 1.0, Some(0.0), false, |v| v.final_steps = 8);
+    assert!(few != still, "final steps are used by output renders");
+    // A white-hot heart: the middle turns from teal towards white.
+    let hot = glowing_set(&renderer, p, 1.0, None, false, |v| {
+        v.size_x = 120.0.into();
+        v.size_y = 120.0.into();
+        v.heart_colour = [3.0, 3.0, 3.0].into();
+    });
+    let red = glowing_set(&renderer, p, 1.0, None, false, |v| {
+        v.size_x = 120.0.into();
+        v.size_y = 120.0.into();
+        v.heart_colour = [3.0, 0.3, 0.3].into();
+    });
+    let at = |q: &[[f32; 4]]| mean(q, W / 2 - 2, W / 2 + 2, H / 2 - 2, H / 2 + 2);
+    let (white, reddish) = (at(&hot), at(&red));
+    assert!(
+        white[2] / white[0] > reddish[2] / reddish[0] + 0.2,
+        "the heart's colour shows: {white:?} vs {reddish:?}"
     );
 }

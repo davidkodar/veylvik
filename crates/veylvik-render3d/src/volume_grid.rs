@@ -62,7 +62,18 @@ fn key(m: &Medium, slab: Slab) -> u64 {
     words.extend(slab.cells);
     words.extend(m.size.map(f32::to_bits));
     words.extend(m.drift.map(f32::to_bits));
-    words.extend([m.softness, m.noise, m.noise_size, m.detail, m.wisps].map(f32::to_bits));
+    words.extend(
+        [
+            m.softness,
+            m.noise,
+            m.noise_size,
+            m.detail,
+            m.wisps,
+            m.swirl,
+            m.swirl_falloff,
+        ]
+        .map(f32::to_bits),
+    );
     let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
     veylvik_render::fnv(&bytes, 0x005e_ed0f_9a1d)
 }
@@ -112,7 +123,7 @@ impl Engine {
         encoder: &mut wgpu::CommandEncoder,
         scene: &veylvik_scene::Scene,
         quick: bool,
-    ) -> Result<(Vec<[[f32; 4]; 10]>, wgpu::TextureView)> {
+    ) -> Result<(Vec<[[f32; 4]; 12]>, wgpu::TextureView)> {
         let mut media: Vec<Medium> = scene
             .volumes
             .iter()
@@ -152,7 +163,7 @@ impl Engine {
         for (slab, &i) in slabs.iter().zip(&noisy) {
             media[i].field = Some(*slab);
         }
-        let packed: Vec<[[f32; 4]; 10]> = media.iter().filter_map(Medium::packed).collect();
+        let packed: Vec<[[f32; 4]; 12]> = media.iter().filter_map(Medium::packed).collect();
         let stale: Vec<(usize, usize, u64)> = noisy
             .iter()
             .enumerate()

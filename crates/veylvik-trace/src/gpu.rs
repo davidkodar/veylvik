@@ -101,7 +101,7 @@ pub struct Job<'a> {
     /// The Gaussian splats SPLATS surfaces show, if any.
     pub splats: Option<SplatBuffers<'a>>,
     /// The scene's volumes, each `crate::Medium::packed`.
-    pub media: &'a [[[f32; 4]; 10]],
+    pub media: &'a [[[f32; 4]; 12]],
     /// The grid their baked densities are in (None: none baked).
     pub field: Option<&'a wgpu::TextureView>,
 }

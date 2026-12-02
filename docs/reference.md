@@ -1944,14 +1944,24 @@ and `colour`.
   filaments thin out towards the shape's edge so no outline shows; it costs about
   twice the noise. **Glow** makes it give off light itself, as a nebula's gas does, in
   proportion to how dense it is at each point: a slab 100 pixels thick at its density
-  glows about Glow bright. It glows **Core colour** towards its middle and **Glow
-  colour** farther out (by default oxygen's teal at a hot heart and hydrogen's red in
-  the outskirts). The glow needs no scene light, is dimmed by the medium in front of
+  glows about Glow bright. It glows **Glow colour** in its outskirts, **Core colour**
+  further in and **Heart colour** at its very middle (by default hydrogen's red,
+  oxygen's teal and a white-hot heart above 1 that blooms). The glow needs no scene light, is dimmed by the medium in front of
   it, lights nothing else, and is the same in the preview and path traced (there an
   unbiased estimate at every tentative step of the delta tracking). For a nebula:
   a large sphere with low Density, Absorption about 0.4, Noise 1, Wisps 1, Softness
   1 and a small Glow (0.1 to 0.3 for a few hundred pixels of depth), and a second,
-  thick, absorbing Volume with Wisps in front of it as a dark dust lane. The inspector's **Start from a look** sets every setting for
+  thick, absorbing Volume with Wisps in front of it as a dark dust lane. **Swirl**
+  turns the noise about the volume's own y axis by that many degrees at its middle,
+  less towards its rim by **Swirl falloff** (1 evenly, more only near the middle):
+  the noise is drawn round into spiral arms, as a galaxy's or a swirling disk's (a
+  flat sphere, its y size small, turned towards the camera; 300 to 500 degrees reads
+  as a galaxy, more as a storm). Key Swirl to set the arms turning. **Preview steps**
+  (default 64) and **Final steps** (default 128) are the steps along each pixel's ray
+  through the volumes in the viewer and in output renders, 8 to 512; the most any
+  volume in the scene asks for is used, and each ray's first step is spread by
+  interleaved gradient noise so too few steps show as fine, even grain. Path tracing
+  does not step. The inspector's **Start from a look** sets every setting for
   Ground mist, Sun-shaft haze, a Smoke puff or Dust, scaled to the frame and keeping
   where the volume is. Lights shine through it and objects shade it, so light shafts
   show through haze. In the preview each pixel's ray steps through the volumes up to

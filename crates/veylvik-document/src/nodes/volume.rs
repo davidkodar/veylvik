@@ -71,6 +71,25 @@ pub struct Volume3d {
     /// as glowing gas and torn smoke are.
     #[serde(default = "zero")]
     pub wisps: Scalar,
+    /// How far its noise turns about its own y axis at its middle, in degrees (0: none),
+    /// drawing it round into spiral arms as a galaxy's or a swirling disk's.
+    #[serde(default = "zero")]
+    pub swirl: Scalar,
+    /// How fast the swirl falls away from the middle towards the rim (1: evenly; more:
+    /// only near the middle).
+    #[serde(default = "one")]
+    pub swirl_falloff: Scalar,
+    /// The colour its glow takes at its very heart, past Core colour: white-hot round the
+    /// stars that light a nebula (above 1, it blooms).
+    #[serde(default = "heart_glow")]
+    pub heart_colour: Track3,
+    /// Steps along each ray through the volumes in the viewer (8 to 512).
+    #[serde(default = "sixty_four")]
+    pub preview_steps: u32,
+    /// Steps along each ray through the volumes in output renders (8 to 512); path
+    /// tracing does not step.
+    #[serde(default = "one_twenty_eight")]
+    pub final_steps: u32,
     /// Which noise; the same seed always gives the same clumps.
     #[serde(default)]
     pub seed: u32,
@@ -78,6 +97,18 @@ pub struct Volume3d {
 
 fn zero() -> Scalar {
     0.0.into()
+}
+fn one() -> Scalar {
+    1.0.into()
+}
+fn heart_glow() -> Track3 {
+    [1.8, 1.7, 1.5].into()
+}
+fn sixty_four() -> u32 {
+    64
+}
+fn one_twenty_eight() -> u32 {
+    128
 }
 fn thin_glow() -> Track3 {
     [1.0, 0.25, 0.3].into()
@@ -89,7 +120,7 @@ pub static VOLUME_3D: NodeType = NodeType {
     type_id: "volume_3d",
     version: 1,
     label: "Volume",
-    description: "Smoke, mist, haze or dust filling a shape in a 3D scene: a see-through medium that the scene's lights shine into and through, so it glows where it is lit, is dark where objects shade it (light shafts through haze) and dims what is behind it. Shape box fills a box size_x by size_y by size_z pixels, sphere the ellipsoid within it, and ground lies on the box's bottom and thins upwards over its height, as mist on a field. Density is how thick it is (light going 100 pixels through it is dimmed to e to the minus density); Colour is the colour of the light it scatters, and Absorption the share it swallows instead (0 white smoke, 1 black soot). Forward sets which way it scatters: up to 1 most light goes on the way it was going, so haze glows looking towards the light, 0 evenly, below 0 back. Noise breaks it into wisps and clumps, Noise size pixels across at the largest, with Detail layers of finer noise, drifting at drift_x, drift_y and drift_z pixels a second; Softness fades it in from its edges; Seed picks the noise. Wisps (0 to 1) draws the noise out into stretched filaments and sheets instead of puffs, as glowing gas and torn smoke are (it costs about twice the noise). Glow makes it give off light itself, as the gas of a nebula does, in proportion to how dense it is at each point: a slab 100 pixels thick glows about Glow bright; it glows Core colour towards its middle and Glow colour farther out (oxygen's teal at a nebula's hot heart and hydrogen's red in its outskirts, by default). Glowing light needs no scene light, is seen in front of and through the rest of the medium, and lights nothing else. It is placed like any part of the scene (position 0 is the frame's middle at depth 0) and casts no shadows on objects. Outputs a scene.",
+    description: "Smoke, mist, haze or dust filling a shape in a 3D scene: a see-through medium that the scene's lights shine into and through, so it glows where it is lit, is dark where objects shade it (light shafts through haze) and dims what is behind it. Shape box fills a box size_x by size_y by size_z pixels, sphere the ellipsoid within it, and ground lies on the box's bottom and thins upwards over its height, as mist on a field. Density is how thick it is (light going 100 pixels through it is dimmed to e to the minus density); Colour is the colour of the light it scatters, and Absorption the share it swallows instead (0 white smoke, 1 black soot). Forward sets which way it scatters: up to 1 most light goes on the way it was going, so haze glows looking towards the light, 0 evenly, below 0 back. Noise breaks it into wisps and clumps, Noise size pixels across at the largest, with Detail layers of finer noise, drifting at drift_x, drift_y and drift_z pixels a second; Softness fades it in from its edges; Seed picks the noise. Wisps (0 to 1) draws the noise out into stretched filaments and sheets instead of puffs, as glowing gas and torn smoke are (it costs about twice the noise). Glow makes it give off light itself, as the gas of a nebula does, in proportion to how dense it is at each point: a slab 100 pixels thick glows about Glow bright; it glows Core colour towards its middle and Glow colour farther out (oxygen's teal at a nebula's hot heart and hydrogen's red in its outskirts, by default). Heart colour is the colour at its very middle, past Core colour (white-hot round the stars that light a nebula; above 1 it blooms). Swirl turns its noise about the volume's own y axis by that many degrees at its middle, less towards the rim by Swirl falloff (1 evenly, more only near the middle), drawing it round into spiral arms as a galaxy's or a swirling disk's; key it to set them turning. Preview steps and Final steps are the steps along each ray through the volumes in the viewer and in output renders (8 to 512; the most any volume in the scene asks for is used; path tracing does not step). Glowing light needs no scene light, is seen in front of and through the rest of the medium, and lights nothing else. It is placed like any part of the scene (position 0 is the frame's middle at depth 0) and casts no shadows on objects. Outputs a scene.",
     inputs: &[],
     optional: &[],
     output: PortKind::Scene,
@@ -111,6 +142,11 @@ pub static VOLUME_3D: NodeType = NodeType {
         scalar("drift_z", "pixels a second", -100_000.0, 100_000.0, 0.0),
         scalar("softness", "factor", 0.0, 1.0, 0.3),
         scalar("wisps", "factor", 0.0, 1.0, 0.0),
+        scalar("swirl", "degrees", -36_000.0, 36_000.0, 0.0),
+        scalar("swirl_falloff", "factor", 0.05, 16.0, 1.0),
+        other("heart_colour", ParameterKind::Colour3, "linear RGB"),
+        integer("preview_steps", "steps", 8, 512, 64),
+        integer("final_steps", "steps", 8, 512, 128),
         scalar("glow", "factor", 0.0, 1000.0, 0.0),
         other("glow_colour", ParameterKind::Colour3, "linear RGB"),
         other("core_colour", ParameterKind::Colour3, "linear RGB"),
@@ -122,7 +158,22 @@ node!(
     Volume3d,
     VOLUME_3D,
     [
-        size_x, size_y, size_z, density, absorption, forward, noise, noise_size, detail, drift_x,
-        drift_y, drift_z, softness, wisps, glow
+        size_x,
+        size_y,
+        size_z,
+        density,
+        absorption,
+        forward,
+        noise,
+        noise_size,
+        detail,
+        drift_x,
+        drift_y,
+        drift_z,
+        softness,
+        wisps,
+        swirl,
+        swirl_falloff,
+        glow
     ]
 );

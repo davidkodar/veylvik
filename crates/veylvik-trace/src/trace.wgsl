@@ -789,7 +789,7 @@ fn feathered(l: Light, x: f32, y: f32) -> f32 {
 // ---- volumes (volume.wgsl says what a medium is at a point) ----
 fn medium_k(k: u32) -> Medium {
     let b = frame.volumes.x + MEDIUM_VEC4S * k;
-    return medium_of(data[b], data[b + 1u], data[b + 2u], data[b + 3u], data[b + 4u], data[b + 5u], data[b + 6u], data[b + 7u], data[b + 8u], data[b + 9u]);
+    return medium_of(data[b], data[b + 1u], data[b + 2u], data[b + 3u], data[b + 4u], data[b + 5u], data[b + 6u], data[b + 7u], data[b + 8u], data[b + 9u], data[b + 10u], data[b + 11u]);
 }
 // Where along a ray before `far` the media lie, and the most extinction anywhere there.
 struct Reach { start: f32, end: f32, most: f32 }

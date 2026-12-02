@@ -1,9 +1,9 @@
 // What a volume (smoke, mist, haze) is at a point, shared by the interactive renderer and
 // the path tracer so both see the same medium. Binding-free: each renderer reads a volume's
-// eight vec4s (MEDIUM_VEC4S, packed by veylvik-trace's `Medium`) from its own buffer and
+// twelve vec4s (MEDIUM_VEC4S, packed by veylvik-trace's `Medium`) from its own buffer and
 // calls `medium_of`. Distances are scene units (pixels at the home view); density is the
 // medium's extinction per unit of length in the world.
-const MEDIUM_VEC4S: u32 = 10u;
+const MEDIUM_VEC4S: u32 = 12u;
 struct Medium {
     // World to the volume's own box frame, as rows (x = dot(row, (p, 1))).
     to_box: mat3x4<f32>,
@@ -35,13 +35,18 @@ struct Medium {
     core_colour: vec3<f32>,
     // How far its noise is drawn out into filaments and sheets (0 to 1).
     wisps: f32,
+    // How far its noise turns about its own y axis at its middle (radians), and how fast
+    // that falls away towards its rim; the colour its glow takes at its very heart.
+    swirl: f32,
+    swirl_falloff: f32,
+    heart_colour: vec3<f32>,
 }
 // A slab's voxels along x, y and z, ten bits each.
 fn medium_cells(packed: u32) -> vec3<u32> {
     return vec3<u32>(packed & 1023u, (packed >> 10u) & 1023u, (packed >> 20u) & 1023u);
 }
-fn medium_of(a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, a4: vec4<f32>, a5: vec4<f32>, a6: vec4<f32>, a7: vec4<f32>, a8: vec4<f32>, a9: vec4<f32>) -> Medium {
-    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a7.w, medium_cells(bitcast<u32>(a6.w)), a8.xyz, a8.w, a9.xyz, a9.w);
+fn medium_of(a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, a4: vec4<f32>, a5: vec4<f32>, a6: vec4<f32>, a7: vec4<f32>, a8: vec4<f32>, a9: vec4<f32>, a10: vec4<f32>, a11: vec4<f32>) -> Medium {
+    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a7.w, medium_cells(bitcast<u32>(a6.w)), a8.xyz, a8.w, a9.xyz, a9.w, a10.x, a10.y, a11.xyz);
 }
 fn medium_local(m: Medium, p: vec3<f32>) -> vec3<f32> {
     return vec4<f32>(p, 1.0) * m.to_box;
@@ -135,6 +140,16 @@ fn medium_grid(grid: texture_3d<f32>, m: Medium, q: vec3<f32>) -> f32 {
     let x1 = mix(mix(c001, c101, f.x), mix(c011, c111, f.x), f.y);
     return mix(x0, x1, f.z);
 }
+// Point `q` of the medium's frame turned about its y axis, more towards its middle: the
+// noise read there is drawn round into spiral arms, as a galaxy's or a disk's.
+fn medium_twisted(m: Medium, q: vec3<f32>) -> vec3<f32> {
+    if m.swirl == 0.0 { return q; }
+    let r = length(q.xz) / max(max(m.half.x, m.half.z), 1e-3);
+    let angle = m.swirl * pow(max(1.0 - r, 0.0), m.swirl_falloff);
+    let c = cos(angle);
+    let s = sin(angle);
+    return vec3<f32>(c * q.x - s * q.z, q.y, s * q.x + c * q.z);
+}
 // How much of its density the medium has at point `q` of its own frame (0 to 2): its
 // shape, its edges' fade and its noise. What a renderer bakes into its grid.
 fn medium_shape(m: Medium, q: vec3<f32>) -> f32 {
@@ -160,7 +175,7 @@ fn medium_shape(m: Medium, q: vec3<f32>) -> f32 {
     if m.noise > 0.0 {
         // The noise, with more contrast, eats into the medium where it fades towards its
         // edges (as cloud renderers shape clouds): wisps at the edges, clumps inside.
-        let base = (q + m.drift) / m.noise_size;
+        let base = (medium_twisted(m, q) + m.drift) / m.noise_size;
         var raw = medium_fbm(base, m.detail, m.seed);
         if m.wisps > 0.0 {
             // Bent through itself (two coarse noises push it about), then folded into
@@ -187,12 +202,15 @@ fn medium_most(m: Medium) -> f32 {
 }
 // The light it gives off per world unit at world point `p`, where its extinction is
 // `sigma`: in proportion to how dense it is there (a slab 100 units thick at its own
-// density glows about Glow bright), in its core colour towards its middle and its glow
-// colour farther out, as a nebula's hot heart lights oxygen and its outskirts hydrogen.
+// density glows about Glow bright): its glow colour in its outskirts, its core colour
+// further in and its heart colour at its very middle, as a nebula's outskirts glow with
+// hydrogen, its inner gas with oxygen and its heart white-hot round the stars that light it.
 fn medium_glow(m: Medium, p: vec3<f32>, sigma: f32) -> vec3<f32> {
     if m.glow <= 0.0 || m.sigma <= 0.0 { return vec3<f32>(0.0); }
-    let core = smoothstep(0.3, 0.85, medium_edge(m, medium_local(m, p)));
-    return mix(m.glow_colour, m.core_colour, core) * (m.glow * 0.01 * sigma / m.sigma);
+    let inside = medium_edge(m, medium_local(m, p));
+    var colour = mix(m.glow_colour, m.core_colour, smoothstep(0.25, 0.6, inside));
+    colour = mix(colour, m.heart_colour, smoothstep(0.65, 0.95, inside));
+    return colour * (m.glow * 0.01 * sigma / m.sigma);
 }
 // The share of light it scatters (the rest of what it stops is absorbed), by colour.
 fn medium_albedo(m: Medium) -> vec3<f32> {

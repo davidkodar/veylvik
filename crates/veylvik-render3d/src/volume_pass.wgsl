@@ -25,7 +25,7 @@ fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
 
 fn medium_at(k: u32) -> Medium {
     let b = MEDIUM_VEC4S * k;
-    return medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u]);
+    return medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u], media[b + 10u], media[b + 11u]);
 }
 // The light reaching `p` from light `i` as irradiance on a surface facing it (its colour
 // times pi, as surfaces are lit), and the way to it; w is how far it is.
@@ -93,11 +93,11 @@ fn scattered_from(g: f32, travelling: vec3<f32>, onward: vec3<f32>, depth: f32) 
 fn scattered_around(depth: f32) -> f32 {
     return exp(-depth) + 0.5 * exp(-0.5 * depth) + 0.25 * exp(-0.25 * depth);
 }
+// Where along its first step each pixel's ray starts: interleaved gradient noise, which
+// spreads neighbouring pixels' starts evenly, so too few steps show as fine, even grain
+// rather than blotches.
 fn fog_hash(x: u32, y: u32) -> f32 {
-    var h = x * 1973u + y * 9277u + 26699u;
-    h = (h ^ (h >> 16u)) * 0x7feb352du;
-    h = (h ^ (h >> 15u)) * 0x846ca68bu;
-    return f32(h ^ (h >> 16u)) / 4294967295.0;
+    return fract(52.9829189 * fract(0.06711056 * f32(x) + 0.00583715 * f32(y)));
 }
 @compute @workgroup_size(8, 8)
 fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {

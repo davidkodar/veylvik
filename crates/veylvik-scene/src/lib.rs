@@ -247,6 +247,15 @@ pub struct Volume {
     pub core_colour: [f32; 3],
     /// How far its noise is drawn out into filaments (0 to 1).
     pub wisps: f32,
+    /// How far its noise turns about its own y axis at its middle (degrees), and how fast
+    /// that falls away towards its rim.
+    pub swirl: f32,
+    pub swirl_falloff: f32,
+    /// The colour its glow takes at its very heart.
+    pub heart_colour: [f32; 3],
+    /// Steps along each ray through it in the viewer and in output renders.
+    pub preview_steps: u32,
+    pub final_steps: u32,
 }
 #[derive(Debug, Clone, Default)]
 pub struct Scene {
@@ -1206,6 +1215,11 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 glow_colour: v.glow_colour.at(time)?.map(|c| c.max(0.0)),
                 core_colour: v.core_colour.at(time)?.map(|c| c.max(0.0)),
                 wisps: v.wisps.at(time)?.clamp(0.0, 1.0),
+                swirl: v.swirl.at(time)?,
+                swirl_falloff: v.swirl_falloff.at(time)?.clamp(0.05, 16.0),
+                heart_colour: v.heart_colour.at(time)?.map(|c| c.max(0.0)),
+                preview_steps: v.preview_steps,
+                final_steps: v.final_steps,
             });
         }
         // Nothing to draw: only a place to aim, focus and face at.
