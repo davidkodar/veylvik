@@ -238,6 +238,12 @@ fn bytes(id: &str, before: bool) -> &'static [u8] {
         ("chromatic_fringe", true) => {
             include_bytes!("../assets/showcase/chromatic_fringe-before.jpg")
         }
+        ("gravitational_lens", false) => {
+            include_bytes!("../assets/showcase/gravitational_lens-after.jpg")
+        }
+        ("gravitational_lens", true) => {
+            include_bytes!("../assets/showcase/gravitational_lens-before.jpg")
+        }
         ("switch_off", false) => include_bytes!("../assets/showcase/switch_off-after.jpg"),
         ("switch_off", true) => include_bytes!("../assets/showcase/switch_off-before.jpg"),
         _ => unreachable!("only built-in gallery entries"),

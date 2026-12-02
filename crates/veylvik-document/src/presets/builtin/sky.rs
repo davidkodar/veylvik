@@ -11,6 +11,7 @@ fn source(id: &str) -> Option<(&'static str, &'static str)> {
         "deep_sky" => ("Sky", include_str!("deep_sky.wgsl")),
         "switch_off" => ("Switch off", include_str!("switch_off.wgsl")),
         "chromatic_fringe" => ("Fringe", include_str!("fringe.wgsl")),
+        "gravitational_lens" => ("Lens", include_str!("lens.wgsl")),
         _ => return None,
     })
 }
@@ -29,7 +30,7 @@ pub(super) fn build(id: &str, b: &mut Builder, image: NodeId) -> Result<NodeId> 
     // it). The switch-off is thrown, stays dark and comes back within four seconds, so
     // the effect shows what it does as a loop; move the keys to where the picture should
     // go off, and drop the last two to stay dark.
-    let alters = id == "switch_off" || id == "chromatic_fringe";
+    let alters = matches!(id, "switch_off" | "chromatic_fringe" | "gravitational_lens");
     if id == "switch_off" {
         value["p1"] = serde_json::json!({"kind": "linear", "keys": [
             {"time": {"ticks": 7, "rate": 5}, "value": 0.0},

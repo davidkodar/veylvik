@@ -556,7 +556,23 @@ The expanded set includes:
   frame's edges, as a real lens focuses them, so bright edges near the corners
   gain a red fringe on one side and a blue one on the other and the middle is
   untouched; Amount is how far apart at the corners (pixels at 1920 wide) and
-  Falloff how fast it grows from the middle.
+  Falloff how fast it grows from the middle. **Gravitational Lens** puts a black
+  hole in front of the picture, with real thin-lens bending: each point is lit
+  from where the mass bends its light from (moved away from the middle by the
+  square of the Einstein radius over the distance), so what lies straight behind
+  spreads into a ring and things near it are seen twice. **Mass** is that radius
+  as a share of the frame's height, **x** and **y** place it, **Shadow** is the
+  dark middle as a share of the radius (0: a lens without a hole, as a galaxy
+  bends light). **Disk** adds a glowing accretion disk: all of its light is bent,
+  so its far half rises over and under the shadow and its near half's light
+  makes a thin ring round it, while the near half seen straight passes in front;
+  **Tilt** is how open we see it (0 edge-on), **Spin** how fast its streaks turn
+  (faster inside, as orbits are), **Beaming** how much brighter its side coming
+  towards us is, **Repeat after** how many seconds its streaks repeat (cross-faded so
+  the end meets the start; 0 never: inner parts turn faster, so they never repeat by
+  themselves), and **Disk colour** its cooler outer colour (its inner edge is
+  white-hot). Like the Fringe it works on the picture itself; on a star field it
+  gives the familiar picture of such a hole.
   Lens Flare, Distant Galaxy, Distant Sun and Deep Sky (a whole sky of stars and
   gas, added to the image as light) are each one Custom shader node: their controls are the shader's own sliders, and the
   code can be opened and changed. To keep a shader of your own, group its node

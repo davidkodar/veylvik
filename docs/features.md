@@ -313,7 +313,7 @@ Everything Veylvik can do today, area by area. Veylvik is a native Rust node com
 - **Flocks** steer by their neighbours (cohesion, separation, alignment), are simulated and kept once a second, can be born on an image's shape, and can be baked to a file so an approved flock never changes.
 - **Start from a look**: Sparks, Embers, Snow, Rain, Confetti, Magic dust, Whirlpool, Disintegrate, Assemble, Fireworks, Network and Murmuration.
 
-## Starter effects library (82 effects)
+## Starter effects library (83 effects)
 
 Opened with **Add → Effect library…**; searchable by name, description or category, with category counts. Cards play short examples; **Before / After**, pause and scrubbing; **Try example**; **Apply to my composition** with named input binding; **Connect into selected layer** option. Sizing: **Fit composition** (default), **Fill composition**, **Authored pixels**.
 
@@ -345,6 +345,7 @@ Opened with **Add → Effect library…**; searchable by name, description or ca
 - **Liquid Shimmer**: animated flowing distortion (four-second loop, protected edges).
 - **Frosted Glass**: fine refraction and diffusion like textured glass.
 - **Heat Haze**: tall flowing refraction with protected edges.
+- **Gravitational Lens**: a black hole bending the picture behind it into an Einstein ring, with a shadow and an optional accretion disk arched over and under it.
 - **Underwater**: slow broad refraction and blue-green tint.
 - **Glitch Slices**: horizontal slices shifting sideways in a repeatable glitch.
 

@@ -18,7 +18,7 @@ pub struct Builtin {
     pub label: &'static str,
     pub description: &'static str,
 }
-pub const ALL: [Builtin; 82] = [
+pub const ALL: [Builtin; 83] = [
     Builtin {
         id: "halation",
         label: "Halation",
@@ -33,6 +33,11 @@ pub const ALL: [Builtin; 82] = [
         id: "chromatic_fringe",
         label: "Chromatic Fringe",
         description: "Red and blue drawn a little apart toward the frame's edges, as a real lens focuses them: bright edges near the corners gain a red fringe on one side and a blue one on the other, nothing in the middle. Amount is how far apart at the corners.",
+    },
+    Builtin {
+        id: "gravitational_lens",
+        label: "Gravitational Lens",
+        description: "A black hole in front of the picture: light bends round its mass, so what lies straight behind spreads into a bright ring and things near it are seen twice, round a dark shadow. Mass is how far the bending reaches, x and y place it; Disk adds a glowing accretion disk whose far half is bent up over the shadow and whose side turning towards us is brighter. Shadow 0 makes a lens without a hole, as a galaxy bends light.",
     },
     Builtin {
         id: "switch_off",
@@ -873,6 +878,7 @@ pub fn category(id: &str) -> &'static str {
         "switch_off" => "Motion",
         "halation" => "Light",
         "dissolve_to_dust" => "Motion",
+        "gravitational_lens" => "Distortion",
         id if sky::is(id) => "Light",
         id if appearance::material_kind(id).is_some() => "Materials",
         "sun_glints" | "metallic_shine" | "soft_bloom" | "anamorphic_streaks" | "dream_focus"

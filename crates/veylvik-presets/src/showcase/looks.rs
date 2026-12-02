@@ -232,6 +232,10 @@ pub(super) fn design(id: &str) -> Design {
             .ink([0.6, 1.0, 1.0], [0.2, 0.55, 0.6])
             .accent([0.3, 0.75, 0.8])
             .on(SEA),
+        "gravitational_lens" => d("EVENT HORIZON", "WHERE LIGHT BENDS", Light, Focus)
+            .ink([0.95, 0.9, 1.05], [0.55, 0.55, 0.75])
+            .accent(COOL)
+            .on(COOL_LIGHTS),
         "glitch_slices" => d("SYSTEM ERROR", "REBOOTING", Mono, Type)
             .ink([1.0, 0.25, 0.25], [0.6, 0.08, 0.1])
             .accent([0.9, 0.3, 0.3])
