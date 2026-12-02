@@ -78,6 +78,7 @@ pub(crate) enum Request {
     /// Light this rig from the shot behind it.
     MatchShot,
     ChooseSplats,
+    ChooseVolumeFile,
     ChooseModel,
     /// Bake the flock (true) or go back to simulating it (false).
     BakeFlock(bool),

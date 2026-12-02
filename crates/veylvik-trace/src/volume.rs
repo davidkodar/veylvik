@@ -51,6 +51,9 @@ pub struct Medium {
     pub swirl_falloff: f32,
     /// The colour its glow takes at its very heart.
     pub heart_colour: [f32; 3],
+    /// Its densities come from a file's grid: its glow is coloured by how dense it is,
+    /// not by how far in it is.
+    pub from_file: bool,
     /// Its slab in the renderer's baked grid of densities (see `medium_field` in the
     /// WGSL), or None when its density is worked out at each point.
     pub field: Option<Slab>,
@@ -101,7 +104,12 @@ impl Medium {
                 self.core_colour[2],
                 self.wisps.clamp(0.0, 1.0),
             ],
-            [self.swirl, self.swirl_falloff.clamp(0.05, 16.0), 0.0, 0.0],
+            [
+                self.swirl,
+                self.swirl_falloff.clamp(0.05, 16.0),
+                f32::from(u8::from(self.from_file)),
+                0.0,
+            ],
             [
                 self.heart_colour[0],
                 self.heart_colour[1],

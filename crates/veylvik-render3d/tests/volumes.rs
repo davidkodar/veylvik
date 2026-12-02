@@ -489,3 +489,66 @@ fn rough_volumes_look_as_the_viewers_own_and_keep_to_the_solids_edges() {
         "{f:?} vs {g:?}"
     );
 }
+
+/// A volume filled from a grid kept as if read from a file: dense at the top, a fifth as
+/// dense at the bottom, glowing.
+fn from_a_file(renderer: &Renderer, quality: SceneQuality, quick: bool) -> Vec<[f32; 4]> {
+    let cells = [20u32, 16, 10];
+    let mut values = Vec::new();
+    for _z in 0..cells[2] {
+        for y in 0..cells[1] {
+            for _x in 0..cells[0] {
+                values.push(1.0 - 0.8 * y as f32 / 15.0);
+            }
+        }
+    }
+    veylvik_scene::keep_volume_grid(
+        "ramp.nvdb",
+        Arc::new(veylvik_scene::VolumeGrid {
+            cells,
+            voxels: cells,
+            values,
+            id: 77,
+        }),
+    );
+    glowing_set(renderer, quality, 1.0, None, quick, |v| {
+        v.file = "ramp.nvdb".into();
+        // A file's grid fills the box whatever the shape.
+        v.shape = VolumeShape::Sphere;
+        // Thin, so how much it covers follows its density; inside the frame.
+        v.density = 0.05.into();
+        v.size_x = 160.0.into();
+        v.size_y = 96.0.into();
+    })
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn a_volume_read_from_a_file_is_drawn_from_its_grid_alike_in_every_render() {
+    let renderer = renderer();
+    let preview = from_a_file(&renderer, SceneQuality::Preview, false);
+    let quick = from_a_file(&renderer, SceneQuality::Preview, true);
+    let traced = from_a_file(&renderer, SceneQuality::PathTraced, false);
+    let (x0, x1) = (W / 2 - 30, W / 2 + 30);
+    for (name, p) in [
+        ("preview", &preview),
+        ("quick", &quick),
+        ("traced", &traced),
+    ] {
+        let top = mean(p, x0, x1, 12, 20);
+        let bottom = mean(p, x0, x1, H - 20, H - 12);
+        let corner = mean(p, 18, 24, 9, 14);
+        eprintln!("{name}: top {top:?}, bottom {bottom:?}, corner {corner:?}");
+        assert!(top[3] > 2.0 * bottom[3], "{name}: denser at the top");
+        // A sphere's shape would leave this corner of the box empty.
+        assert!(
+            corner[3] > 0.5 * top[3],
+            "{name}: the whole box, not a sphere"
+        );
+    }
+    // The viewer reads the same grid (with its own, fewer steps).
+    let whole = |p: &[[f32; 4]]| mean(p, 20, W - 20, 10, H - 10);
+    let (q, f) = (whole(&quick), whole(&preview));
+    assert!((q[3] - f[3]).abs() < 0.01 * f[3], "{q:?} vs {f:?}");
+    let (a, b) = (whole(&preview), whole(&traced));
+    assert!((a[3] - b[3]).abs() < 0.06 * b[3], "{a:?} vs {b:?}");
+}

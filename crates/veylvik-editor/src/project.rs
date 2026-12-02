@@ -266,6 +266,7 @@ impl Project {
                 Wanted::Rigid(_) => veylvik_scene::has_bake(name),
                 Wanted::Cloth(_) => veylvik_scene::has_cloth_bake(name),
                 Wanted::Fluid(_) => veylvik_scene::has_fluid_bake(name),
+                Wanted::VolumeGrid(_) => veylvik_scene::volume_grid(name).is_some(),
             };
             if have || self.asset_errors.contains_key(name) {
                 continue;

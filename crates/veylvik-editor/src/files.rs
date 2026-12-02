@@ -28,6 +28,8 @@ pub enum Choice {
     Splats,
     /// A Nuke script to rebuild as a new composition (only with project files).
     Nuke,
+    /// A NanoVDB volume (asked of a host as a model).
+    Volume,
 }
 /// What a finished file job does on the UI thread: its own step, run only while the
 /// project it was started for is still open (and, if it says so, unchanged), so each
@@ -278,7 +280,7 @@ impl From<&Choice> for crate::host::Purpose {
             Choice::Source => Purpose::Source,
             Choice::Font => Purpose::Font,
             Choice::Lut => Purpose::Lut,
-            Choice::Model | Choice::Splats => Purpose::Model,
+            Choice::Model | Choice::Splats | Choice::Volume => Purpose::Model,
             Choice::Nuke => Purpose::Open,
         }
     }
@@ -346,6 +348,7 @@ pub fn select(choice: Choice, folder: &Path, name: &str) -> Result<Option<PathBu
         Choice::Lut => ("Choose a 3D LUT", "Cube LUT", "*.cube"),
         Choice::Model => ("Choose a 3D model", "glTF, USD or FBX model", "*.glb"),
         Choice::Nuke => ("Import a Nuke script", "Nuke script", "*.nk"),
+        Choice::Volume => ("Choose a volume", "NanoVDB volume", "*.nvdb"),
         Choice::Splats => (
             "Choose Gaussian splats",
             "Gaussian splats (.ply or .splat)",
@@ -435,6 +438,7 @@ pub fn select(choice: Choice, folder: &Path, name: &str) -> Result<Option<PathBu
                 | Choice::Lut
                 | Choice::Model
                 | Choice::Splats
+                | Choice::Volume
                 | Choice::Nuke
         ) {
             SelectedFiles::open_file()

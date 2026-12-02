@@ -149,6 +149,7 @@ pub fn named(composition: &Composition) -> Vec<Named> {
             Operation::RigidBodies3d(rigid) => add(id, label, &rigid.bake, false),
             Operation::Cloth3d(cloth) => add(id, label, &cloth.bake, false),
             Operation::Fluid3d(fluid) => add(id, label, &fluid.bake, false),
+            Operation::Volume3d(volume) => add(id, label, &volume.file, false),
             Operation::OfxEffect(effect) => add(id, label, &effect.bundle, true),
             other => {
                 if let Some(asset) = other.asset() {

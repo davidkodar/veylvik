@@ -1994,6 +1994,20 @@ and `colour`.
   pixel, keeping to the edges of the solids by how far away they are: about twice as
   fast again, a little softer, and the full picture comes back when you let go.
   Frames that play or are prepared for playback are never drawn that way.
+  **File** fills the box with a density grid from a NanoVDB file (.nvdb), made in
+  Blender, Houdini, EmberGen or with OpenVDB's tools (`nanovdb_convert` turns a .vdb
+  into one), in place of the volume's Shape and Noise: the grid named `density`, else
+  the first grid of plain 32-bit floats, one frame. Files saved with Zip or Blosc
+  compression, or with quantised values (Fp4 to FpN, Half), are refused with a
+  message: save them uncompressed as floats. The grid is stretched over the box, so
+  give the box the file's proportions (choosing a file in Studio does that, keeping
+  the box's width; **Fit the box** does it again). Grids larger than 256 voxels a side
+  are averaged down by whole voxels to fit, and the file may be at most 2 GiB. Its
+  densities multiply **Density**; the glow's colours (Glow colour, Core colour, Heart
+  colour) follow how dense it is rather than how far in. It is drawn the same way in
+  the viewer, in output renders and when path traced, and particles in the scene are
+  dimmed by it as by any volume. Like any file a project reads, it is checked against
+  the project's folder when the project is not trusted.
 - **Flutter**: waves through everything on its Scene input, as a banner or a
   sheet of cloth moves in wind. Waves travel along each shape's own x, left to
   right, swinging its surface out of its plane by **Amplitude** pixels, a crest

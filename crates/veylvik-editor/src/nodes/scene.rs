@@ -381,6 +381,43 @@ impl Inspect for veylvik_document::nodes::Volume3d {
         })
         .response
         .on_hover_text("Set every setting for ready-made haze or smoke, scaled to this frame, keeping where it is; then adjust");
+        ui.horizontal(|ui| {
+            ui.label("File");
+            cx.dirty |= ui
+                .add(egui::TextEdit::singleline(&mut self.file).hint_text("none: its shape and noise"))
+                .on_hover_text("A NanoVDB file (.nvdb, uncompressed, its density grid as 32-bit floats) that fills the box in place of its shape and noise; relative to the project or absolute")
+                .changed();
+            if ui.button("Choose…").clicked() {
+                cx.ask(super::Request::ChooseVolumeFile);
+            }
+            if !self.file.is_empty() && ui.button("Clear").clicked() {
+                self.file.clear();
+                cx.dirty = true;
+            }
+        });
+        if !self.file.is_empty() {
+            match veylvik_scene::volume_grid(&self.file) {
+                Some(grid) => {
+                    let [x, y, z] = grid.voxels;
+                    ui.horizontal(|ui| {
+                        ui.weak(format!(
+                            "{x} x {y} x {z} voxels fill the box; Shape and Noise are not used."
+                        ));
+                        if ui
+                            .button("Fit the box")
+                            .on_hover_text("Give the box the file's proportions, keeping its width")
+                            .clicked()
+                        {
+                            crate::volume_import::fit_to_grid(self, &grid);
+                            cx.dirty = true;
+                        }
+                    });
+                }
+                None => {
+                    ui.weak("The file is not read yet (or could not be: see the messages).");
+                }
+            }
+        }
         cx.dirty |= kind(
             ui,
             "Shape",

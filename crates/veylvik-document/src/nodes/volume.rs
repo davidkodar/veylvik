@@ -29,6 +29,10 @@ choices!(VolumeShape {
 pub struct Volume3d {
     #[serde(default)]
     pub placement: crate::nodes::Placement,
+    /// A NanoVDB file (.nvdb) whose density grid fills the box in place of its shape and
+    /// noise (empty: none).
+    #[serde(default)]
+    pub file: String,
     #[serde(default)]
     pub shape: VolumeShape,
     pub size_x: Scalar,
@@ -130,6 +134,7 @@ pub static VOLUME_3D: NodeType = NodeType {
         scalar("size_x", "pixels", 1.0, 1_000_000.0, 600.0),
         scalar("size_y", "pixels", 1.0, 1_000_000.0, 400.0),
         scalar("size_z", "pixels", 1.0, 1_000_000.0, 600.0),
+        other("file", ParameterKind::FilePath, "NanoVDB file"),
         scalar("density", "per 100 pixels", 0.0, 100.0, 0.5),
         other("colour", ParameterKind::Colour3, "linear RGB"),
         scalar("absorption", "factor", 0.0, 1.0, 0.0),

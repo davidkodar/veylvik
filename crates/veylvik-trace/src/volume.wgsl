@@ -40,13 +40,15 @@ struct Medium {
     swirl: f32,
     swirl_falloff: f32,
     heart_colour: vec3<f32>,
+    // 1: its densities come from a file's grid (its glow coloured by how dense it is).
+    from_file: f32,
 }
 // A slab's voxels along x, y and z, ten bits each.
 fn medium_cells(packed: u32) -> vec3<u32> {
     return vec3<u32>(packed & 1023u, (packed >> 10u) & 1023u, (packed >> 20u) & 1023u);
 }
 fn medium_of(a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, a4: vec4<f32>, a5: vec4<f32>, a6: vec4<f32>, a7: vec4<f32>, a8: vec4<f32>, a9: vec4<f32>, a10: vec4<f32>, a11: vec4<f32>) -> Medium {
-    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a7.w, medium_cells(bitcast<u32>(a6.w)), a8.xyz, a8.w, a9.xyz, a9.w, a10.x, a10.y, a11.xyz);
+    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a7.w, medium_cells(bitcast<u32>(a6.w)), a8.xyz, a8.w, a9.xyz, a9.w, a10.x, a10.y, a11.xyz, a10.z);
 }
 fn medium_local(m: Medium, p: vec3<f32>) -> vec3<f32> {
     return vec4<f32>(p, 1.0) * m.to_box;
@@ -207,7 +209,9 @@ fn medium_most(m: Medium) -> f32 {
 // hydrogen, its inner gas with oxygen and its heart white-hot round the stars that light it.
 fn medium_glow(m: Medium, p: vec3<f32>, sigma: f32) -> vec3<f32> {
     if m.glow <= 0.0 || m.sigma <= 0.0 { return vec3<f32>(0.0); }
-    let inside = medium_edge(m, medium_local(m, p));
+    // How far in: by its shape, or, for a file's grid, by how dense it is there.
+    var inside = medium_edge(m, medium_local(m, p));
+    if m.from_file > 0.5 { inside = clamp(sigma / m.sigma, 0.0, 1.0); }
     var colour = mix(m.glow_colour, m.core_colour, smoothstep(0.25, 0.6, inside));
     colour = mix(colour, m.heart_colour, smoothstep(0.65, 0.95, inside));
     return colour * (m.glow * 0.01 * sigma / m.sigma);

@@ -1361,6 +1361,17 @@ impl Plan {
             })
             .collect()
     }
+    /// The NanoVDB files the plan's volumes read.
+    pub fn required_volume_files(&self) -> BTreeSet<&str> {
+        self.nodes
+            .iter()
+            .chain(&self.light_data)
+            .filter_map(|n| match &n.operation {
+                Operation::Volume3d(v) if !v.file.is_empty() => Some(v.file.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
     /// The bake files the plan's Fluid nodes read.
     pub fn required_fluid_bakes(&self) -> BTreeSet<&str> {
         self.nodes

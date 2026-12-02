@@ -6,6 +6,7 @@
 mod cloth;
 mod fluid;
 mod flutter;
+mod grid;
 pub mod math;
 pub mod pick;
 mod rigid;
@@ -14,6 +15,7 @@ mod view;
 pub use cloth::{bake_cloth, cloth_bake_state, has_cloth_bake, keep_cloth_bake};
 pub use fluid::{bake_fluid, fluid_bake_state, has_fluid_bake, keep_fluid_bake};
 pub use flutter::{Flutter, flutter};
+pub use grid::{VolumeGrid, keep_volume_grid, volume_grid, volume_grid_by_id};
 use math::{Mat4, mul, rotate, scale, translate};
 pub use rigid::{
     BakeState, Piece, bake as bake_rigid, bake_settings, bake_state as rigid_bake_state, has_bake,
@@ -256,6 +258,9 @@ pub struct Volume {
     /// Steps along each ray through it in the viewer and in output renders.
     pub preview_steps: u32,
     pub final_steps: u32,
+    /// The grid read from its file that fills its box (`volume_grid_by_id`), in place of
+    /// its shape and noise; None: none.
+    pub grid: Option<u64>,
 }
 #[derive(Debug, Clone, Default)]
 pub struct Scene {
@@ -1220,6 +1225,17 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 heart_colour: v.heart_colour.at(time)?.map(|c| c.max(0.0)),
                 preview_steps: v.preview_steps,
                 final_steps: v.final_steps,
+                grid: if v.file.is_empty() {
+                    None
+                } else {
+                    Some(
+                        grid::volume_grid(&v.file)
+                            .ok_or_else(|| {
+                                Error(format!("{}: its file {} is not read yet", n.label, v.file))
+                            })?
+                            .id,
+                    )
+                },
             });
         }
         // Nothing to draw: only a place to aim, focus and face at.

@@ -12,7 +12,9 @@ pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
     Medium {
         world: v.world,
         size: v.size,
+        // A grid from a file fills its whole box.
         shape: match v.shape {
+            _ if v.grid.is_some() => VolumeShape::Box,
             S::Box => VolumeShape::Box,
             S::Sphere => VolumeShape::Sphere,
             S::Ground => VolumeShape::Ground,
@@ -35,6 +37,7 @@ pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
         swirl: v.swirl.to_radians(),
         swirl_falloff: v.swirl_falloff,
         heart_colour: v.heart_colour,
+        from_file: v.grid.is_some(),
         field: None,
     }
 }

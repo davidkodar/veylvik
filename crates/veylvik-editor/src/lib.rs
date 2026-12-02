@@ -128,6 +128,7 @@ mod video_export;
 mod viewer;
 mod viewer_overlays;
 mod viewport3d;
+mod volume_import;
 mod waveform;
 use display::{Display, DisplayFrame, Paint, ViewSettings};
 use eframe::{egui, egui_wgpu};

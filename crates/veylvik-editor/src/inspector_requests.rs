@@ -20,6 +20,7 @@ impl Studio {
         match request {
             Request::ReplaceImage => self.replace_image(),
             Request::ChooseSplats => self.choose_splats(),
+            Request::ChooseVolumeFile => self.choose_volume_file(),
             Request::ChooseModel => self.choose_model(),
             Request::BakeFlock(true) => self.bake_flock(ctx),
             Request::BakeFlock(false) => self.unbake_flock(),

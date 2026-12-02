@@ -1,4 +1,4 @@
-//! Volumes' densities baked into one grid for the viewer's quick look (volume.wgsl's `medium_grid`): each noisy volume has a slab of voxels shaped like its box (about as fine along every side), slabs one after another along z, baked again only when its shape, noise or drift changes, so a ray's steps read the grid instead of working out layers of noise each time. Output renders and path tracing work the noise out in full.
+//! Volumes' densities in one grid (volume.wgsl's `medium_grid`): each volume read from a file has a slab holding its file's grid, in every render; for the viewer's quick look each noisy volume also has a slab of voxels shaped like its box (about as fine along every side), baked again only when its shape, noise or drift changes, so a ray's steps read the grid instead of working out layers of noise each time (output renders and path tracing work the noise out in full). Slabs lie one after another along z.
 use crate::{Engine, error};
 use veylvik_render::Result;
 use veylvik_trace::{Medium, Slab};
@@ -25,14 +25,25 @@ const LAYERS: i32 = 6;
 /// Slabs for volumes of these sizes (pixels along x, y and z) and noise sizes: each shaped
 /// like its box with voxels about as long every way, as fine as its coarse layers need
 /// and the budgets allow; and the grid's size.
-pub(crate) fn layout(volumes: &[([f32; 3], f32)]) -> (Vec<Slab>, [u32; 3]) {
+/// A volume wanting a slab: its size, its noise size, and the cells of a file's grid.
+pub(crate) type Wants = ([f32; 3], f32, Option<[u32; 3]>);
+pub(crate) fn layout(volumes: &[Wants]) -> (Vec<Slab>, [u32; 3]) {
     let count = volumes.len().max(1) as u64;
     let mut budget = (VOXELS_MOST / count).min(SLAB_MOST) as f64;
     loop {
         let mut z = 0;
         let slabs: Vec<Slab> = volumes
             .iter()
-            .map(|&(size, noise_size)| {
+            .map(|&(size, noise_size, fixed)| {
+                // A file's grid keeps its own cells.
+                if let Some(cells) = fixed {
+                    let slab = Slab {
+                        z,
+                        cells: cells.map(|c| c.clamp(1, SIDE_MOST)),
+                    };
+                    z += slab.cells[2];
+                    return slab;
+                }
                 let size = size.map(|s| s.max(1.0) as f64);
                 let needed = f64::from(noise_size.max(1.0)) / (2.0 * 2.03f64.powi(LAYERS - 1));
                 let voxel = (size[0] * size[1] * size[2] / budget).cbrt().max(needed);
@@ -124,26 +135,40 @@ impl Engine {
         scene: &veylvik_scene::Scene,
         quick: bool,
     ) -> Result<(Vec<[[f32; 4]; 12]>, wgpu::TextureView)> {
-        let mut media: Vec<Medium> = scene
-            .volumes
-            .iter()
-            .map(crate::volumes::medium)
-            .filter(|m| m.packed().is_some())
-            .collect();
+        let mut media: Vec<(Medium, Option<std::sync::Arc<veylvik_scene::VolumeGrid>>)> =
+            Vec::new();
+        for v in &scene.volumes {
+            let medium = crate::volumes::medium(v);
+            if medium.packed().is_none() {
+                continue;
+            }
+            let grid = match v.grid {
+                Some(id) => Some(
+                    veylvik_scene::volume_grid_by_id(id)
+                        .ok_or_else(|| error("a volume's file grid is no longer read"))?,
+                ),
+                None => None,
+            };
+            media.push((medium, grid));
+        }
         if media.len() > 64 {
             return Err(error("a scene may hold at most 64 volumes"));
         }
         let baking = quick && self.bake_volumes.load(std::sync::atomic::Ordering::Relaxed);
+        // Those given a slab: every volume read from a file, and noisy ones when baking.
         let noisy: Vec<usize> = (0..media.len())
-            .filter(|&i| baking && media[i].noise > 0.0)
+            .filter(|&i| media[i].1.is_some() || (baking && media[i].0.noise > 0.0))
             .collect();
         if noisy.is_empty() {
-            let packed = media.iter().filter_map(Medium::packed).collect();
+            let packed = media.iter().filter_map(|m| m.0.packed()).collect();
             return Ok((packed, self.empty_grid(device)));
         }
-        let volumes: Vec<([f32; 3], f32)> = noisy
+        let volumes: Vec<Wants> = noisy
             .iter()
-            .map(|&i| (media[i].size, media[i].noise_size))
+            .map(|&i| {
+                let (m, grid) = &media[i];
+                (m.size, m.noise_size, grid.as_ref().map(|g| g.cells))
+            })
             .collect();
         let (slabs, extent) = layout(&volumes);
         let mut kept = self
@@ -161,14 +186,57 @@ impl Engine {
         }
         let grid = kept.as_mut().expect("made above");
         for (slab, &i) in slabs.iter().zip(&noisy) {
-            media[i].field = Some(*slab);
+            media[i].0.field = Some(*slab);
         }
-        let packed: Vec<[[f32; 4]; 12]> = media.iter().filter_map(Medium::packed).collect();
+        let packed: Vec<[[f32; 4]; 12]> = media.iter().filter_map(|m| m.0.packed()).collect();
         let stale: Vec<(usize, usize, u64)> = noisy
             .iter()
             .enumerate()
-            .map(|(slot, &i)| (slot, i, key(&media[i], slabs[slot])))
+            .map(|(slot, &i)| {
+                let k = match &media[i].1 {
+                    Some(file) => file.id ^ u64::from(slabs[slot].z).rotate_left(40),
+                    None => key(&media[i].0, slabs[slot]),
+                };
+                (slot, i, k)
+            })
             .filter(|&(slot, _, k)| grid.keys[slot] != Some(k))
+            .collect();
+        // A file's grid is copied in as it is.
+        for &(slot, i, k) in &stale {
+            let Some(file) = &media[i].1 else { continue };
+            let slab = slabs[slot];
+            if file.values.len() as u64 != slab.cells.iter().map(|&c| u64::from(c)).product::<u64>()
+            {
+                return Err(error("a volume's file grid does not fit its slab"));
+            }
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &grid.texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d {
+                        x: 0,
+                        y: 0,
+                        z: slab.z,
+                    },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                bytemuck::cast_slice(&file.values),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(slab.cells[0] * 4),
+                    rows_per_image: Some(slab.cells[1]),
+                },
+                wgpu::Extent3d {
+                    width: slab.cells[0],
+                    height: slab.cells[1],
+                    depth_or_array_layers: slab.cells[2],
+                },
+            );
+            grid.keys[slot] = Some(k);
+        }
+        let stale: Vec<(usize, usize, u64)> = stale
+            .into_iter()
+            .filter(|&(_, i, _)| media[i].1.is_none())
             .collect();
         if !stale.is_empty() {
             let pipeline = self.bake_pipeline(device);
@@ -258,7 +326,9 @@ fn grid_texture(device: &wgpu::Device, [width, height, depth]: [u32; 3]) -> wgpu
         sample_count: 1,
         dimension: wgpu::TextureDimension::D3,
         format: wgpu::TextureFormat::R32Float,
-        usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+        usage: wgpu::TextureUsages::STORAGE_BINDING
+            | wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
     })
 }
@@ -269,11 +339,11 @@ mod tests {
     #[test]
     fn slabs_follow_their_boxes_and_the_grid_stays_within_its_budgets() {
         // A huge noise needs no fine voxels.
-        let (slabs, _) = layout(&[([1700.0, 1000.0, 900.0], 30000.0)]);
+        let (slabs, _) = layout(&[([1700.0, 1000.0, 900.0], 30000.0, None)]);
         let voxel = 1700.0 / slabs[0].cells[0] as f32;
         assert!(voxel > 400.0, "{voxel}");
         // A long thin dust lane gets long thin slabs: voxels about as long every way.
-        let (slabs, _) = layout(&[([2400.0, 520.0, 500.0], 20.0)]);
+        let (slabs, _) = layout(&[([2400.0, 520.0, 500.0], 20.0, None)]);
         let c = slabs[0].cells;
         let voxel = [
             2400.0 / c[0] as f32,
@@ -285,11 +355,12 @@ mod tests {
             "{voxel:?}"
         );
         for count in 1..=64usize {
-            let volumes: Vec<([f32; 3], f32)> = (0..count)
+            let volumes: Vec<Wants> = (0..count)
                 .map(|i| {
                     (
                         [600.0 + 97.0 * i as f32, 400.0, 300.0 + 31.0 * i as f32],
                         5.0,
+                        None,
                     )
                 })
                 .collect();
