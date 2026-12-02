@@ -336,9 +336,12 @@ impl<F: Send + 'static> PreviewScheduler<F> {
         request: RenderRequest,
         inputs: ImageInputs,
     ) -> Result<PreviewTicket> {
-        // Everything the viewer shows, and prepares to play, takes the quick way.
+        // Everything the viewer shows, and prepares to play, takes the quick way; a rough
+        // frame is never one that may be kept.
+        let look = self.playback.playing();
         let request = RenderRequest {
             scene_quick: true,
+            scene_rough: request.scene_rough && look.is_none(),
             ..request
         };
         let generation = self.worker.submit(Job {
@@ -346,7 +349,7 @@ impl<F: Send + 'static> PreviewScheduler<F> {
             plan,
             request,
             inputs,
-            look: self.playback.playing(),
+            look,
             background: false,
             last: false,
         })?;

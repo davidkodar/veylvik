@@ -168,6 +168,7 @@ fn export(
                 scene_view: None,
                 scene_reflections: false,
                 scene_quick: false,
+                scene_rough: false,
             },
             &inputs,
         )?;
@@ -187,6 +188,7 @@ fn export(
                         scene_view: None,
                         scene_reflections: false,
                         scene_quick: false,
+                        scene_rough: false,
                     },
                     inputs,
                 )?;

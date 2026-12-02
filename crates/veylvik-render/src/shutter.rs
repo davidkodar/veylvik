@@ -85,6 +85,7 @@ impl Renderer {
                     scene_view: None,
                     scene_reflections: false,
                     scene_quick: request.scene_quick,
+                    scene_rough: request.scene_rough,
                 },
                 inputs,
             )?;

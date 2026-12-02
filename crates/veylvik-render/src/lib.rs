@@ -824,6 +824,7 @@ impl Renderer {
                     request.scene_view,
                     request.scene_reflections,
                     request.scene_quick,
+                    request.scene_rough,
                 ),
                 inputs,
                 &vectors,
@@ -1228,10 +1229,11 @@ impl Renderer {
     fn encode_and_read(
         &self,
         plan: &Plan,
-        (evaluated, time, scene_view, scene_reflections, scene_quick): (
+        (evaluated, time, scene_view, scene_reflections, scene_quick, scene_rough): (
             &[Params],
             veylvik_document::Time,
             Option<veylvik_scene::Camera>,
+            bool,
             bool,
             bool,
         ),
@@ -1428,6 +1430,7 @@ impl Renderer {
                     scene_view,
                     scene_reflections,
                     scene_quick,
+                    scene_rough,
                     encoder: &mut encoder,
                     resources: &mut resources,
                     made: &mut made,

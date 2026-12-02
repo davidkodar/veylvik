@@ -419,3 +419,73 @@ fn particles_behind_gas_are_dimmed_by_it_and_those_in_front_are_not() {
         "lit: {behind} of {clear}"
     );
 }
+
+/// Glowing gas with a cube inside it, as the viewer asks for it (quick), maybe rough.
+fn cube_in_gas(renderer: &Renderer, rough: bool) -> Vec<[f32; 4]> {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let mut gas = op(&VOLUME_3D);
+    if let Operation::Volume3d(v) = &mut gas {
+        v.size_x = 400.0.into();
+        v.size_y = 300.0.into();
+        v.size_z = 200.0.into();
+        v.density = 0.5.into();
+        v.glow = 1.0.into();
+        v.noise = 1.0.into();
+        v.noise_size = 60.0.into();
+    }
+    let gas = add(&mut doc, gas, &[]);
+    let mut cube = op(&SHAPE_3D);
+    if let Operation::Shape3d(s) = &mut cube {
+        for side in [&mut s.size_x, &mut s.size_y, &mut s.size_z] {
+            *side = 40.0.into();
+        }
+    }
+    let cube = add(&mut doc, cube, &[]);
+    let scene = add(
+        &mut doc,
+        op(&MERGE_SCENES),
+        &[("scene", gas), ("scene_2", cube)],
+    );
+    doc.output = add(&mut doc, op(&RENDER_SCENE), &[("scene", scene)]);
+    renderer
+        .render_frame(
+            &Plan::compile(&doc).unwrap(),
+            RenderRequest {
+                scene_quick: true,
+                scene_rough: rough,
+                ..RenderRequest::full(Time::new(0, 1).unwrap())
+            },
+            &ImageInputs::default(),
+        )
+        .unwrap()
+        .pixels
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn rough_volumes_look_as_the_viewers_own_and_keep_to_the_solids_edges() {
+    let renderer = renderer();
+    let quick = cube_in_gas(&renderer, false);
+    let rough = cube_in_gas(&renderer, true);
+    assert!(rough != quick, "rough frames are stepped at half size");
+    let whole = |p: &[[f32; 4]]| mean(p, 4, W - 4, 4, H - 4);
+    let (a, b) = (whole(&rough), whole(&quick));
+    assert!((a[0] - b[0]).abs() < 0.03 * b[0], "{a:?} vs {b:?}");
+    let near = rough
+        .iter()
+        .zip(&quick)
+        .filter(|(p, q)| (p[0] - q[0]).abs() < 0.1 * q[0].max(0.05))
+        .count();
+    eprintln!(
+        "rough {a:?}, quick {b:?}, {near} of {} within a tenth",
+        rough.len()
+    );
+    assert!(near > rough.len() * 9 / 10, "{near}");
+    // On the cube's face, gas in front of it only: as the viewer's own.
+    let (c, x, y) = (12, W / 2, H / 2);
+    let face = |p: &[[f32; 4]]| mean(p, x - c, x + c, y - c, y + c);
+    let (f, g) = (face(&rough), face(&quick));
+    assert!(
+        (f[0] - g[0]).abs() < 0.05 * g[0].max(0.02),
+        "{f:?} vs {g:?}"
+    );
+}

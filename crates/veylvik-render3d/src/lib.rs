@@ -151,7 +151,7 @@ pub struct Engine {
     /// the loaded splats they hold (kept alive with them).
     splat_programs: std::sync::OnceLock<veylvik_splat::Renderer>,
     /// The volume pass (volumes.rs), made on first use.
-    volume_pass: std::sync::OnceLock<wgpu::ComputePipeline>,
+    volume_pass: std::sync::OnceLock<volumes::Pipelines>,
     /// Baking volumes' densities into their grid (volume_grid.rs), made on first use.
     bake_pass: std::sync::OnceLock<wgpu::ComputePipeline>,
     /// The pass that measures the gas along each pixel's ray, for particles.
@@ -1314,6 +1314,7 @@ impl Engine {
                     shadow_sampler: &maps.sampler,
                     strength,
                     quick: job.quick,
+                    rough: job.rough,
                 },
             )?
         };

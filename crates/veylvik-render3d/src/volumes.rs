@@ -58,9 +58,18 @@ pub(crate) struct Behind<'a> {
     pub strength: f32,
     /// The viewer's quick look: noisy volumes from their baked grid.
     pub quick: bool,
+    /// The viewer while something is dragged: stepped through at half the resolution.
+    pub rough: bool,
+}
+/// The volume pass's three programs: every pixel, or one of each 2 x 2 block and then
+/// every pixel from those.
+pub(crate) struct Pipelines {
+    full: wgpu::ComputePipeline,
+    half: wgpu::ComputePipeline,
+    up: wgpu::ComputePipeline,
 }
 impl Engine {
-    fn volume_pipeline(&self, device: &wgpu::Device) -> &wgpu::ComputePipeline {
+    fn volume_pipeline(&self, device: &wgpu::Device) -> &Pipelines {
         self.volume_pass.get_or_init(|| {
             let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("3D volumes"),
@@ -75,14 +84,21 @@ impl Engine {
                     .into(),
                 ),
             });
-            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: Some("3D volumes"),
-                layout: None,
-                module: &module,
-                entry_point: Some("through_volumes"),
-                compilation_options: Default::default(),
-                cache: None,
-            })
+            let make = |entry| {
+                device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                    label: Some("3D volumes"),
+                    layout: None,
+                    module: &module,
+                    entry_point: Some(entry),
+                    compilation_options: Default::default(),
+                    cache: None,
+                })
+            };
+            Pipelines {
+                full: make("through_volumes"),
+                half: make("through_volumes_half"),
+                up: make("volumes_up"),
+            }
         })
     }
     /// The picture with the scene's volumes in front of and among its solids, or None when
@@ -107,7 +123,12 @@ impl Engine {
         }
         let count = media.len();
         let media: Vec<[f32; 4]> = media.into_iter().flatten().collect();
-        let pipeline = self.volume_pipeline(device);
+        let pipelines = self.volume_pipeline(device);
+        let pipeline = if behind.rough {
+            &pipelines.half
+        } else {
+            &pipelines.full
+        };
         let fogged = device
             .create_texture(&wgpu::TextureDescriptor {
                 label: Some("3D volumes"),
@@ -188,44 +209,139 @@ impl Engine {
                 },
             ],
         });
+        let texture = |label, format| {
+            device
+                .create_texture(&wgpu::TextureDescriptor {
+                    label: Some(label),
+                    size: wgpu::Extent3d {
+                        width: width.div_ceil(2),
+                        height: height.div_ceil(2),
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format,
+                    usage: wgpu::TextureUsages::STORAGE_BINDING
+                        | wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                })
+                .create_view(&Default::default())
+        };
+        let halves = behind.rough.then(|| {
+            (
+                texture("3D volumes at half size", crate::COLOUR),
+                texture(
+                    "3D volumes' solids at half size",
+                    wgpu::TextureFormat::R32Float,
+                ),
+            )
+        });
+        let view = wgpu::BindingResource::TextureView;
+        let mut entries = vec![
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniform.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: view(behind.resolved),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: view(behind.depth),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: media.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 5,
+                resource: view(&grid),
+            },
+        ];
+        match &halves {
+            None => entries.push(wgpu::BindGroupEntry {
+                binding: 3,
+                resource: view(&fogged),
+            }),
+            Some((light, far)) => entries.extend([
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: view(light),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 7,
+                    resource: view(far),
+                },
+            ]),
+        }
         let fog_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("3D volumes"),
             layout: &pipeline.get_bind_group_layout(1),
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: uniform.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(behind.resolved),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(behind.depth),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&fogged),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: media.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: wgpu::BindingResource::TextureView(&grid),
-                },
-            ],
+            entries: &entries,
         });
-        let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
-            label: Some("3D volumes"),
-            timestamp_writes: None,
-        });
-        pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &scene_group, &[]);
-        pass.set_bind_group(1, &fog_group, &[]);
-        pass.dispatch_workgroups(width.div_ceil(8), height.div_ceil(8), 1);
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("3D volumes"),
+                timestamp_writes: None,
+            });
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(0, &scene_group, &[]);
+            pass.set_bind_group(1, &fog_group, &[]);
+            let (w, h) = match halves {
+                Some(_) => (width.div_ceil(2), height.div_ceil(2)),
+                None => (width, height),
+            };
+            pass.dispatch_workgroups(w.div_ceil(8), h.div_ceil(8), 1);
+        }
+        if let Some((light, far)) = &halves {
+            // Brought back up to every pixel.
+            let up = &pipelines.up;
+            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("3D volumes brought up"),
+                layout: &up.get_bind_group_layout(1),
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: uniform.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: view(behind.resolved),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: view(behind.depth),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: view(&fogged),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 8,
+                        resource: view(light),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 9,
+                        resource: view(far),
+                    },
+                ],
+            });
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("3D volumes brought up"),
+                timestamp_writes: None,
+            });
+            let nothing = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("3D volumes brought up (nothing)"),
+                layout: &up.get_bind_group_layout(0),
+                entries: &[],
+            });
+            pass.set_pipeline(up);
+            pass.set_bind_group(0, &nothing, &[]);
+            pass.set_bind_group(1, &group, &[]);
+            pass.dispatch_workgroups(width.div_ceil(8), height.div_ceil(8), 1);
+        }
         Ok(Some(fogged))
     }
 }

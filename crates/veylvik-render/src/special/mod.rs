@@ -30,6 +30,7 @@ pub(crate) struct PassCx<'a, 'p> {
     pub scene_view: Option<veylvik_scene::Camera>,
     pub scene_reflections: bool,
     pub scene_quick: bool,
+    pub scene_rough: bool,
     pub encoder: &'a mut wgpu::CommandEncoder,
     pub resources: &'a mut crate::pool::FrameBuffers<'p>,
     /// Pictures made early for a later pass (a scene twin), by that pass's place.

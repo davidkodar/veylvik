@@ -590,6 +590,10 @@ pub struct RenderRequest {
     /// noise out at every step: much quicker, the finest wisps a little softer. The
     /// editor's viewer and its playback; never set for output renders.
     pub scene_quick: bool,
+    /// With `scene_quick`: volumes are also stepped through at half the resolution and
+    /// brought back up along the solids' edges. The editor's viewer while something is
+    /// dragged (scrubbing, a slider, the 3D view); never kept for playback.
+    pub scene_rough: bool,
 }
 impl RenderRequest {
     pub fn full(time: Time) -> Self {
@@ -599,6 +603,7 @@ impl RenderRequest {
             scene_view: None,
             scene_reflections: false,
             scene_quick: false,
+            scene_rough: false,
         }
     }
 }

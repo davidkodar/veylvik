@@ -858,6 +858,8 @@ impl Studio {
             transport: Default::default(),
             scene_view: None,
             scene_reflections: false,
+            dragging: false,
+            rough_shown: false,
             trust_prompt,
             playback_folder: None,
             host_name: None,
@@ -1070,6 +1072,10 @@ struct Studio {
     scene_view: Option<veylvik_scene::Camera>,
     /// The 3D viewer shows where each light's reflection lands instead of the picture.
     scene_reflections: bool,
+    /// Something is dragged in the editor (the playhead, a slider, the 3D view): the
+    /// viewer asks for rough frames, and for the full frame again once it is let go.
+    dragging: bool,
+    rough_shown: bool,
     /// The opened project reads files outside its folder: ask whether to allow them.
     trust_prompt: bool,
     /// Where a host wants the playback store's pictures (its own cache folder).
@@ -1594,6 +1600,9 @@ impl Studio {
                 .as_ref()
                 .ok_or("Preview worker unavailable")?;
             scheduler.cancel()?;
+            let rough = self.dragging
+                && !self.transport.playing
+                && self.playback_controls.warming.is_none();
             // While playing or caching a range, frames may be kept and answered as the
             // screen shows them with the viewer's look; otherwise every frame is the
             // renderer's own.
@@ -1607,6 +1616,9 @@ impl Studio {
                 RenderRequest {
                     scene_view: self.scene_view.filter(|_| self.viewed_scene().is_some()),
                     scene_reflections: self.scene_reflections && self.viewed_scene().is_some(),
+                    // Rough only while dragging and never while playing (played frames
+                    // may be kept).
+                    scene_rough: rough,
                     ..RenderRequest::full(self.project.time()?)
                 },
                 self.project.inputs.clone(),
@@ -1614,6 +1626,9 @@ impl Studio {
         })();
         match result {
             Ok(ticket) => {
+                self.rough_shown = self.dragging
+                    && !self.transport.playing
+                    && self.playback_controls.warming.is_none();
                 self.wanted = Some(ticket);
                 if !self.preview_pending {
                     self.preview_started = Some(Instant::now());
@@ -3688,6 +3703,12 @@ impl Studio {
             self.fail(told);
         }
         self.renderer_tick(ui.ctx());
+        self.dragging = ui.ctx().dragged_id().is_some();
+        // Let go after rough frames: the full one again.
+        if !self.dragging && self.rough_shown && !self.transport.playing {
+            self.rough_shown = false;
+            self.request_preview();
+        }
         self.track_recent();
         let files_ctx = ui.ctx().clone();
         self.run_asked_menu_items(&files_ctx);

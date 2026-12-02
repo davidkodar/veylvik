@@ -1988,7 +1988,12 @@ and `colour`.
   several times faster (a wispy nebula: about 13 ms a 1080p frame against 75), and the
   finest wisps are a little softer. Output renders (export, render queue, command
   line, MCP, a host's clips) and path tracing always work the noise out in full, so
-  what is exported is exactly what it was.
+  what is exported is exactly what it was. While something is being dragged in the
+  editor (the playhead, a slider, the 3D view) the viewer also steps through the
+  volumes at only one pixel of each 2 x 2 block and brings that back up to every
+  pixel, keeping to the edges of the solids by how far away they are: about twice as
+  fast again, a little softer, and the full picture comes back when you let go.
+  Frames that play or are prepared for playback are never drawn that way.
 - **Flutter**: waves through everything on its Scene input, as a banner or a
   sheet of cloth moves in wind. Waves travel along each shape's own x, left to
   right, swinging its surface out of its plane by **Amplitude** pixels, a crest

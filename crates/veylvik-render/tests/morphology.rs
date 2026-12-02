@@ -152,6 +152,7 @@ fn morphology_matches_square_reference_and_animated_cache_and_crop() {
                     scene_view: None,
                     scene_reflections: false,
                     scene_quick: false,
+                    scene_rough: false,
                 },
                 &inputs,
             )

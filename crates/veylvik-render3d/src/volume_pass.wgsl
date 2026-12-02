@@ -99,15 +99,13 @@ fn scattered_around(depth: f32) -> f32 {
 fn fog_hash(x: u32, y: u32) -> f32 {
     return fract(52.9829189 * fract(0.06711056 * f32(x) + 0.00583715 * f32(y)));
 }
-@compute @workgroup_size(8, 8)
-fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let size = textureDimensions(fog_resolved);
-    if gid.x >= size.x || gid.y >= size.y { return; }
-    let p = vec2<i32>(gid.xy);
-    let behind = textureLoad(fog_resolved, p, 0);
+// The light the media along pixel `px`'s camera ray add (rgb) and how much of what lies
+// behind them comes through (a), up to the nearest solid there.
+fn march(px: vec2<u32>) -> vec4<f32> {
+    let p = vec2<i32>(px);
     // The camera's ray through the pixel's middle (y down, looking along -z).
     let f = fog.lens.x;
-    let ray = normalize(vec3<f32>((f32(gid.x) + 0.5 - fog.lens.y * 0.5) / f, (f32(gid.y) + 0.5 - fog.lens.z * 0.5) / f, -1.0));
+    let ray = normalize(vec3<f32>((f32(px.x) + 0.5 - fog.lens.y * 0.5) / f, (f32(px.y) + 0.5 - fog.lens.z * 0.5) / f, -1.0));
     let o = vec4<f32>(0.0, 0.0, 0.0, 1.0) * fog.camera;
     let d = normalize(vec4<f32>(ray, 0.0) * fog.camera);
     // How far to the nearest solid along it.
@@ -124,10 +122,7 @@ fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {
             end = max(end, min(span.y, solid));
         }
     }
-    if end <= start {
-        textureStore(fogged, p, behind);
-        return;
-    }
+    if end <= start { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }
     // The environment's average light, for light scattered in from all around.
     let strength = fog.counts.z;
     let around = (environment_layer(vec3<f32>(1.0, 0.0, 0.0), 9u) + environment_layer(vec3<f32>(-1.0, 0.0, 0.0), 9u)
@@ -135,7 +130,7 @@ fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {
         + environment_layer(vec3<f32>(0.0, 0.0, 1.0), 9u) + environment_layer(vec3<f32>(0.0, 0.0, -1.0), 9u)) / 6.0 * strength;
     let steps = u32(fog.counts.w);
     let step = (end - start) / f32(steps);
-    let jitter = fog_hash(gid.x, gid.y);
+    let jitter = fog_hash(px.x, px.y);
     var through = 1.0;
     var gathered = vec3<f32>(0.0);
     for (var s = 0u; s < steps; s++) {
@@ -174,5 +169,62 @@ fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {
         through *= dim;
         if through < 1e-3 { break; }
     }
-    textureStore(fogged, p, vec4<f32>(behind.rgb * through + gathered, behind.a * through + (1.0 - through)));
+    return vec4<f32>(gathered, through);
+}
+fn over(behind: vec4<f32>, media: vec4<f32>) -> vec4<f32> {
+    return vec4<f32>(behind.rgb * media.a + media.rgb, behind.a * media.a + (1.0 - media.a));
+}
+@compute @workgroup_size(8, 8)
+fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let size = textureDimensions(fog_resolved);
+    if gid.x >= size.x || gid.y >= size.y { return; }
+    let p = vec2<i32>(gid.xy);
+    textureStore(fogged, p, over(textureLoad(fog_resolved, p, 0), march(gid.xy)));
+}
+
+// ---- Rough: the media stepped through at one pixel of each 2 x 2 block, then brought
+// back up to every pixel from the four nearest, those whose solid lies about as far as
+// the pixel's own counting most (so the media stop at the solids' edges). ----
+@group(1) @binding(6) var half_light: texture_storage_2d<rgba16float, write>;
+@group(1) @binding(7) var half_far: texture_storage_2d<r32float, write>;
+@group(1) @binding(8) var half_light_in: texture_2d<f32>;
+@group(1) @binding(9) var half_far_in: texture_2d<f32>;
+// How far to the nearest solid at a pixel (1e9: none), straight ahead.
+fn solid_at(p: vec2<i32>) -> f32 {
+    let z = textureLoad(fog_depth, p, 0);
+    if z > 0.0 { return fog.lens.w / z; }
+    return 1.0e9;
+}
+@compute @workgroup_size(8, 8)
+fn through_volumes_half(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let size = textureDimensions(fog_resolved);
+    let px = gid.xy * 2u;
+    if px.x >= size.x || px.y >= size.y { return; }
+    textureStore(half_light, vec2<i32>(gid.xy), march(px));
+    textureStore(half_far, vec2<i32>(gid.xy), vec4<f32>(solid_at(vec2<i32>(px)), 0.0, 0.0, 0.0));
+}
+@compute @workgroup_size(8, 8)
+fn volumes_up(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let size = textureDimensions(fog_resolved);
+    if gid.x >= size.x || gid.y >= size.y { return; }
+    let p = vec2<i32>(gid.xy);
+    let own = solid_at(p);
+    let half = vec2<i32>(textureDimensions(half_light_in));
+    // Samples sit at even pixels: this pixel lies at p / 2 among them.
+    let at = vec2<f32>(gid.xy) * 0.5;
+    let base = vec2<i32>(floor(at));
+    let part = at - vec2<f32>(base);
+    var sum = vec4<f32>(0.0);
+    var weights = 0.0;
+    for (var k = 0; k < 4; k++) {
+        let o = vec2<i32>(k % 2, k / 2);
+        let q = min(base + o, half - vec2<i32>(1));
+        let bilinear = select(1.0 - part.x, part.x, o.x == 1) * select(1.0 - part.y, part.y, o.y == 1);
+        let far = textureLoad(half_far_in, q, 0).r;
+        let alike = 1.0 / (1e-3 + abs(far - own) / max(min(far, own), 1.0));
+        let w = (bilinear + 1e-3) * alike;
+        sum += w * textureLoad(half_light_in, q, 0);
+        weights += w;
+    }
+    textureStore(fogged, p, over(textureLoad(fog_resolved, p, 0), sum / weights));
 }
