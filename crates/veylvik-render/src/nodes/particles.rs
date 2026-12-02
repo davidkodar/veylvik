@@ -680,27 +680,23 @@ const VOLUME_TRIES: u32 = 98304;
 /// through its box (the same places every frame), each weighted by how much gas the
 /// renderers draw there, so the particles lie where its gas does; the volume's place at
 /// the moments they may have been born carries them along with it.
-fn volume_births(
-    object: veylvik_document::NodeId,
-    volume: &veylvik_scene::Volume,
-    cx: &Cx<'_>,
-    life: f32,
-    scene_at: &dyn Fn(Time) -> Result<veylvik_scene::Scene>,
-) -> Result<Vec<f32>> {
-    let seconds = cx.time.seconds().map_err(error)?;
-    let mut rows = Vec::with_capacity(ROWS);
-    for r in 0..ROWS {
-        let at = seconds - f64::from(life) + f64::from(life) * r as f64 / (ROWS - 1) as f64;
-        let world = if r == ROWS - 1 {
-            volume.world
-        } else {
-            scene_at(Time::new((at * 24000.0).round() as i64, 24000).map_err(error)?)?
-                .volumes
-                .iter()
-                .find(|v| v.node == object)
-                .map_or(volume.world, |v| v.world)
-        };
-        rows.push([world[0], world[1], world[2]]);
+/// The triangles particles are born on through a volume's gas, in its own frame, with
+/// their running total of its density: they depend on its shape and noise only (not on
+/// where it is), so they are kept and made again only when those change (a hundred
+/// thousand tries of the gas on the CPU each frame were a sixth of a nebula frame).
+fn volume_triangles(volume: &veylvik_scene::Volume) -> std::sync::Arc<Vec<[f32; 11]>> {
+    use std::hash::{Hash, Hasher};
+    type Kept = Vec<(u64, std::sync::Arc<Vec<[f32; 11]>>)>;
+    static KEPT: std::sync::Mutex<Kept> = std::sync::Mutex::new(Vec::new());
+    let mut shape = *volume;
+    shape.world = [[0.0; 4]; 4];
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    format!("{shape:?}").hash(&mut hasher);
+    let key = hasher.finish();
+    if let Ok(kept) = KEPT.lock()
+        && let Some((_, found)) = kept.iter().find(|(k, _)| *k == key)
+    {
+        return found.clone();
     }
     let half = volume.size.map(|s| s * 0.5);
     // Each try's room: as near a cube as the volume allows (a flat disk's room was its
@@ -755,6 +751,38 @@ fn volume_births(
             0.0, a[0], a[1], a[2], e1[0], e1[1], e1[2], e2[0], e2[1], e2[2], total,
         ]);
     }
+    let made = std::sync::Arc::new(triangles);
+    if let Ok(mut kept) = KEPT.lock() {
+        if kept.len() >= 32 {
+            kept.remove(0);
+        }
+        kept.push((key, made.clone()));
+    }
+    made
+}
+fn volume_births(
+    object: veylvik_document::NodeId,
+    volume: &veylvik_scene::Volume,
+    cx: &Cx<'_>,
+    life: f32,
+    scene_at: &dyn Fn(Time) -> Result<veylvik_scene::Scene>,
+) -> Result<Vec<f32>> {
+    let seconds = cx.time.seconds().map_err(error)?;
+    let mut rows = Vec::with_capacity(ROWS);
+    for r in 0..ROWS {
+        let at = seconds - f64::from(life) + f64::from(life) * r as f64 / (ROWS - 1) as f64;
+        let world = if r == ROWS - 1 {
+            volume.world
+        } else {
+            scene_at(Time::new((at * 24000.0).round() as i64, 24000).map_err(error)?)?
+                .volumes
+                .iter()
+                .find(|v| v.node == object)
+                .map_or(volume.world, |v| v.world)
+        };
+        rows.push([world[0], world[1], world[2]]);
+    }
+    let mut triangles: Vec<[f32; 11]> = volume_triangles(volume).as_ref().clone();
     let room = (u64::from(cx.width) * u64::from(cx.height))
         .saturating_sub(u64::from(tiles_of(cx.width, cx.height)) + (COUNT * (ROWS + 1)) as u64 + 2)
         .saturating_sub((ROWS * 12) as u64)

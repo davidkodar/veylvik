@@ -282,6 +282,9 @@ pub struct Renderer {
     results: Mutex<results::Results>,
     flow_engine: Mutex<Option<Arc<flow::Engine>>>,
     scene_renderer: std::sync::RwLock<Option<Arc<dyn SceneRenderer>>>,
+    /// The gas last measured along the camera's rays for particles, and what it was
+    /// measured for: particle systems in one scene filmed the same way share it.
+    pub(crate) gas_kept: Mutex<Option<(u64, wgpu::Buffer)>>,
     effect_host: std::sync::RwLock<Option<Arc<dyn effect_hook::EffectHost>>>,
     /// One 3D render gives both the picture and the depth picture when two Render scene
     /// nodes film the same scene the same way. On unless switched off to compare.
@@ -655,6 +658,7 @@ impl Renderer {
             ocio_cache: Mutex::new(Default::default()),
             flow_engine: Mutex::new(None),
             scene_renderer: std::sync::RwLock::new(None),
+            gas_kept: Mutex::new(None),
             effect_host: std::sync::RwLock::new(None),
             pass_times: Mutex::new(None),
             noted: Mutex::new(std::time::Instant::now()),

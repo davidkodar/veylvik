@@ -33,21 +33,58 @@ pub(super) fn run(cx: &mut super::PassCx<'_, '_>) -> Result<()> {
         .round()
         .clamp(0.0, 64.0) as usize;
     let camera = scene.camera(index, plan.width, plan.height);
-    let wrote = renderer.gas(scene_hook::GasJob {
-        device: &this.device,
-        queue: &this.queue,
-        encoder: &mut *encoder,
-        scene: &scene,
-        camera,
-        width: plan.width,
-        height: plan.height,
-        target,
-        at: nodes::particles::gas_at(plan.width, plan.height),
-        quick: cx.scene_quick,
-    })?;
-    if !wrote {
-        encoder.clear_buffer(target, 0, None);
+    // Measured once for every particle system filming the same scene through the same
+    // camera at this moment, into a buffer the renderer keeps, and copied to each.
+    let key = {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        format!(
+            "{:?}{index}{}{}{}{:?}",
+            scene_hook::scene_fingerprint(plan, scheduled.node, time)?,
+            plan.width,
+            plan.height,
+            cx.scene_quick,
+            time
+        )
+        .hash(&mut hasher);
+        hasher.finish()
+    };
+    let bytes = u64::from(plan.width.div_ceil(2)) * u64::from(plan.height.div_ceil(2)) * 16;
+    let offset = u64::from(nodes::particles::gas_at(plan.width, plan.height)) * 16;
+    let mut kept = this
+        .gas_kept
+        .lock()
+        .map_err(|_| error("gas lock poisoned"))?;
+    if !matches!(&*kept, Some((k, b)) if *k == key && b.size() == bytes) {
+        let buffer = match kept.take() {
+            Some((_, b)) if b.size() == bytes => b,
+            _ => this.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("gas along the camera's rays"),
+                size: bytes,
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            }),
+        };
+        let wrote = renderer.gas(scene_hook::GasJob {
+            device: &this.device,
+            queue: &this.queue,
+            encoder: &mut *encoder,
+            scene: &scene,
+            camera,
+            width: plan.width,
+            height: plan.height,
+            target: &buffer,
+            at: 0,
+            quick: cx.scene_quick,
+        })?;
+        if !wrote {
+            encoder.clear_buffer(target, 0, None);
+            return Ok(());
+        }
+        *kept = Some((key, buffer));
     }
+    let (_, buffer) = kept.as_ref().expect("kept above");
+    encoder.copy_buffer_to_buffer(buffer, 0, target, offset, bytes);
     Ok(())
 }
 
