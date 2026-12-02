@@ -2008,7 +2008,14 @@ and `colour`.
   more than about a third, and a step stops at a volume's edge. The steps grow with
   their distance from the camera, as what they cover shrinks on screen: fine right in
   front of the lens when flying inside a large volume, about even through one seen
-  from afar. Every pixel samples the middle of its steps, so a moving camera shows no
+  from afar. A light's way through the gas (shadows inside it, Lit glow, and how much
+  gas dims particles) reads a coarse baked copy of each noisy volume, made again when its
+  shape, noise or drift changes: shadows in gas are soft, so it shades as the full
+  detail would at a fraction of the cost; what the camera sees is the full detail. The
+  noise's random values come from a repeating table the card blends itself. Render
+  scene's **Volumes at half resolution** steps the volumes at half the resolution and
+  brings them back up along objects' edges (about four times faster; stars, particles and
+  objects stay sharp). Every pixel samples the middle of its steps, so a moving camera shows no
   grain sparkling through the gas; Fine detail layers shorter than a few steps are
   left out where the steps are that long, for the same reason. Path tracing does not
   step. Particles filmed in a scene (its **Scene** input wired, With the

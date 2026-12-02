@@ -152,6 +152,7 @@ impl Tracer {
             }),
             &pictures,
             &self.empty_field,
+            queue,
         );
         let pipeline = self.pass_pipeline(device);
         let mut compute = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {

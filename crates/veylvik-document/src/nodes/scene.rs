@@ -905,6 +905,11 @@ pub struct RenderScene {
     /// (the depth is `depth`).
     #[serde(default)]
     pub pass: ScenePass,
+    /// Steps through its volumes at half the resolution and brings them back up along the
+    /// solids' edges: about a quarter of the volumes' time, at a softness gas rarely shows
+    /// (stars, particles and objects stay at full resolution). Path tracing ignores it.
+    #[serde(default)]
+    pub half_volumes: bool,
 }
 impl RenderScene {
     /// Whether it outputs the lit picture (not its depth or another render pass).
@@ -988,6 +993,11 @@ pub static RENDER_SCENE: NodeType = NodeType {
             ..other("denoise", ParameterKind::Boolean, "smooth the noise")
         },
         other("pass", ParameterKind::ScenePass, "what it outputs"),
+        other(
+            "half_volumes",
+            ParameterKind::Boolean,
+            "volumes at half resolution",
+        ),
     ],
 };
 node!(

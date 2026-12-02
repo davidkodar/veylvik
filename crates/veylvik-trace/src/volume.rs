@@ -3,6 +3,86 @@ use crate::scene::Mat4;
 
 /// How many vec4s one medium takes (MEDIUM_VEC4S in the WGSL).
 pub const MEDIUM_VEC4S: usize = 14;
+/// How many lattice points the noise's table holds along each side (it repeats after so
+/// many cells of any one layer; each layer and seed reads it from another place).
+pub const NOISE_SIDE: u32 = 256;
+/// The noise's random value at lattice point `c` of the table (0 to 255 each way), as
+/// the texture holds it (eight bits): the shared WGSL's `medium_noise` blends these, and
+/// veylvik-scene's twin of it works the same values out.
+pub fn noise_lattice_value(c: [u32; 3]) -> u8 {
+    let mut h = c[0].wrapping_mul(73856093)
+        ^ c[1].wrapping_mul(19349663)
+        ^ c[2].wrapping_mul(83492791)
+        ^ 0x2545_f491u32.wrapping_mul(2654435761);
+    h = (h ^ (h >> 16)).wrapping_mul(0x7feb352d);
+    h = (h ^ (h >> 15)).wrapping_mul(0x846ca68b);
+    h ^= h >> 16;
+    (h >> 24) as u8
+}
+/// The noise's table on the card: a repeating 3D texture of random values the card
+/// blends itself, so a layer of noise costs one read instead of eight hashes. Each
+/// renderer binds it with its sampler for the shared WGSL's `medium_lattice`.
+pub struct NoiseLattice {
+    pub view: wgpu::TextureView,
+    pub sampler: wgpu::Sampler,
+}
+impl NoiseLattice {
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+        let n = NOISE_SIDE;
+        let size = wgpu::Extent3d {
+            width: n,
+            height: n,
+            depth_or_array_layers: n,
+        };
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("volume noise"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D3,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let mut values = Vec::with_capacity((n * n * n) as usize);
+        for z in 0..n {
+            for y in 0..n {
+                for x in 0..n {
+                    values.push(noise_lattice_value([x, y, z]));
+                }
+            }
+        }
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &values,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(n),
+                rows_per_image: Some(n),
+            },
+            size,
+        );
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("volume noise"),
+            address_mode_u: wgpu::AddressMode::Repeat,
+            address_mode_v: wgpu::AddressMode::Repeat,
+            address_mode_w: wgpu::AddressMode::Repeat,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
+        Self {
+            view: texture.create_view(&Default::default()),
+            sampler,
+        }
+    }
+}
 /// The shared WGSL: a medium's density, edges, noise and phase function (no bindings).
 pub const VOLUME_WGSL: &str = include_str!("volume.wgsl");
 /// What a volume fills.

@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         for n in 0..3 {
             let step = Instant::now();
-            let times = renderer.time_passes(&plan, RenderRequest::full(at), &inputs)?;
+            let times = renderer.time_passes(&plan, request(at), &inputs)?;
             println!("render {}: {:.0} ms", n + 1, ms(step));
             if n == 0 {
                 let mut slow: Vec<_> = times.iter().filter(|t| t.milliseconds > 100.0).collect();
@@ -74,7 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for k in 1..=3 {
             let at = Time::at_frame(frame + k, doc.frame_rate)?;
             let begun = Instant::now();
-            let picture = renderer.render_gpu(plan, RenderRequest::full(at), inputs)?;
+            let picture = renderer.render_gpu(plan, request(at), inputs)?;
             done()?;
             best = best.min(begun.elapsed().as_secs_f64() * 1000.0);
             drop(picture);
@@ -87,10 +87,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let inputs = veylvik_io::load_inputs(&plan, &base, renderer.budget_bytes)?;
         renderer.render_gpu(
             &plan,
-            RenderRequest::full(Time::at_frame(frame, doc.frame_rate)?),
+            request(Time::at_frame(frame, doc.frame_rate)?),
             &inputs,
         )?;
         done()?;
+        // PROFILE_SAVE=DIR only writes each frame (linear, no display transform) and times nothing.
+        if let Some(dir) = std::env::var_os("PROFILE_SAVE") {
+            let at = Time::at_frame(frame, doc.frame_rate)?;
+            let shown = renderer.render_frame(&plan, request(at), &inputs)?;
+            let path = std::path::Path::new(&dir).join(format!("{frame}.png"));
+            veylvik_io::save_png(
+                &path,
+                shown.region.width,
+                shown.region.height,
+                &shown.pixels,
+            )?;
+            continue;
+        }
         let whole = cost(&plan, &inputs, frame)?;
         println!(
             "frame {frame}: the whole picture {whole:.1} ms ({:.1} a second)",
@@ -99,8 +112,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Each pass on its own, finished on the card before the next: where the time goes.
         if std::env::var_os("PROFILE_PASSES").is_some() {
             let at = Time::at_frame(frame, doc.frame_rate)?;
-            renderer.time_passes(&plan, RenderRequest::full(at), &inputs)?;
-            let mut times = renderer.time_passes(&plan, RenderRequest::full(at), &inputs)?;
+            renderer.time_passes(&plan, request(at), &inputs)?;
+            let mut times = renderer.time_passes(&plan, request(at), &inputs)?;
             let outside: Vec<_> = times
                 .iter()
                 .filter(|t| t.kind == "outside the passes")
@@ -182,4 +195,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     Ok(())
+}
+/// The request to time: PROFILE_ROUGH=1 steps the volumes at half resolution, as the
+/// viewer does while dragging; PROFILE_QUICK=1 reads them from the viewer's baked grid.
+fn request(at: Time) -> RenderRequest {
+    RenderRequest {
+        scene_rough: std::env::var_os("PROFILE_ROUGH").is_some(),
+        scene_quick: std::env::var_os("PROFILE_QUICK").is_some(),
+        ..RenderRequest::full(at)
+    }
 }

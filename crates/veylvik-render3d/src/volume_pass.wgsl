@@ -10,6 +10,9 @@ struct Fog {
     lens: vec4<f32>,
     // volumes, lights, environment strength, steps along each ray
     counts: vec4<f32>,
+    // 1: what the camera sees is read from the baked grid too (the viewer's quick look);
+    // 0: worked out in full (the light's way through the gas always reads the grid)
+    modes: vec4<f32>,
 }
 @group(1) @binding(0) var<uniform> fog: Fog;
 @group(1) @binding(1) var fog_resolved: texture_2d<f32>;
@@ -17,15 +20,31 @@ struct Fog {
 @group(1) @binding(3) var fogged: texture_storage_2d<rgba16float, write>;
 @group(1) @binding(4) var<storage, read> media: array<vec4<f32>>;
 @group(1) @binding(5) var field_grid: texture_3d<f32>;
+@group(1) @binding(10) var noise_table: texture_3d<f32>;
+@group(1) @binding(11) var noise_filter: sampler;
+fn medium_lattice(at: vec3<f32>) -> f32 {
+    return textureSampleLevel(noise_table, noise_filter, at, 0.0).x;
+}
 
 // A medium's baked density (volume.wgsl's `medium_grid` over this pass's grid).
 fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
     return medium_grid(field_grid, m, q);
 }
 
+// A medium as the light's way through the gas reads it: from its baked grid when it has
+// one. Shadows inside gas are soft, so its coarse shape shades as its full detail would,
+// at a fraction of the cost (tracing every light through the full noise every few steps
+// was four fifths of a frame).
 fn medium_at(k: u32) -> Medium {
     let b = MEDIUM_VEC4S * k;
     return medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u], media[b + 10u], media[b + 11u], media[b + 12u], media[b + 13u]);
+}
+// A medium as the camera sees it: its full noise in output renders, the grid in the
+// viewer's quick look (a file's grid is its gas either way).
+fn medium_seen(k: u32) -> Medium {
+    var m = medium_at(k);
+    if fog.modes.x < 0.5 && m.from_file < 0.5 { m.field = -1.0; }
+    return m;
 }
 // The light reaching `p` from light `i` as irradiance on a surface facing it (its colour
 // times pi, as surfaces are lit), and the way to it; w is how far it is.
@@ -201,7 +220,7 @@ fn march(px: vec2<u32>) -> vec4<f32> {
         var sigmas: array<f32, 64>;
         var extinction = 0.0;
         for (var k = 0u; k < count; k++) {
-            sigmas[k] = medium_density(medium_at(k), q);
+            sigmas[k] = medium_density(medium_seen(k), q);
             extinction += max(sigmas[k], 0.0);
         }
         dense = select(1.0e30, 0.4 / extinction, extinction > 0.0);
@@ -235,7 +254,7 @@ fn march(px: vec2<u32>) -> vec4<f32> {
             for (var k = 0u; k < count; k++) {
                 let sigma = sigmas[k];
                 if sigma <= 0.0 { continue; }
-                let m = medium_at(k);
+                let m = medium_seen(k);
                 // Its own glow, a source along the ray like the light it scatters.
                 scattered += medium_albedo(m) * sigma * lit[k] + medium_glow(m, q, sigma) + medium_lit_glow(m, q, sigma, falling);
             }

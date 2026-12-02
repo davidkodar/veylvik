@@ -1,26 +1,44 @@
-//! How much gas a volume holds at a point of its own frame, on the CPU: a twin of veylvik-trace's volume.wgsl `medium_shape` (the same hash, noise, layers, swirl, filaments and coverage), so particles born in a volume land where the renderers draw its gas. Finer detail near the camera is left out (it changes where, not whether, gas is).
+//! How much gas a volume holds at a point of its own frame, on the CPU: a twin of veylvik-trace's volume.wgsl `medium_shape` (the same noise table, layers, swirl, filaments and coverage), so particles born in a volume land where the renderers draw its gas. Finer detail near the camera is left out (it changes where, not whether, gas is).
 use crate::Volume;
 use veylvik_document::nodes::VolumeShape;
 
-fn hash(p: [i32; 3], seed: u32) -> f32 {
-    let mut h = (p[0] as u32).wrapping_mul(73856093)
-        ^ (p[1] as u32).wrapping_mul(19349663)
-        ^ (p[2] as u32).wrapping_mul(83492791)
-        ^ seed.wrapping_mul(2654435761);
+/// The lattice's random value at a table point (as veylvik-trace's `noise_lattice_value`
+/// and the card's eight-bit texture hold it).
+fn lattice(c: [u32; 3]) -> f32 {
+    let mut h = c[0].wrapping_mul(73856093)
+        ^ c[1].wrapping_mul(19349663)
+        ^ c[2].wrapping_mul(83492791)
+        ^ 0x2545_f491u32.wrapping_mul(2654435761);
     h = (h ^ (h >> 16)).wrapping_mul(0x7feb352d);
     h = (h ^ (h >> 15)).wrapping_mul(0x846ca68b);
     h ^= h >> 16;
-    h as f32 / 4294967295.0
+    (h >> 24) as f32 / 255.0
 }
+/// Where a seed reads the table from (the WGSL's `medium_seed_shift`).
+fn seed_shift(seed: u32) -> [i64; 3] {
+    let mut h = seed.wrapping_mul(2654435761).wrapping_add(0x9e3779b9);
+    h = (h ^ (h >> 16)).wrapping_mul(0x7feb352d);
+    h = (h ^ (h >> 15)).wrapping_mul(0x846ca68b);
+    h ^= h >> 16;
+    [
+        i64::from(h & 255),
+        i64::from((h >> 8) & 255),
+        i64::from((h >> 16) & 255),
+    ]
+}
+const SIDE: i64 = 256;
 fn noise(p: [f32; 3], seed: u32) -> f32 {
-    let i = p.map(|c| c.floor() as i32);
+    let shift = seed_shift(seed);
+    let i = [0, 1, 2].map(|a| p[a].floor() as i64 + shift[a]);
     let f = [
         p[0] - p[0].floor(),
         p[1] - p[1].floor(),
         p[2] - p[2].floor(),
     ];
     let s = f.map(|f| f * f * (3.0 - 2.0 * f));
-    let at = |dx, dy, dz| hash([i[0] + dx, i[1] + dy, i[2] + dz], seed);
+    let at = |dx: i64, dy: i64, dz: i64| {
+        lattice([i[0] + dx, i[1] + dy, i[2] + dz].map(|c| c.rem_euclid(SIDE) as u32))
+    };
     let mix = |a: f32, b: f32, t: f32| a + (b - a) * t;
     let x00 = mix(at(0, 0, 0), at(1, 0, 0), s[0]);
     let x10 = mix(at(0, 1, 0), at(1, 1, 0), s[0]);

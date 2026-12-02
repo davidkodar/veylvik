@@ -14,4 +14,7 @@ pub use scene::{
     CARD, CATCHER, CUT, GLASS, Instance, MeshTree, Packed, Placed, Projection, SPLATS, STRAIGHT,
     SplatColour, Surface, UNLIT, pack,
 };
-pub use volume::{MEDIUM_VEC4S, Medium, Shape as VolumeShape, Slab, VOLUME_WGSL};
+pub use volume::{
+    MEDIUM_VEC4S, Medium, NOISE_SIDE, NoiseLattice, Shape as VolumeShape, Slab, VOLUME_WGSL,
+    noise_lattice_value,
+};

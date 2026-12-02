@@ -120,7 +120,7 @@ pub(super) fn run(cx: &mut super::PassCx<'_, '_>) -> Result<()> {
             depth: scene_hook::shows_depth(plan, scheduled.node),
             reflections: scene_reflections,
             quick: scene_quick,
-            rough: scene_rough && scene_quick,
+            rough: (scene_rough && scene_quick) || scene_hook::half_volumes(plan, scheduled.node),
             images: &images,
             models: inputs.models(),
             splats: inputs.all_splats(),

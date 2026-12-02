@@ -138,6 +138,8 @@ pub struct Tracer {
     denoiser: crate::denoise::Denoiser,
     /// A one-voxel grid of densities, for renders whose volumes have none baked.
     pub(crate) empty_field: wgpu::TextureView,
+    /// The volumes' noise table (volume.wgsl's `medium_lattice`), made on first use.
+    noise: std::sync::OnceLock<crate::NoiseLattice>,
 }
 /// The table: 256 x 128 running shares, 128 row shares and the sum (sky_table.wgsl). It
 /// heads the pictures' buffer, padded to whole vec4s.
@@ -327,6 +329,23 @@ impl Tracer {
             },
             count: None,
         });
+        // The volumes' noise table and the filter that blends it.
+        entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 10,
+            visibility: wgpu::ShaderStages::COMPUTE,
+            ty: wgpu::BindingType::Texture {
+                sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                view_dimension: wgpu::TextureViewDimension::D3,
+                multisampled: false,
+            },
+            count: None,
+        });
+        entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 11,
+            visibility: wgpu::ShaderStages::COMPUTE,
+            ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+            count: None,
+        });
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("path tracer"),
             entries: &entries,
@@ -380,6 +399,7 @@ impl Tracer {
             sky_down: sky("sky_down"),
             sky_layout,
             denoiser: crate::denoise::Denoiser::new(device),
+            noise: std::sync::OnceLock::new(),
             empty_field: device
                 .create_texture(&wgpu::TextureDescriptor {
                     label: Some("no volume grid"),
@@ -552,6 +572,7 @@ impl Tracer {
             },
             &pictures,
             field.unwrap_or(&self.empty_field),
+            queue,
         );
         // The environment's table, made again each frame (a few hundred thousand texel
         // reads): the environment may be another picture, or the same one changed.
@@ -669,7 +690,11 @@ impl Tracer {
         out: wgpu::BindingResource<'_>,
         pictures: &wgpu::Buffer,
         field: &wgpu::TextureView,
+        queue: &wgpu::Queue,
     ) -> wgpu::BindGroup {
+        let noise = self
+            .noise
+            .get_or_init(|| crate::NoiseLattice::new(device, queue));
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("path tracer"),
             layout: &self.layout,
@@ -717,6 +742,14 @@ impl Tracer {
                 wgpu::BindGroupEntry {
                     binding: 9,
                     resource: wgpu::BindingResource::TextureView(field),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 10,
+                    resource: wgpu::BindingResource::TextureView(&noise.view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 11,
+                    resource: wgpu::BindingResource::Sampler(&noise.sampler),
                 },
             ],
         })

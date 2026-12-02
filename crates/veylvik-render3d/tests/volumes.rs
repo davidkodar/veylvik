@@ -243,7 +243,7 @@ fn wispy_gas_is_drawn_out_alike_in_the_preview_and_traced() {
 
 #[test]
 #[ignore = "requires Vulkan"]
-fn the_viewers_quick_volumes_look_as_the_full_ones_and_output_renders_never_bake() {
+fn the_viewers_quick_volumes_look_as_the_full_ones_and_output_renders_see_the_full_gas() {
     let baking = renderer();
     // A second engine that never bakes.
     let never = renderer();
@@ -253,9 +253,32 @@ fn the_viewers_quick_volumes_look_as_the_full_ones_and_output_renders_never_bake
         .store(false, std::sync::atomic::Ordering::Relaxed);
     never.set_scene_renderer(engine);
     let exact = glowing_with(&never, SceneQuality::Preview, 1.0, Some(1.0), false);
-    // An output render (not quick) is worked out in full: the very same picture.
+    // An output render (not quick) sees the gas worked out in full: with no light
+    // shining through it, the very same picture.
     let output = glowing_with(&baking, SceneQuality::Preview, 1.0, Some(1.0), false);
-    assert!(output == exact, "an output render used the baked grid");
+    assert!(
+        output == exact,
+        "an output render's camera read the baked grid"
+    );
+    // A light's way through the gas reads the grid in every render: its soft shading
+    // is the full gas's, near enough.
+    let (lit, lit_exact) = (
+        lit_ball_with(&baking, SceneQuality::Preview, 0.0, 0.8),
+        lit_ball_with(&never, SceneQuality::Preview, 0.0, 0.8),
+    );
+    assert!(lit != lit_exact, "the light's way did not read the grid");
+    let (a, b) = (
+        mean(&lit, 20, W - 20, 10, H - 10),
+        mean(&lit_exact, 20, W - 20, 10, H - 10),
+    );
+    let close = lit
+        .iter()
+        .zip(&lit_exact)
+        .filter(|(p, q)| (p[0] - q[0]).abs() < 0.05 * q[0].max(0.05))
+        .count();
+    eprintln!("lit through the grid {a:?}, in full {b:?}, {close} pixels within 5%");
+    assert!((a[0] - b[0]).abs() < 0.02 * b[0], "{a:?} vs {b:?}");
+    assert!(close > lit.len() * 95 / 100, "{close}");
     // The viewer's quick look, from the grid: the same gas, a little softer.
     let quick = glowing_with(&baking, SceneQuality::Preview, 1.0, Some(1.0), true);
     assert!(quick != exact, "the viewer did not use the grid");
@@ -644,7 +667,7 @@ fn born_in_gas(renderer: &Renderer) -> (Vec<[f32; 4]>, Vec<[f32; 4]>) {
         v.glow = 1.0.into();
         v.noise = 1.0.into();
         v.noise_size = 70.0.into();
-        v.coverage = 0.4.into();
+        v.coverage = 0.55.into();
         v.fine_detail = 0.0.into();
     }
     let gas = add(&mut doc, gas, &[]);
@@ -720,6 +743,15 @@ fn particles_born_in_a_volume_lie_where_its_gas_is() {
 
 /// A thick ball of gas that only glows where light reaches it, a sun straight above.
 fn lit_ball(renderer: &Renderer, quality: SceneQuality, hue: f32) -> Vec<[f32; 4]> {
+    lit_ball_with(renderer, quality, hue, 0.0)
+}
+/// The lit ball broken up by `noise`.
+fn lit_ball_with(
+    renderer: &Renderer,
+    quality: SceneQuality,
+    hue: f32,
+    noise: f32,
+) -> Vec<[f32; 4]> {
     let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
     let mut ball = op(&VOLUME_3D);
     if let Operation::Volume3d(v) = &mut ball {
@@ -729,7 +761,8 @@ fn lit_ball(renderer: &Renderer, quality: SceneQuality, hue: f32) -> Vec<[f32; 4
         }
         v.density = 6.0.into();
         v.absorption = 1.0.into();
-        v.noise = 0.0.into();
+        v.noise = noise.into();
+        v.noise_size = 40.0.into();
         v.softness = 0.2.into();
         v.lit_glow = 1.0.into();
         v.hue_spread = hue.into();

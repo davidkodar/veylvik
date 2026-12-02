@@ -11,6 +11,11 @@ struct Bake {
 @group(0) @binding(0) var<uniform> bake: Bake;
 @group(0) @binding(1) var<storage, read> media: array<vec4<f32>>;
 @group(0) @binding(2) var grid: texture_storage_3d<r32float, write>;
+@group(0) @binding(3) var noise_table: texture_3d<f32>;
+@group(0) @binding(4) var noise_filter: sampler;
+fn medium_lattice(at: vec3<f32>) -> f32 {
+    return textureSampleLevel(noise_table, noise_filter, at, 0.0).x;
+}
 
 // Never called while baking: the medium is worked out, not read back.
 fn medium_field(m: Medium, q: vec3<f32>) -> f32 {

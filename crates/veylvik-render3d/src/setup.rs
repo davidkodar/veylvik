@@ -378,6 +378,7 @@ impl Engine {
             gas_pass: std::sync::OnceLock::new(),
             empty_grid: std::sync::OnceLock::new(),
             volume_grid: Mutex::new(None),
+            noise: std::sync::OnceLock::new(),
             bake_volumes: std::sync::atomic::AtomicBool::new(true),
             splat_sets: Mutex::new(Vec::new()),
             sky,

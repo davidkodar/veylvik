@@ -39,7 +39,9 @@ impl Engine {
     /// has none.
     pub(crate) fn particle_gas(&self, job: veylvik_render::GasJob<'_>) -> Result<bool> {
         let (device, queue) = (job.device, job.queue);
-        let (media, grid) = self.media(device, queue, job.encoder, job.scene, job.quick)?;
+        // How much gas lies along each ray, for dimming particles: soft, so read from the
+        // baked grid in every render.
+        let (media, grid) = self.media(device, queue, job.encoder, job.scene, true)?;
         if media.is_empty() {
             return Ok(false);
         }
@@ -71,6 +73,7 @@ impl Engine {
             wgpu::BufferUsages::STORAGE,
         )?;
         let pipeline = self.gas_pipeline(device);
+        let noise = self.noise(device, queue);
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("3D gas"),
             layout: &pipeline.get_bind_group_layout(0),
@@ -90,6 +93,14 @@ impl Engine {
                 wgpu::BindGroupEntry {
                     binding: 3,
                     resource: job.target.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&noise.view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::Sampler(&noise.sampler),
                 },
             ],
         });

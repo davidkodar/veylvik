@@ -56,6 +56,11 @@ const DOWN: u32 = 128u;
 @group(0) @binding(8) var<storage, read> pictures: array<vec4<f32>>;
 // Volumes' baked densities, slab after slab (volume.wgsl's `medium_grid`).
 @group(0) @binding(9) var field_grid: texture_3d<f32>;
+@group(0) @binding(10) var noise_table: texture_3d<f32>;
+@group(0) @binding(11) var noise_filter: sampler;
+fn medium_lattice(at: vec3<f32>) -> f32 {
+    return textureSampleLevel(noise_table, noise_filter, at, 0.0).x;
+}
 fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
     return medium_grid(field_grid, m, q);
 }

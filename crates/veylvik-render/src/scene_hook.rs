@@ -439,6 +439,10 @@ pub(crate) fn sample_times(
         })
         .collect()
 }
+/// Whether a Render scene steps through its volumes at half resolution.
+pub(crate) fn half_volumes(plan: &crate::Plan, node: usize) -> bool {
+    matches!(&plan.nodes[node].operation, Operation::RenderScene(op) if op.half_volumes)
+}
 /// A stable fingerprint of what a Render scene shows at a frame, for the frame cache.
 pub(crate) fn fingerprint(
     plan: &crate::Plan,
@@ -450,8 +454,9 @@ pub(crate) fn fingerprint(
     for at in sample_times(plan, node, time)? {
         let (scene, camera, occlusion) = evaluate(plan, node, at)?;
         format!(
-            "{scene:?}{camera:?}{occlusion}{}{:?}",
+            "{scene:?}{camera:?}{occlusion}{}{}{:?}",
             shows_depth(plan, node),
+            half_volumes(plan, node),
             tracing(plan, node, at, 0, 1)
         )
         .hash(&mut hasher);

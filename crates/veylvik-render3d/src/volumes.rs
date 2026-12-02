@@ -56,6 +56,8 @@ struct Fog {
     camera: [[f32; 4]; 3],
     lens: [f32; 4],
     counts: [f32; 4],
+    /// 1: the camera's view reads the baked grid too (the viewer's quick look).
+    modes: [f32; 4],
 }
 /// What the volume pass reads: the solids' picture and depth, the scene's lights and
 /// shadow maps, and the environment.
@@ -129,10 +131,13 @@ impl Engine {
         if scene.volumes.is_empty() {
             return Ok(None);
         }
-        let (media, grid) = self.media(device, queue, encoder, scene, behind.quick)?;
+        // Baked in every render: the light's way through the gas reads the grid; the
+        // camera's view reads it only in the viewer's quick look.
+        let (media, grid) = self.media(device, queue, encoder, scene, true)?;
         if media.is_empty() {
             return Ok(None);
         }
+        let noise = self.noise(device, queue);
         let count = media.len();
         let media: Vec<[f32; 4]> = media.into_iter().flatten().collect();
         let pipelines = self.volume_pipeline(device);
@@ -184,6 +189,7 @@ impl Engine {
                     .unwrap_or(64)
                     .clamp(8, STEPS_MOST) as f32,
             ],
+            modes: [f32::from(u8::from(behind.quick)), 0.0, 0.0, 0.0],
         };
         let uniform = veylvik_render::filled(
             device,
@@ -270,6 +276,14 @@ impl Engine {
             wgpu::BindGroupEntry {
                 binding: 5,
                 resource: view(&grid),
+            },
+            wgpu::BindGroupEntry {
+                binding: 10,
+                resource: view(&noise.view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 11,
+                resource: wgpu::BindingResource::Sampler(&noise.sampler),
             },
         ];
         match &halves {

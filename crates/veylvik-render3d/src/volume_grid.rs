@@ -254,6 +254,9 @@ impl Engine {
                 wgpu::BufferUsages::STORAGE,
             )?;
             let grid_view = grid.texture.create_view(&Default::default());
+            let noise = self
+                .noise
+                .get_or_init(|| veylvik_trace::NoiseLattice::new(device, queue));
             for &(slot, i, k) in &stale {
                 let uniform = veylvik_render::filled(
                     device,
@@ -281,6 +284,14 @@ impl Engine {
                             binding: 2,
                             resource: wgpu::BindingResource::TextureView(&grid_view),
                         },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: wgpu::BindingResource::TextureView(&noise.view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 4,
+                            resource: wgpu::BindingResource::Sampler(&noise.sampler),
+                        },
                     ],
                 });
                 let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
@@ -295,6 +306,15 @@ impl Engine {
             }
         }
         Ok((packed, grid.view.clone()))
+    }
+    /// The volumes' noise table, made the first time a volume is drawn.
+    pub(crate) fn noise(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+    ) -> &veylvik_trace::NoiseLattice {
+        self.noise
+            .get_or_init(|| veylvik_trace::NoiseLattice::new(device, queue))
     }
     /// What the grid holds on the card, in bytes.
     pub(crate) fn grid_bytes(&self) -> u64 {

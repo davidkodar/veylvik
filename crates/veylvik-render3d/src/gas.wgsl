@@ -17,16 +17,19 @@ struct Gas {
 @group(0) @binding(1) var<storage, read> media: array<vec4<f32>>;
 @group(0) @binding(2) var field_grid: texture_3d<f32>;
 @group(0) @binding(3) var<storage, read_write> along: array<vec4<f32>>;
+@group(0) @binding(4) var noise_table: texture_3d<f32>;
+@group(0) @binding(5) var noise_filter: sampler;
+fn medium_lattice(at: vec3<f32>) -> f32 {
+    return textureSampleLevel(noise_table, noise_filter, at, 0.0).x;
+}
 
 fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
     return medium_grid(field_grid, m, q);
 }
 fn gas_medium(k: u32) -> Medium {
     let b = MEDIUM_VEC4S * k;
-    var m = medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u], media[b + 10u], media[b + 11u], media[b + 12u], media[b + 13u]);
-    // Outside the quick look the noise is worked out where it is read.
-    if gas.counts.z < 0.5 { m.field = -1.0; }
-    return m;
+    // Read from the baked grid (the dimming of particles is soft) in every render.
+    return medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u], media[b + 10u], media[b + 11u], media[b + 12u], media[b + 13u]);
 }
 @compute @workgroup_size(8, 8)
 fn gas_along_rays(@builtin(global_invocation_id) gid: vec3<u32>) {

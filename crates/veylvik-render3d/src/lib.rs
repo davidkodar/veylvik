@@ -160,6 +160,8 @@ pub struct Engine {
     empty_grid: std::sync::OnceLock<wgpu::TextureView>,
     /// The volumes' baked densities, kept between frames.
     volume_grid: Mutex<Option<volume_grid::Grid>>,
+    /// The volumes' noise table (volume.wgsl's `medium_lattice`), made on first use.
+    noise: std::sync::OnceLock<veylvik_trace::NoiseLattice>,
     /// Whether noisy volumes are baked into the grid (on) or worked out at every step
     /// (off: slower, for comparing the two).
     pub bake_volumes: std::sync::atomic::AtomicBool,

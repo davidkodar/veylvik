@@ -1040,6 +1040,10 @@ impl Inspect for RenderScene {
             ],
         );
         if self.quality != SceneQuality::PathTraced {
+            cx.dirty |= ui
+                .checkbox(&mut self.half_volumes, "Volumes at half resolution")
+                .on_hover_text("Steps through smoke, mist and nebulae at half the resolution and brings them back up along objects' edges: about four times faster for volumes, and gas rarely shows the difference. Stars, particles and objects stay sharp")
+                .changed();
             return;
         }
         ui.horizontal(|ui| {

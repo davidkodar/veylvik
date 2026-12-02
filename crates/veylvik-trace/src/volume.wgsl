@@ -102,16 +102,28 @@ fn medium_hash(p: vec3<i32>, seed: u32) -> f32 {
     h = h ^ (h >> 16u);
     return f32(h) / 4294967295.0;
 }
-// Smooth value noise in 0 to 1.
+// Smooth value noise in 0 to 1: random values at the lattice's points, blended
+// smoothly between them. The values come from a repeating table on the card
+// (`medium_lattice`, which each renderer defines from its own binding of veylvik-trace's
+// `NoiseLattice`): the smooth blend is made by moving the point within its cell
+// (smoothstep) and letting the card's own filtering blend the eight values, one read
+// where working them out took eight hashes. Each seed reads the table from its own place.
+const NOISE_SIDE: f32 = 256.0;
+// Where a seed reads the table from: three bytes of one hash of it.
+fn medium_seed_shift(seed: u32) -> vec3<f32> {
+    var h = seed * 2654435761u + 0x9e3779b9u;
+    h = (h ^ (h >> 16u)) * 0x7feb352du;
+    h = (h ^ (h >> 15u)) * 0x846ca68bu;
+    h = h ^ (h >> 16u);
+    return vec3<f32>(f32(h & 255u), f32((h >> 8u) & 255u), f32((h >> 16u) & 255u));
+}
 fn medium_noise(p: vec3<f32>, seed: u32) -> f32 {
-    let i = vec3<i32>(floor(p));
-    let f = fract(p);
+    let i = floor(p);
+    let f = p - i;
     let s = f * f * (3.0 - 2.0 * f);
-    let x00 = mix(medium_hash(i, seed), medium_hash(i + vec3<i32>(1, 0, 0), seed), s.x);
-    let x10 = mix(medium_hash(i + vec3<i32>(0, 1, 0), seed), medium_hash(i + vec3<i32>(1, 1, 0), seed), s.x);
-    let x01 = mix(medium_hash(i + vec3<i32>(0, 0, 1), seed), medium_hash(i + vec3<i32>(1, 0, 1), seed), s.x);
-    let x11 = mix(medium_hash(i + vec3<i32>(0, 1, 1), seed), medium_hash(i + vec3<i32>(1, 1, 1), seed), s.x);
-    return mix(mix(x00, x10, s.y), mix(x01, x11, s.y), s.z);
+    let c = i + medium_seed_shift(seed);
+    let cell = c - NOISE_SIDE * floor(c / NOISE_SIDE);
+    return medium_lattice((cell + s + vec3<f32>(0.5)) / NOISE_SIDE);
 }
 // Layers of noise, each twice as fine and half as strong; a fractional `detail` fades the
 // last layer in.
