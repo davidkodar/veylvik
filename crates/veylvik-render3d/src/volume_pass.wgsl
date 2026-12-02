@@ -11,7 +11,8 @@ struct Fog {
     // volumes, lights, environment strength, steps along each ray
     counts: vec4<f32>,
     // 1: what the camera sees is read from the baked grid too (the viewer's quick look);
-    // 0: worked out in full (the light's way through the gas always reads the grid)
+    // 0: worked out in full (the light's way through the gas always reads the grid);
+    // 1: the light grid holds how much gas lies towards the lights (see `light_cells`)
     modes: vec4<f32>,
 }
 @group(1) @binding(0) var<uniform> fog: Fog;
@@ -38,6 +39,76 @@ fn medium_field(m: Medium, q: vec3<f32>) -> f32 {
 fn medium_at(k: u32) -> Medium {
     let b = MEDIUM_VEC4S * k;
     return medium_of(media[b], media[b + 1u], media[b + 2u], media[b + 3u], media[b + 4u], media[b + 5u], media[b + 6u], media[b + 7u], media[b + 8u], media[b + 9u], media[b + 10u], media[b + 11u], media[b + 12u], media[b + 13u]);
+}
+// ---- The light grid: for each volume, a coarse grid of cells each holding how much gas
+// lies between it and the sky above (the environment's light) and each of the first
+// three lights (optical depths), worked out once a frame by `light_cells`. The camera's
+// steps read it instead of tracing every light through the gas again: light in gas
+// changes smoothly, and this costs the same however many pixels there are.
+const LIGHT_SLAB_VEC4S: u32 = 8u;
+const LIGHTS_IN_GRID: u32 = 3u;
+@group(1) @binding(12) var light_cells_out: texture_storage_3d<rgba32float, write>;
+@group(1) @binding(13) var light_cells_in: texture_3d<f32>;
+// For each volume: world to its box (3 rows), its box to world (3 rows), its slab (first
+// cell along z, cells along x, y and z) and half its box with its volume.
+@group(1) @binding(14) var<storage, read> light_slabs: array<vec4<f32>>;
+@compute @workgroup_size(4, 4, 4)
+fn light_cells(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let count = u32(fog.counts.x);
+    for (var k = 0u; k < count; k++) {
+        let b = LIGHT_SLAB_VEC4S * k;
+        let slab = light_slabs[b + 6u];
+        let z0 = u32(slab.x);
+        let cells = vec3<u32>(u32(slab.y), u32(slab.z), u32(slab.w));
+        if gid.z < z0 || gid.z >= z0 + cells.z { continue; }
+        let local = vec3<u32>(gid.x, gid.y, gid.z - z0);
+        if any(local >= cells) { return; }
+        let half = light_slabs[b + 7u].xyz;
+        let lq = vec4<f32>(((vec3<f32>(local) + vec3<f32>(0.5)) / vec3<f32>(cells) * 2.0 - vec3<f32>(1.0)) * half, 1.0);
+        let p = vec3<f32>(dot(light_slabs[b + 3u], lq), dot(light_slabs[b + 4u], lq), dot(light_slabs[b + 5u], lq));
+        var depths = vec4<f32>(through_media(p, vec3<f32>(0.0, -1.0, 0.0), 1.0e9, 0.5), 0.0, 0.0, 0.0);
+        for (var i = 0u; i < min(u32(fog.counts.y), LIGHTS_IN_GRID); i++) {
+            let a = arriving(lights[i], p);
+            if dot(a.light, a.light) <= 0.0 { continue; }
+            depths[i + 1u] = through_media(p, a.toward, a.far, 0.5);
+        }
+        textureStore(light_cells_out, gid, depths);
+        return;
+    }
+}
+// The optical depths towards the sky and the first three lights at world point `q`, from
+// the finest volume's light grid holding it; x below 0 when none holds it.
+fn light_depths(q: vec3<f32>) -> vec4<f32> {
+    let count = u32(fog.counts.x);
+    var best = -1;
+    var least = 1.0e38;
+    var at = vec3<f32>(0.0);
+    for (var k = 0u; k < count; k++) {
+        let b = LIGHT_SLAB_VEC4S * k;
+        let q4 = vec4<f32>(q, 1.0);
+        let lq = vec3<f32>(dot(light_slabs[b], q4), dot(light_slabs[b + 1u], q4), dot(light_slabs[b + 2u], q4));
+        let half = light_slabs[b + 7u];
+        if all(abs(lq) <= half.xyz) && half.w < least {
+            least = half.w;
+            best = i32(k);
+            at = lq;
+        }
+    }
+    if best < 0 { return vec4<f32>(-1.0); }
+    let b = LIGHT_SLAB_VEC4S * u32(best);
+    let slab = light_slabs[b + 6u];
+    let cells = vec3<u32>(u32(slab.y), u32(slab.z), u32(slab.w));
+    let n = vec3<f32>(cells);
+    let g = clamp((at / light_slabs[b + 7u].xyz * 0.5 + vec3<f32>(0.5)) * n - vec3<f32>(0.5), vec3<f32>(0.0), n - vec3<f32>(1.0));
+    let a = vec3<u32>(floor(g));
+    let c = min(a + vec3<u32>(1u), cells - vec3<u32>(1u));
+    let f = g - floor(g);
+    let z0 = u32(slab.x);
+    let x0 = mix(mix(textureLoad(light_cells_in, vec3<u32>(a.x, a.y, z0 + a.z), 0), textureLoad(light_cells_in, vec3<u32>(c.x, a.y, z0 + a.z), 0), f.x),
+                 mix(textureLoad(light_cells_in, vec3<u32>(a.x, c.y, z0 + a.z), 0), textureLoad(light_cells_in, vec3<u32>(c.x, c.y, z0 + a.z), 0), f.x), f.y);
+    let x1 = mix(mix(textureLoad(light_cells_in, vec3<u32>(a.x, a.y, z0 + c.z), 0), textureLoad(light_cells_in, vec3<u32>(c.x, a.y, z0 + c.z), 0), f.x),
+                 mix(textureLoad(light_cells_in, vec3<u32>(a.x, c.y, z0 + c.z), 0), textureLoad(light_cells_in, vec3<u32>(c.x, c.y, z0 + c.z), 0), f.x), f.y);
+    return mix(x0, x1, f.z);
 }
 // A medium as the camera sees it: its full noise in output renders, the grid in the
 // viewer's quick look (a file's grid is its gas either way).
@@ -180,7 +251,10 @@ fn march(px: vec2<u32>) -> vec4<f32> {
     // the pass's work).
     var lit: array<vec3<f32>, 64>;
     var falling = vec3<f32>(0.0);
-    var lit_age = 8u;
+    // Read from the light grid, the light is cheap and is looked up every other step;
+    // traced, on every eighth.
+    let refresh = select(8u, 2u, fog.modes.y > 0.5);
+    var lit_age = refresh;
     // Steps through dense gas are kept short enough that each dims the light by a third at
     // most (from the extinction the last step met): a coarse step there decides alone how
     // dark a pixel is, and as its samples slide through the gas from frame to frame dense
@@ -225,10 +299,16 @@ fn march(px: vec2<u32>) -> vec4<f32> {
         }
         dense = select(1.0e30, 0.4 / extinction, extinction > 0.0);
         var scattered = vec3<f32>(0.0);
-        if extinction > 0.0 && lit_age >= 8u {
+        if extinction > 0.0 && lit_age >= refresh {
             lit_age = 0u;
+            // How much gas lies towards the sky and the first lights: from the light grid
+            // where it holds this point, else traced.
+            var depths = vec4<f32>(-1.0);
+            if fog.modes.y > 0.5 { depths = light_depths(q); }
             // Light from all around, dimmed by the medium above (the sky is mostly up).
-            let ambient = around * scattered_around(through_media(q, vec3<f32>(0.0, -1.0, 0.0), 1.0e9, jitter)) / 1.75;
+            var up = depths.x;
+            if up < 0.0 { up = through_media(q, vec3<f32>(0.0, -1.0, 0.0), 1.0e9, jitter); }
+            let ambient = around * scattered_around(up) / 1.75;
             for (var k = 0u; k < count; k++) { lit[k] = ambient; }
             // The lights' light falling here through the gas between, for Lit glow.
             falling = vec3<f32>(0.0);
@@ -241,7 +321,9 @@ fn march(px: vec2<u32>) -> vec4<f32> {
                     seen = shadow_of(q, vec3<f32>(0.0), light.shadow, light.shadow_info);
                 }
                 if seen <= 0.0 { continue; }
-                let depth = through_media(q, a.toward, a.far, jitter);
+                var depth = -1.0;
+                if i < LIGHTS_IN_GRID && depths.x >= 0.0 { depth = depths[i + 1u]; }
+                if depth < 0.0 { depth = through_media(q, a.toward, a.far, jitter); }
                 falling += a.light * seen * exp(-depth);
                 for (var k = 0u; k < count; k++) {
                     lit[k] += a.light * seen * scattered_from(medium_at(k).forward, -a.toward, -d, depth);

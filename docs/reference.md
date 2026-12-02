@@ -2011,7 +2011,10 @@ and `colour`.
   from afar. A light's way through the gas (shadows inside it, Lit glow, and how much
   gas dims particles) reads a coarse baked copy of each noisy volume, made again when its
   shape, noise or drift changes: shadows in gas are soft, so it shades as the full
-  detail would at a fraction of the cost; what the camera sees is the full detail. The
+  detail would at a fraction of the cost; what the camera sees is the full detail.
+  How much gas lies between each part of a volume and the sky and the first three
+  lights is worked out once a frame into a coarse light grid (about two million cells
+  shared by the volumes), which the camera's steps read; further lights are traced. The
   noise's random values come from a repeating table the card blends itself. Render
   scene's **Volumes at half resolution** steps the volumes at half the resolution and
   brings them back up along objects' edges (about four times faster; stars, particles and

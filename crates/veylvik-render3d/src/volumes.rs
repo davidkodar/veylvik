@@ -81,6 +81,37 @@ pub(crate) struct Pipelines {
     full: wgpu::ComputePipeline,
     half: wgpu::ComputePipeline,
     up: wgpu::ComputePipeline,
+    light: wgpu::ComputePipeline,
+}
+/// The most cells all volumes' light grids hold together (16 bytes each: 32 MiB), the
+/// most along a side, and the deepest the stacked grids may be.
+const LIGHT_CELLS_MOST: f64 = 2.0 * 1024.0 * 1024.0;
+const LIGHT_SIDE_MOST: u32 = 128;
+const LIGHT_DEPTH_MOST: u32 = 2048;
+/// Each volume's light grid, stacked along z: (first cell along z, cells along x, y, z),
+/// about as fine every way, sharing the cells between the volumes; and the whole extent.
+fn light_layout(sizes: &[[f32; 3]]) -> (Vec<[u32; 4]>, [u32; 3]) {
+    let mut budget = LIGHT_CELLS_MOST / sizes.len().max(1) as f64;
+    loop {
+        let mut z = 0;
+        let slabs: Vec<[u32; 4]> = sizes
+            .iter()
+            .map(|size| {
+                let s = size.map(|s| f64::from(s.max(1.0)));
+                let cell = (s[0] * s[1] * s[2] / budget).cbrt();
+                let [x, y, d] = s.map(|s| ((s / cell).round() as u32).clamp(2, LIGHT_SIDE_MOST));
+                let slab = [z, x, y, d];
+                z += d;
+                slab
+            })
+            .collect();
+        if z <= LIGHT_DEPTH_MOST || budget < 16.0 {
+            let x = slabs.iter().map(|s| s[1]).max().unwrap_or(1);
+            let y = slabs.iter().map(|s| s[2]).max().unwrap_or(1);
+            return (slabs, [x, y, z.clamp(1, LIGHT_DEPTH_MOST)]);
+        }
+        budget *= 0.8;
+    }
 }
 impl Engine {
     fn volume_pipeline(&self, device: &wgpu::Device) -> &Pipelines {
@@ -112,6 +143,7 @@ impl Engine {
                 full: make("through_volumes"),
                 half: make("through_volumes_half"),
                 up: make("volumes_up"),
+                light: make("light_cells"),
             }
         })
     }
@@ -189,7 +221,7 @@ impl Engine {
                     .unwrap_or(64)
                     .clamp(8, STEPS_MOST) as f32,
             ],
-            modes: [f32::from(u8::from(behind.quick)), 0.0, 0.0, 0.0],
+            modes: [f32::from(u8::from(behind.quick)), 1.0, 0.0, 0.0],
         };
         let uniform = veylvik_render::filled(
             device,
@@ -256,6 +288,105 @@ impl Engine {
             )
         });
         let view = wgpu::BindingResource::TextureView;
+        // The light grid: how much gas lies towards the sky and the first lights from each
+        // cell of each volume, worked out once before the camera's rays read it.
+        // (world to box rows, box to world, size) of each volume packed above.
+        type Placed = ([[f32; 4]; 3], [[f32; 4]; 4], [f32; 3]);
+        let boxes: Vec<Placed> = scene
+            .volumes
+            .iter()
+            .map(medium)
+            .filter_map(|m| m.packed().map(|p| ([p[0], p[1], p[2]], m.world, m.size)))
+            .collect();
+        let (slabs, extent) = light_layout(&boxes.iter().map(|b| b.2).collect::<Vec<_>>());
+        let mut table: Vec<[f32; 4]> = Vec::with_capacity(boxes.len() * 8);
+        for ((to_box, world, size), slab) in boxes.iter().zip(&slabs) {
+            table.extend([
+                to_box[0], to_box[1], to_box[2], world[0], world[1], world[2],
+            ]);
+            table.push(slab.map(|c| c as f32));
+            let half = size.map(|s| s.max(1e-3) * 0.5);
+            table.push([half[0], half[1], half[2], half[0] * half[1] * half[2]]);
+        }
+        let light_slabs = veylvik_render::filled(
+            device,
+            queue,
+            "3D volumes' light grids",
+            bytemuck::cast_slice(&table),
+            wgpu::BufferUsages::STORAGE,
+        )?;
+        let light_cells = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("3D volumes' light grids"),
+            size: wgpu::Extent3d {
+                width: extent[0],
+                height: extent[1],
+                depth_or_array_layers: extent[2],
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D3,
+            format: wgpu::TextureFormat::Rgba32Float,
+            usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let light_view = light_cells.create_view(&Default::default());
+        {
+            let light = &pipelines.light;
+            let lights_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("3D volumes' light grids"),
+                layout: &light.get_bind_group_layout(0),
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: behind.lights.as_entire_binding(),
+                }],
+            });
+            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("3D volumes' light grids"),
+                layout: &light.get_bind_group_layout(1),
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: uniform.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 4,
+                        resource: media.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: view(&grid),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 10,
+                        resource: view(&noise.view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 11,
+                        resource: wgpu::BindingResource::Sampler(&noise.sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 12,
+                        resource: view(&light_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 14,
+                        resource: light_slabs.as_entire_binding(),
+                    },
+                ],
+            });
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("3D volumes' light grids"),
+                timestamp_writes: None,
+            });
+            pass.set_pipeline(light);
+            pass.set_bind_group(0, &lights_group, &[]);
+            pass.set_bind_group(1, &group, &[]);
+            pass.dispatch_workgroups(
+                extent[0].div_ceil(4),
+                extent[1].div_ceil(4),
+                extent[2].div_ceil(4),
+            );
+        }
         let mut entries = vec![
             wgpu::BindGroupEntry {
                 binding: 0,
@@ -284,6 +415,14 @@ impl Engine {
             wgpu::BindGroupEntry {
                 binding: 11,
                 resource: wgpu::BindingResource::Sampler(&noise.sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 13,
+                resource: view(&light_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 14,
+                resource: light_slabs.as_entire_binding(),
             },
         ];
         match &halves {
