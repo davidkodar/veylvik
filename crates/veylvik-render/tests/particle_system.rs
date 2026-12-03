@@ -2777,3 +2777,38 @@ fn stars_take_their_temperatures_colour_and_a_few_shine_far_brighter() {
         peak(&plain)
     );
 }
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn brighter_stars_spread_into_wider_halos() {
+    let renderer = Renderer::new().unwrap();
+    let mut base = still();
+    base.width = 140.0.into();
+    base.height = 100.0.into();
+    base.size = 1.0.into();
+    base.coolest = 5000.0.into();
+    base.hottest = 9000.0.into();
+    base.rate = 80.0.into();
+    // The light three pixels out from the brightest star, on its four sides: the middle
+    // two's mean, which another star nearby cannot sway.
+    let halo = |p: &[[f32; 4]]| {
+        let w = W as usize;
+        let top = (0..p.len())
+            .max_by(|&a, &b| p[a][1].total_cmp(&p[b][1]))
+            .unwrap();
+        let mut sides = [top - 3, top + 3, top - 3 * w, top + 3 * w].map(|i| p[i][1]);
+        sides.sort_by(f32::total_cmp);
+        (sides[1] + sides[2]) / 2.0
+    };
+    let even = render(&renderer, base.clone(), None, (1, 2));
+    let mut spread = base;
+    spread.brightness_spread = 1.0.into();
+    let uneven = render(&renderer, spread, None, (1, 2));
+    let (a, b) = (halo(&even), halo(&uneven));
+    eprintln!("light three pixels out: all alike {a}, the brightest of a spread {b}");
+    assert!(
+        a < 0.002,
+        "a star of ordinary brightness stays a point: {a}"
+    );
+    assert!(b > 0.02, "the brightest star glows wider: {b}");
+}

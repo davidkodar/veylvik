@@ -1984,7 +1984,13 @@ and `colour`.
   less towards its rim by **Swirl falloff** (1 evenly, more only near the middle):
   the noise is drawn round into spiral arms, as a galaxy's or a swirling disk's (a
   flat sphere, its y size small, turned towards the camera; 300 to 500 degrees reads
-  as a galaxy, more as a storm). Key Swirl to set the arms turning. **Arms** (1 to 8;
+  as a galaxy, more as a storm). Key Swirl to set the arms turning. **Ragged** (0 to 1)
+  tears the volume's outline inwards (never past its shape, where its box would cut it
+  off straight) with slow noise about twice the noise's largest clumps across, so a sphere or box of gas never shows as one: dense gas with little
+  Softness otherwise shows its shape's smooth surface as hard, geometric edges. **Hollow**
+  (0 to 0.95) empties that share of the shape from the middle out, its walls coming in
+  over the last part of the way: a cavity, as young stars blow out of a nebula's heart and
+  light its walls from inside, which a camera can fly into. **Arms** (1 to 8;
   0, the default, none) gathers the gas into a galaxy's spiral arms in the volume's own
   x-z plane: logarithmic spirals as tightly wound as **Arm pitch** (degrees between an
   arm and a circle round the middle, default 18: 10 to 15 wraps them round like a
@@ -2618,7 +2624,11 @@ settles on the wrong kind of motion can still look sure. The
     colour (leave it white for true star colours). Set one alone and every
     particle takes that temperature. **Brightness spread** (0 to 1) spreads
     their brightness by a power law: most faint, a few many times brighter,
-    the average unchanged. With Glow the bright few bloom into large stars.
+    the average unchanged. Each star is drawn as a sharp core and a soft halo,
+    and brighter stars spread more of their light into a wider halo (up to a
+    third of it, several times the star's size), as a lens does in a
+    photograph: once the core is white, the halo shows how bright a star is
+    and keeps its colour. With Glow the bright few bloom into large stars.
     **Glint white** (0 to 1) gives the flashes the light's colour instead of the
     grain's: a metal flake's flash is nearly white even when the flake is
     crimson. With it up, lower Sparkle, or the white flashes swamp the grains'

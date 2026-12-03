@@ -765,9 +765,12 @@ fn is_star(birth: f32) -> bool {
 fn stamp_star(at: vec2<f32>, sharp: f32, light: vec4<f32>, thread: u32, generation: u32, birth: f32) {
     let b = max(star_brightness(thread, generation, birth), 1e-3);
     let bright = clamp(log2(b) / 4.0, 0.0, 1.0);
-    let halo = 0.02 + 0.06 * bright;
+    // Brighter stars spread more of their light into a wider halo, as a lens's spread
+    // grows with brightness in a photograph: once the core is white, the halo is what shows
+    // how bright a star is (and its colour, which a clipped core loses).
+    let halo = 0.03 + 0.32 * bright * bright;
     let core = min(sharp, 1.0);
-    let wide = sharp * (1.5 + 3.5 * bright);
+    let wide = sharp * (1.5 + 7.0 * bright);
     let whole = stamp_light(sharp);
     stamp(at, core, light * ((1.0 - halo) * whole / stamp_light(core)));
     stamp(at, wide, light * (halo * whole / stamp_light(wide)));
