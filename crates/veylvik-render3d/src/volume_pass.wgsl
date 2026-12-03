@@ -408,3 +408,76 @@ fn volumes_up(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     textureStore(fogged, p, over(textureLoad(fog_resolved, p, 0), sum / weights));
 }
+
+// ---- Lights seen as stars: each light with a star size (`light_stars`, in the lights'
+// order: x its size in pixels) drawn over the finished picture where it is, a sharp core
+// in its colour with a halo and six faint spikes, dimmed by the gas between it and the
+// camera and hidden behind the nearest solid. ----
+@group(1) @binding(15) var<storage, read> light_stars: array<vec4<f32>>;
+@group(1) @binding(16) var stars_under: texture_2d<f32>;
+@group(1) @binding(17) var starred: texture_storage_2d<rgba16float, write>;
+// How much gas lies along a ray up to `far`: each medium stepped over its own stretch
+// of it (a thin slab far along the ray is not stepped past).
+fn gas_before(p: vec3<f32>, l: vec3<f32>, far: f32) -> f32 {
+    var depth = 0.0;
+    for (var k = 0u; k < u32(fog.counts.x); k++) {
+        let m = medium_at(k);
+        let span = medium_span(m, p, l);
+        let end = min(span.y, far);
+        if end <= span.x { continue; }
+        let step = (end - span.x) / 12.0;
+        for (var s = 0u; s < 12u; s++) {
+            depth += medium_density(m, p + l * (span.x + step * (f32(s) + 0.5))) * step;
+        }
+    }
+    return depth;
+}
+@compute @workgroup_size(8, 8)
+fn lights_as_stars(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let size = textureDimensions(stars_under);
+    if gid.x >= size.x || gid.y >= size.y { return; }
+    let p = vec2<i32>(gid.xy);
+    let under = textureLoad(stars_under, p, 0);
+    let f = fog.lens.x;
+    let half = vec2<f32>(fog.lens.y, fog.lens.z) * 0.5;
+    let ray = normalize(vec3<f32>((f32(gid.x) + 0.5 - half.x) / f, (f32(gid.y) + 0.5 - half.y) / f, -1.0));
+    let o = vec4<f32>(0.0, 0.0, 0.0, 1.0) * fog.camera;
+    let right = vec4<f32>(1.0, 0.0, 0.0, 0.0) * fog.camera;
+    let down = vec4<f32>(0.0, 1.0, 0.0, 0.0) * fog.camera;
+    let ahead = vec4<f32>(0.0, 0.0, -1.0, 0.0) * fog.camera;
+    let z = textureLoad(fog_depth, p, 0);
+    var solid = 1.0e9;
+    if z > 0.0 { solid = fog.lens.w / z; }
+    var added = vec3<f32>(0.0);
+    for (var i = 0u; i < u32(fog.counts.y); i++) {
+        let star = light_stars[i].x;
+        if star <= 0.0 { continue; }
+        let light = lights[i];
+        // Suns are infinitely far: no place to draw them.
+        if light.position.w > 1.5 && light.position.w < 2.5 { continue; }
+        let v = light.position.xyz - o;
+        let forward = dot(v, ahead);
+        if forward <= 1.0 { continue; }
+        // Behind a solid at this pixel.
+        if forward > solid { continue; }
+        let at = half + f * vec2<f32>(dot(v, right), dot(v, down)) / forward;
+        let delta = vec2<f32>(gid.xy) + vec2<f32>(0.5) - at;
+        let r = length(delta);
+        if r > star * 6.0 + 4.0 { continue; }
+        // The core (about a pixel), the halo (Star across) and six spikes.
+        let core = exp(-r * r / 0.9);
+        let glow = 0.35 * exp(-r / max(star * 0.25, 0.5));
+        let angle = atan2(delta.y, delta.x);
+        let k = round((angle - 0.5235988) / 1.0471976);
+        let off = angle - (0.5235988 + k * 1.0471976);
+        let across = r * abs(sin(off));
+        let spike = 0.25 * exp(-across * across / 0.6) * exp(-r / max(star * 1.5, 1.0));
+        // Its own colour, at most 1 in any channel, bright enough to bloom white at
+        // its core; dimmed by the gas between.
+        let hue = light.colour.rgb / max(max(light.colour.r, max(light.colour.g, light.colour.b)), 1e-6);
+        let dist = length(v);
+        let through = exp(-gas_before(o, v / dist, dist));
+        added += hue * 6.0 * (core + glow + spike) * through;
+    }
+    textureStore(starred, p, vec4<f32>(under.rgb + added, under.a));
+}

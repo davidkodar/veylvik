@@ -68,6 +68,8 @@ pub(crate) struct Behind<'a> {
     pub depth: &'a wgpu::TextureView,
     pub lights: &'a wgpu::Buffer,
     pub light_count: usize,
+    /// Each light's star size in pixels in this frame (0: not seen), in the lights' order.
+    pub stars: Vec<f32>,
     pub environment: &'a wgpu::Buffer,
     pub shadow_maps: &'a wgpu::TextureView,
     pub shadow_sampler: &'a wgpu::Sampler,
@@ -84,6 +86,7 @@ pub(crate) struct Pipelines {
     half: wgpu::ComputePipeline,
     up: wgpu::ComputePipeline,
     light: wgpu::ComputePipeline,
+    stars: wgpu::ComputePipeline,
 }
 /// The most cells all volumes' light grids hold together (16 bytes each: 32 MiB), the
 /// most along a side, and the deepest the stacked grids may be.
@@ -146,6 +149,7 @@ impl Engine {
                 half: make("through_volumes_half"),
                 up: make("volumes_up"),
                 light: make("light_cells"),
+                stars: make("lights_as_stars"),
             }
         })
     }
@@ -162,18 +166,27 @@ impl Engine {
         [width, height]: [u32; 2],
         behind: Behind<'_>,
     ) -> Result<Option<wgpu::TextureView>> {
-        if scene.volumes.is_empty() {
+        let any_star = behind.stars.iter().any(|s| *s > 0.0);
+        if scene.volumes.is_empty() && !any_star {
             return Ok(None);
         }
         // Baked in every render: the light's way through the gas reads the grid; the
         // camera's view reads it only in the viewer's quick look.
-        let (media, grid) = self.media(device, queue, encoder, scene, true)?;
-        if media.is_empty() {
+        let (media, grid) = if scene.volumes.is_empty() {
+            (Vec::new(), self.empty_grid(device))
+        } else {
+            self.media(device, queue, encoder, scene, true)?
+        };
+        if media.is_empty() && !any_star {
             return Ok(None);
         }
         let noise = self.noise(device, queue);
         let count = media.len();
-        let media: Vec<[f32; 4]> = media.into_iter().flatten().collect();
+        let mut media: Vec<[f32; 4]> = media.into_iter().flatten().collect();
+        // A buffer is never empty, though no volume reads it.
+        if media.is_empty() {
+            media.push([0.0; 4]);
+        }
         let pipelines = self.volume_pipeline(device);
         let pipeline = if behind.rough {
             &pipelines.half
@@ -309,6 +322,9 @@ impl Engine {
             table.push(slab.map(|c| c as f32));
             let half = size.map(|s| s.max(1e-3) * 0.5);
             table.push([half[0], half[1], half[2], half[0] * half[1] * half[2]]);
+        }
+        if table.is_empty() {
+            table.push([0.0; 4]);
         }
         let light_slabs = veylvik_render::filled(
             device,
@@ -509,6 +525,94 @@ impl Engine {
             pass.set_bind_group(1, &group, &[]);
             pass.dispatch_workgroups(width.div_ceil(8), height.div_ceil(8), 1);
         }
-        Ok(Some(fogged))
+        if !any_star {
+            return Ok(Some(fogged));
+        }
+        // The lights seen as stars, over the finished picture.
+        let starred = device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: Some("3D lights as stars"),
+                size: wgpu::Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: crate::COLOUR,
+                usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&Default::default());
+        let sizes: Vec<[f32; 4]> = behind.stars.iter().map(|s| [*s, 0.0, 0.0, 0.0]).collect();
+        let sizes = veylvik_render::filled(
+            device,
+            queue,
+            "3D lights as stars",
+            bytemuck::cast_slice(&sizes),
+            wgpu::BufferUsages::STORAGE,
+        )?;
+        let program = &pipelines.stars;
+        let lights_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("3D lights as stars"),
+            layout: &program.get_bind_group_layout(0),
+            entries: &[wgpu::BindGroupEntry {
+                binding: 1,
+                resource: behind.lights.as_entire_binding(),
+            }],
+        });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("3D lights as stars"),
+            layout: &program.get_bind_group_layout(1),
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: uniform.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: view(behind.depth),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: media.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: view(&grid),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 10,
+                    resource: view(&noise.view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 11,
+                    resource: wgpu::BindingResource::Sampler(&noise.sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 15,
+                    resource: sizes.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 16,
+                    resource: view(&fogged),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 17,
+                    resource: view(&starred),
+                },
+            ],
+        });
+        let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+            label: Some("3D lights as stars"),
+            timestamp_writes: None,
+        });
+        pass.set_pipeline(program);
+        pass.set_bind_group(0, &lights_group, &[]);
+        pass.set_bind_group(1, &group, &[]);
+        pass.dispatch_workgroups(width.div_ceil(8), height.div_ceil(8), 1);
+        drop(pass);
+        Ok(Some(starred))
     }
 }

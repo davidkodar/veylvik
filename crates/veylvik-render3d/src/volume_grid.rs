@@ -126,7 +126,7 @@ impl Engine {
         })
     }
     /// A one-voxel grid, for scenes with nothing to bake (every binding must be filled).
-    fn empty_grid(&self, device: &wgpu::Device) -> wgpu::TextureView {
+    pub(crate) fn empty_grid(&self, device: &wgpu::Device) -> wgpu::TextureView {
         self.empty_grid
             .get_or_init(|| grid_texture(device, [1, 1, 1]).create_view(&Default::default()))
             .clone()

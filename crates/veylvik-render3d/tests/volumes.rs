@@ -995,3 +995,93 @@ fn a_hollow_volume_is_a_shell_alike_in_every_render() {
         assert!((r - shell).abs() < 0.15, "{name}: {r} vs {shell}");
     }
 }
+
+/// A point light at the frame's middle shown as a star of `star` pixels, with maybe a
+/// slab of dark gas or a cube between it and the camera: the light at the middle pixel.
+fn light_as_star(renderer: &Renderer, star: f32, gas: bool, cube: bool) -> f32 {
+    let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
+    let mut lamp = op(&LIGHT_3D);
+    if let Operation::Light3d(l) = &mut lamp {
+        l.kind = LightKind::Point;
+        l.colour = [1.0, 0.8, 0.6].into();
+        l.star = star.into();
+    }
+    let mut parts = vec![("scene", add(&mut doc, lamp, &[]))];
+    if gas {
+        let mut slab = op(&VOLUME_3D);
+        if let Operation::Volume3d(v) = &mut slab {
+            v.size_x = 200.0.into();
+            v.size_y = 200.0.into();
+            v.size_z = 40.0.into();
+            v.noise = 0.0.into();
+            v.softness = 0.0.into();
+            v.density = 2.0.into();
+            v.absorption = 1.0.into();
+            v.placement.position = [0.0, 0.0, 100.0].into();
+        }
+        parts.push(("scene_2", add(&mut doc, slab, &[])));
+    }
+    if cube {
+        let mut c = op(&SHAPE_3D);
+        if let Operation::Shape3d(s) = &mut c {
+            for side in [&mut s.size_x, &mut s.size_y, &mut s.size_z] {
+                *side = 30.0.into();
+            }
+            s.placement.position = [0.0, 0.0, 100.0].into();
+        }
+        parts.push(("scene_3", add(&mut doc, c, &[])));
+    }
+    let dark = add(
+        &mut doc,
+        {
+            let mut e = op(&ENVIRONMENT_3D);
+            if let Operation::Environment3d(e) = &mut e {
+                e.intensity = 0.0.into();
+            }
+            e
+        },
+        &[],
+    );
+    parts.push(("scene_4", dark));
+    let scene = add(&mut doc, op(&MERGE_SCENES), &parts);
+    doc.output = add(&mut doc, op(&RENDER_SCENE), &[("scene", scene)]);
+    let pixels = renderer
+        .render_frame(
+            &Plan::compile(&doc).unwrap(),
+            RenderRequest::full(Time::new(0, 1).unwrap()),
+            &ImageInputs::default(),
+        )
+        .unwrap()
+        .pixels;
+    let mut most = 0.0f32;
+    for y in H / 2 - 2..H / 2 + 2 {
+        for x in W / 2 - 2..W / 2 + 2 {
+            most = most.max(pixels[(y * W + x) as usize][0]);
+        }
+    }
+    most
+}
+#[test]
+#[ignore = "requires Vulkan"]
+fn a_light_can_be_seen_as_a_star_dimmed_by_gas_and_hidden_by_solids() {
+    let renderer = renderer();
+    let (none, seen, through_gas, behind_cube) = (
+        light_as_star(&renderer, 0.0, false, false),
+        light_as_star(&renderer, 8.0, false, false),
+        light_as_star(&renderer, 8.0, true, false),
+        light_as_star(&renderer, 8.0, false, true),
+    );
+    eprintln!(
+        "star: off {none}, seen {seen}, through gas {through_gas}, behind a cube {behind_cube}"
+    );
+    assert!(none < 0.05, "no star unless asked: {none}");
+    assert!(seen > 2.0, "the light is seen where it is: {seen}");
+    assert!(
+        through_gas < 0.5 * seen && through_gas > 0.0,
+        "gas in front dims it: {through_gas}"
+    );
+    assert!(
+        behind_cube < 0.5,
+        "a solid in front hides it: {behind_cube}"
+    );
+}

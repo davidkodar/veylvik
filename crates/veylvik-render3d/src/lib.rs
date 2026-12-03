@@ -1311,6 +1311,11 @@ impl Engine {
                     depth,
                     lights: &light_buffer,
                     light_count: lights.len(),
+                    stars: scene
+                        .lights
+                        .iter()
+                        .map(|l| l.star * width as f32 / 1920.0)
+                        .collect(),
                     environment,
                     shadow_maps: &maps.array,
                     shadow_sampler: &maps.sampler,
