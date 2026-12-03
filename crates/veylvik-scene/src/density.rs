@@ -113,8 +113,22 @@ impl Volume {
                 1.0 - a[0].max(a[2]).max(if q[1] < 0.0 { a[1] } else { 0.0 })
             }
         };
+        let mut edge = edge;
+        if self.ragged > 0.0 && self.noise > 0.0 {
+            let at = [0, 1, 2]
+                .map(|i| (q[i] + self.drift[i]) / (2.0 * self.noise_size) + [71.3, 19.9, 43.1][i]);
+            let slow = fbm(at, 3.0, self.seed.wrapping_add(613));
+            edge -= (slow - 0.2).clamp(0.0, 1.0) * 0.9 * self.ragged;
+        }
         if edge <= 0.0 {
             return 0.0;
+        }
+        let mut wall = 1.0;
+        if self.hollow > 0.0 {
+            wall = smoothstep(self.hollow * 0.7, self.hollow, 1.0 - edge);
+            if wall <= 0.0 {
+                return 0.0;
+            }
         }
         let fade = if self.softness > 0.0 {
             smoothstep(0.0, self.softness, edge)
@@ -169,6 +183,6 @@ impl Volume {
         if self.arms > 0 {
             shaped *= self.arms_share(q, raw);
         }
-        falloff * shaped
+        falloff * shaped * wall
     }
 }

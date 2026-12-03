@@ -43,6 +43,8 @@ pub(crate) fn medium(v: &veylvik_scene::Volume) -> Medium {
         coverage: v.coverage,
         lit_glow: v.lit_glow,
         hue_spread: v.hue_spread,
+        ragged: v.ragged,
+        hollow: v.hollow,
         arms: v.arms,
         arm_pitch: v.arm_pitch,
         arm_width: v.arm_width,

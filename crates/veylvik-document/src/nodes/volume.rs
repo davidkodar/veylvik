@@ -112,6 +112,16 @@ pub struct Volume3d {
     /// all the way round), for gas of many colours.
     #[serde(default = "zero")]
     pub hue_spread: Scalar,
+    /// How far slow noise tears its outline inwards (0: its shape's own smooth outline,
+    /// 1: torn up to half the way in), so a sphere or box of gas does not show as one:
+    /// the clouds end in ragged edges, as real ones do.
+    #[serde(default = "zero")]
+    pub ragged: Scalar,
+    /// The share of its shape, from the middle out, that is empty (0: none, up to 0.95):
+    /// a cavity with walls, as the young stars at a nebula's heart blow out of their gas
+    /// and light from inside. The walls fade in over the last part of the way out.
+    #[serde(default = "zero")]
+    pub hollow: Scalar,
     /// Spiral arms gathering its gas, as a galaxy's do (0: none, up to 8), lying in the
     /// volume's own x-z plane round its y axis: logarithmic spirals as tightly wound as Arm
     /// pitch says (degrees between an arm and a circle: small wraps them round many times,
@@ -172,7 +182,7 @@ pub static VOLUME_3D: NodeType = NodeType {
     type_id: "volume_3d",
     version: 1,
     label: "Volume",
-    description: "Smoke, mist, haze or dust filling a shape in a 3D scene: a see-through medium that the scene's lights shine into and through, so it glows where it is lit, is dark where objects shade it (light shafts through haze) and dims what is behind it. Shape box fills a box size_x by size_y by size_z pixels, sphere the ellipsoid within it, and ground lies on the box's bottom and thins upwards over its height, as mist on a field. Density is how thick it is (light going 100 pixels through it is dimmed to e to the minus density); Colour is the colour of the light it scatters, and Absorption the share it swallows instead (0 white smoke, 1 black soot). Forward sets which way it scatters: up to 1 most light goes on the way it was going, so haze glows looking towards the light, 0 evenly, below 0 back. Noise breaks it into wisps and clumps, Noise size pixels across at the largest, with Detail layers of finer noise, drifting at drift_x, drift_y and drift_z pixels a second; Softness fades it in from its edges; Seed picks the noise. Wisps (0 to 1) draws the noise out into stretched filaments and sheets instead of puffs, as glowing gas and torn smoke are (it costs about twice the noise). Glow makes it give off light itself, as the gas of a nebula does, in proportion to how dense it is at each point: a slab 100 pixels thick glows about Glow bright; it glows Core colour towards its middle and Glow colour farther out (oxygen's teal at a nebula's hot heart and hydrogen's red in its outskirts, by default). Heart colour is the colour at its very middle, past Core colour (white-hot round the stars that light a nebula; above 1 it blooms). Swirl turns its noise about the volume's own y axis by that many degrees at its middle, less towards the rim by Swirl falloff (1 evenly, more only near the middle), drawing it round as a swirling disk's; key it to set it turning. Arms (1 to 8) gathers the gas into a galaxy's spiral arms in the volume's x-z plane, as tightly wound as Arm pitch (degrees), Arm width of the room between arms wide, with Between arms of the gas between them; the noise frays them. Preview steps and Final steps are the steps along each ray through the volumes in the viewer and in output renders (8 to 512; the most any volume in the scene asks for is used; path tracing does not step). Glowing light needs no scene light, is seen in front of and through the rest of the medium, and lights nothing else. It is placed like any part of the scene (position 0 is the frame's middle at depth 0) and casts no shadows on objects. Outputs a scene.",
+    description: "Smoke, mist, haze or dust filling a shape in a 3D scene: a see-through medium that the scene's lights shine into and through, so it glows where it is lit, is dark where objects shade it (light shafts through haze) and dims what is behind it. Shape box fills a box size_x by size_y by size_z pixels, sphere the ellipsoid within it, and ground lies on the box's bottom and thins upwards over its height, as mist on a field. Density is how thick it is (light going 100 pixels through it is dimmed to e to the minus density); Colour is the colour of the light it scatters, and Absorption the share it swallows instead (0 white smoke, 1 black soot). Forward sets which way it scatters: up to 1 most light goes on the way it was going, so haze glows looking towards the light, 0 evenly, below 0 back. Noise breaks it into wisps and clumps, Noise size pixels across at the largest, with Detail layers of finer noise, drifting at drift_x, drift_y and drift_z pixels a second; Softness fades it in from its edges, and Ragged tears its outline inwards with slow noise so its shape does not show; Hollow empties that share of it from the middle out, a cavity with walls (as young stars blow out of a nebula's heart); Seed picks the noise. Wisps (0 to 1) draws the noise out into stretched filaments and sheets instead of puffs, as glowing gas and torn smoke are (it costs about twice the noise). Glow makes it give off light itself, as the gas of a nebula does, in proportion to how dense it is at each point: a slab 100 pixels thick glows about Glow bright; it glows Core colour towards its middle and Glow colour farther out (oxygen's teal at a nebula's hot heart and hydrogen's red in its outskirts, by default). Heart colour is the colour at its very middle, past Core colour (white-hot round the stars that light a nebula; above 1 it blooms). Swirl turns its noise about the volume's own y axis by that many degrees at its middle, less towards the rim by Swirl falloff (1 evenly, more only near the middle), drawing it round as a swirling disk's; key it to set it turning. Arms (1 to 8) gathers the gas into a galaxy's spiral arms in the volume's x-z plane, as tightly wound as Arm pitch (degrees), Arm width of the room between arms wide, with Between arms of the gas between them; the noise frays them. Preview steps and Final steps are the steps along each ray through the volumes in the viewer and in output renders (8 to 512; the most any volume in the scene asks for is used; path tracing does not step). Glowing light needs no scene light, is seen in front of and through the rest of the medium, and lights nothing else. It is placed like any part of the scene (position 0 is the frame's middle at depth 0) and casts no shadows on objects. Outputs a scene.",
     inputs: &[],
     optional: &[],
     output: PortKind::Scene,
@@ -202,6 +212,8 @@ pub static VOLUME_3D: NodeType = NodeType {
         scalar("coverage", "share", 0.0, 1.0, 1.0),
         scalar("lit_glow", "factor", 0.0, 100.0, 0.0),
         scalar("hue_spread", "factor", 0.0, 1.0, 0.0),
+        scalar("ragged", "factor", 0.0, 1.0, 0.0),
+        scalar("hollow", "share", 0.0, 0.95, 0.0),
         integer("arms", "arms", 0, 8, 0),
         scalar("arm_pitch", "degrees", 3.0, 80.0, 18.0),
         scalar("arm_width", "share", 0.05, 1.0, 0.35),
@@ -247,6 +259,8 @@ node!(
         coverage,
         lit_glow,
         hue_spread,
+        ragged,
+        hollow,
         arm_pitch,
         arm_width,
         between_arms,

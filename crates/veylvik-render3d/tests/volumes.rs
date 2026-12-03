@@ -914,3 +914,84 @@ fn spiral_arms_gather_the_gas_alike_in_every_render() {
     assert!(alike(&quick, 0.1), "{quick:?} vs {ring:?}");
     assert!(alike(&traced, 0.25), "{traced:?} vs {ring:?}");
 }
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn ragged_edges_tear_a_volumes_outline_alike_in_every_render() {
+    let renderer = renderer();
+    let ball = |quality, quick, ragged: f32| {
+        glowing_set(&renderer, quality, 1.0, None, quick, |v| {
+            v.shape = VolumeShape::Sphere;
+            v.size_x = 150.0.into();
+            v.size_y = 90.0.into();
+            v.size_z = 150.0.into();
+            v.noise = 0.3.into();
+            v.noise_size = 40.0.into();
+            v.softness = 0.1.into();
+            v.density = 2.0.into();
+            v.ragged = ragged.into();
+        })
+    };
+    let solid = |p: &[[f32; 4]]| p.iter().map(|q| q[3] > 0.3).collect::<Vec<_>>();
+    let (smooth, torn) = (
+        solid(&ball(SceneQuality::Preview, false, 0.0)),
+        solid(&ball(SceneQuality::Preview, false, 1.0)),
+    );
+    let changed = smooth.iter().zip(&torn).filter(|(a, b)| a != b).count();
+    let inside = smooth.iter().filter(|a| **a).count();
+    eprintln!("{changed} of {inside} pixels of the outline moved");
+    assert!(
+        changed > inside / 10,
+        "ragged moves the outline: {changed} of {inside}"
+    );
+    // The viewer's baked grid and the path tracer tear it the same way.
+    let alike = |other: Vec<bool>| {
+        let differ = other.iter().zip(&torn).filter(|(a, b)| a != b).count();
+        differ < changed / 4
+    };
+    assert!(
+        alike(solid(&ball(SceneQuality::Preview, true, 1.0))),
+        "quick look"
+    );
+    assert!(
+        alike(solid(&ball(SceneQuality::PathTraced, false, 1.0))),
+        "traced"
+    );
+}
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn a_hollow_volume_is_a_shell_alike_in_every_render() {
+    let renderer = renderer();
+    let ball = |quality, quick, hollow: f32| {
+        glowing_set(&renderer, quality, 1.0, None, quick, |v| {
+            v.shape = VolumeShape::Sphere;
+            for side in [&mut v.size_x, &mut v.size_y, &mut v.size_z] {
+                *side = 100.0.into();
+            }
+            v.softness = 0.05.into();
+            v.density = 0.2.into();
+            v.hollow = hollow.into();
+        })
+    };
+    // The middle against a point most of the way out (where a ray runs along the wall).
+    let middle_to_rim = |p: &[[f32; 4]]| {
+        let at = |x: u32, y: u32| p[(y * W + x) as usize][0];
+        at(W / 2, H / 2) / at(W / 2 + 40, H / 2).max(1e-6)
+    };
+    let full = middle_to_rim(&ball(SceneQuality::Preview, false, 0.0));
+    let shell = middle_to_rim(&ball(SceneQuality::Preview, false, 0.8));
+    eprintln!("middle to rim: full {full}, hollow {shell}");
+    assert!(
+        full > 1.2,
+        "a full ball is brightest through its middle: {full}"
+    );
+    assert!(shell < 0.8, "a hollow one is brighter at its rim: {shell}");
+    for (name, other) in [
+        ("quick", ball(SceneQuality::Preview, true, 0.8)),
+        ("traced", ball(SceneQuality::PathTraced, false, 0.8)),
+    ] {
+        let r = middle_to_rim(&other);
+        assert!((r - shell).abs() < 0.15, "{name}: {r} vs {shell}");
+    }
+}

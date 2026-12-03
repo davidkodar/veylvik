@@ -83,6 +83,12 @@ fn key(m: &Medium, slab: Slab) -> u64 {
             m.swirl,
             m.swirl_falloff,
             m.coverage,
+            m.ragged,
+            m.hollow,
+            m.arms as f32,
+            m.arm_pitch,
+            m.arm_width,
+            m.between_arms,
         ]
         .map(f32::to_bits),
     );

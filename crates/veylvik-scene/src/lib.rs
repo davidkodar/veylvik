@@ -269,6 +269,10 @@ pub struct Volume {
     pub lit_glow: f32,
     /// How far a slow noise turns its glow's hues from place to place (0 to 1).
     pub hue_spread: f32,
+    /// How far slow noise pushes its outline in and out (0 to 1).
+    pub ragged: f32,
+    /// The share of its shape, from the middle out, that is empty (0 to 0.95).
+    pub hollow: f32,
     /// Spiral arms (0: none), their pitch (degrees), width (share of the room between
     /// arms) and the gas left between them (share).
     pub arms: u32,
@@ -1247,6 +1251,8 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 coverage: v.coverage.at(time)?.clamp(0.0, 1.0),
                 lit_glow: v.lit_glow.at(time)?.max(0.0),
                 hue_spread: v.hue_spread.at(time)?.clamp(0.0, 1.0),
+                ragged: v.ragged.at(time)?.clamp(0.0, 1.0),
+                hollow: v.hollow.at(time)?.clamp(0.0, 0.95),
                 arms: v.arms.min(8),
                 arm_pitch: v.arm_pitch.at(time)?.clamp(3.0, 80.0),
                 arm_width: v.arm_width.at(time)?.clamp(0.05, 1.0),

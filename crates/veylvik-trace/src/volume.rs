@@ -146,6 +146,10 @@ pub struct Medium {
     pub lit_glow: f32,
     /// How far a slow noise turns its glow's hues from place to place (0 to 1).
     pub hue_spread: f32,
+    /// How far slow noise pushes its outline in and out (0 to 1).
+    pub ragged: f32,
+    /// The share of its shape, from the middle out, that is empty (0 to 0.95).
+    pub hollow: f32,
     /// Spiral arms gathering its gas in its own x-z plane (0: none), their pitch
     /// (degrees), width (share of the room between arms) and the gas between them.
     pub arms: u32,
@@ -218,8 +222,8 @@ impl Medium {
             [
                 self.lit_glow.max(0.0),
                 self.hue_spread.clamp(0.0, 1.0),
-                0.0,
-                0.0,
+                self.ragged.clamp(0.0, 1.0),
+                self.hollow.clamp(0.0, 0.95),
             ],
             [
                 self.arms.min(8) as f32,

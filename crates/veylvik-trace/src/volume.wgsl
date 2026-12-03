@@ -55,6 +55,10 @@ struct Medium {
     lit_glow: f32,
     // How far a slow noise turns its glow's hues from place to place (1: all the way round).
     hue_spread: f32,
+    // How far slow noise pushes its outline in and out (0 to 1).
+    ragged: f32,
+    // The share of its shape, from the middle out, that is empty (0 to 0.95).
+    hollow: f32,
     // Spiral arms in its own x-z plane (0: none); how fast they turn with the log of the
     // radius (1 / tan pitch); their width as a share of the room between arms; the share
     // of its gas left between them.
@@ -78,7 +82,7 @@ fn medium_cells(packed: u32) -> vec3<u32> {
     return vec3<u32>(packed & 1023u, (packed >> 10u) & 1023u, (packed >> 20u) & 1023u);
 }
 fn medium_of(a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, a4: vec4<f32>, a5: vec4<f32>, a6: vec4<f32>, a7: vec4<f32>, a8: vec4<f32>, a9: vec4<f32>, a10: vec4<f32>, a11: vec4<f32>, a12: vec4<f32>, a13: vec4<f32>) -> Medium {
-    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a7.w, medium_cells(bitcast<u32>(a6.w)), a8.xyz, a8.w, a9.xyz, a9.w, a10.x, a10.y, a11.xyz, f32(u32(a10.z) & 1u), a10.w, f32((u32(a10.z) >> 1u) & 1u), a11.w, a12.x, a12.y, a13.x, a13.y, a13.z, a13.w);
+    return Medium(mat3x4<f32>(a0, a1, a2), a3.xyz, u32(a3.w), a4.x, a4.y, a4.z, a4.w, a5.xyz, a5.w, a6.x, a6.y, bitcast<u32>(a6.z), a7.xyz, a7.w, medium_cells(bitcast<u32>(a6.w)), a8.xyz, a8.w, a9.xyz, a9.w, a10.x, a10.y, a11.xyz, f32(u32(a10.z) & 1u), a10.w, f32((u32(a10.z) >> 1u) & 1u), a11.w, a12.x, a12.y, a12.z, a12.w, a13.x, a13.y, a13.z, a13.w);
 }
 fn medium_local(m: Medium, p: vec3<f32>) -> vec3<f32> {
     return vec4<f32>(p, 1.0) * m.to_box;
@@ -256,7 +260,21 @@ fn medium_shape(m: Medium, q: vec3<f32>) -> f32 {
             edge = 1.0 - max(max(a.x, a.z), select(0.0, a.y, q.y < 0.0));
         }
     }
+    // A ragged outline: slow noise, about twice the noise's largest clumps across, tears
+    // the edge inwards, as far as half the way to the middle. Only inwards: pushed out,
+    // the gas would reach the volume's box and be cut off straight there.
+    if m.ragged > 0.0 && m.noise > 0.0 {
+        let slow = medium_fbm((q + m.drift) / (2.0 * m.noise_size) + vec3<f32>(71.3, 19.9, 43.1), 3.0, m.seed + 613u);
+        edge -= clamp(slow - 0.2, 0.0, 1.0) * 0.9 * m.ragged;
+    }
     if edge <= 0.0 { return 0.0; }
+    // A cavity: empty within Hollow of the way out (its ragged edge moves its walls too),
+    // its walls coming in over the last part of the way.
+    var wall = 1.0;
+    if m.hollow > 0.0 {
+        wall = smoothstep(m.hollow * 0.7, m.hollow, 1.0 - edge);
+        if wall <= 0.0 { return 0.0; }
+    }
     var fade = 1.0;
     if m.softness > 0.0 { fade = smoothstep(0.0, m.softness, edge); }
     var shaped = fade;
@@ -289,7 +307,7 @@ fn medium_shape(m: Medium, q: vec3<f32>) -> f32 {
         shaped *= mix(1.0, fade, m.wisps);
     }
     if m.arms > 0.0 { shaped *= medium_arms(m, q, raw); }
-    return falloff * shaped;
+    return falloff * shaped * wall;
 }
 // The most extinction anywhere in the volume (for drawing free paths through it).
 fn medium_most(m: Medium) -> f32 {
