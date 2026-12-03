@@ -229,6 +229,13 @@ pub struct ParticleSettings {
     /// Which way the first ray points, in degrees.
     #[serde(default = "spike_angle")]
     pub spike_angle: Scalar,
+    /// Stars: the distance (pixels) at which a star shows its own brightness; nearer
+    /// ones are brighter and farther ones dimmer by the square of the distance, as
+    /// starlight is (0: every star as bright at any distance). For stars drawn as Points,
+    /// which keep their size however far they are: without it a far crowd of them, such
+    /// as a galaxy's, adds up to a glare and near stars are no brighter than far ones.
+    #[serde(default = "zero")]
+    pub star_distance: Scalar,
     /// Flocking: particles within this many pixels of one another are neighbours that
     /// steer by each other (0: they do not, and the system is not simulated).
     #[serde(default = "zero")]
@@ -466,6 +473,7 @@ pub static PARTICLES: NodeType = NodeType {
         scalar("spike_length", "pixels", 0.0, 2048.0, 120.0),
         integer("spike_points", "rays", 2, 16, 6),
         scalar("spike_angle", "degrees", -360.0, 360.0, 30.0),
+        scalar("star_distance", "pixels", 0.0, 10_000_000.0, 0.0),
         scalar("flock_radius", "pixels", 0.0, 2000.0, 0.0),
         scalar("cohesion", "pixels per second squared", 0.0, 100_000.0, 0.0),
         scalar(
@@ -612,6 +620,7 @@ node!(
         spikes,
         spike_length,
         spike_angle,
+        star_distance,
         start,
         duration,
         x,

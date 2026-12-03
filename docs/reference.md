@@ -2629,6 +2629,11 @@ settles on the wrong kind of motion can still look sure. The
     third of it, several times the star's size), as a lens does in a
     photograph: once the core is white, the halo shows how bright a star is
     and keeps its colour. With Glow the bright few bloom into large stars.
+    **Star distance** (pixels; 0, the default, off) is the distance at which a
+    star shows its own brightness: nearer stars are brighter and farther ones
+    dimmer by the square of the distance (at most 64 times brighter), as
+    starlight is. Use it for stars drawn as Points, which keep their size at any
+    distance, so near stars stand out and a far crowd does not glare.
     **Glint white** (0 to 1) gives the flashes the light's colour instead of the
     grain's: a metal flake's flash is nearly white even when the flake is
     crimson. With it up, lower Sparkle, or the white flashes swamp the grains'

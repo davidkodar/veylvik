@@ -64,6 +64,7 @@ const LIT = 117u; const AMBIENT = 118u; const SCATTER = 119u; const HOLD = 126u;
 const SPARKLE = 127u; const SPARKLE_TURN = 128u; const SHADING = 129u; const BOKEH = 130u; const CLUMP = 131u; const CLUMP_RADIUS = 132u;
 const COOLEST = 144u; const HOTTEST = 145u; const BRIGHTNESS_SPREAD = 146u;
 const SPIKES = 147u; const SPIKE_LENGTH = 148u; const SPIKE_POINTS = 149u; const SPIKE_ANGLE = 150u;
+const STAR_DISTANCE = 151u;
 const SELF_SHADOW = 133u; const GLINT_WHITE = 134u; const SPARKLE_SPREAD = 135u; const RIBBON_SHADING = 136u; const RELEASE_LIFE = 139u; const FLIGHT = 140u;
 // The camera row's lights: how many at 36, then twelve values each from 40.
 const LIGHT_COUNT = 36u; const LIGHT_BASE = 40u;
@@ -1320,7 +1321,13 @@ fn draw(origin: vec3<f32>, launch: vec3<f32>, birth: f32, age: f32, own_life: f3
         }
         return;
     }
-    let light = vec4<f32>(colour.rgb * colour.a, colour.a) * opacity;
+    var light = vec4<f32>(colour.rgb * colour.a, colour.a) * opacity;
+    // A star's light falls with the square of its distance beyond its Star distance.
+    let star_far = setting(STAR_DISTANCE, birth);
+    if star_far > 0.0 && is_star(birth) {
+        let d = max(distance_to(where_now), 1.0);
+        light *= min(star_far * star_far / (d * d), 64.0);
+    }
     if ribbon {
         trail_ribbon(at, radius * setting(TRAIL_WIDTH, birth), light, age, min(setting(TRAIL, birth), age), own_life, goal, homing, birth);
         return;

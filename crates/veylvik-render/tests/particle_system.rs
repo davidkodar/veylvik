@@ -2812,3 +2812,29 @@ fn brighter_stars_spread_into_wider_halos() {
     );
     assert!(b > 0.02, "the brightest star glows wider: {b}");
 }
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn a_stars_light_falls_with_the_square_of_its_distance() {
+    let renderer = Renderer::new().unwrap();
+    let mut base = still();
+    base.coolest = 6000.0.into();
+    let light = |star_distance: f32| {
+        let mut stars = base.clone();
+        stars.star_distance = star_distance.into();
+        render(&renderer, stars, None, (1, 2))
+            .iter()
+            .map(|q| f64::from(q[1]))
+            .sum::<f64>()
+    };
+    let (plain, near, twice) = (light(0.0), light(60.0), light(120.0));
+    eprintln!("light: no distance {plain}, 60 {near}, 120 {twice}");
+    assert!(
+        (twice / near - 4.0).abs() < 0.1,
+        "twice as far shows four times the light: {near} {twice}"
+    );
+    assert!(
+        plain > 0.0 && (near - plain).abs() > 0.01 * plain,
+        "the setting changes the light"
+    );
+}

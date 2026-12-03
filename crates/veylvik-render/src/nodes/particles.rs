@@ -166,6 +166,7 @@ fn settings(node: &Particles, time: Time) -> Result<[f32; COUNT]> {
     row[148] = at(&node.spike_length)?;
     row[149] = node.spike_points.clamp(2, 16) as f32;
     row[150] = at(&node.spike_angle)?.to_radians();
+    row[151] = at(&node.star_distance)?;
     if let Some(ramp) = node.colour_over_life {
         for (k, colour) in ramp.iter().enumerate() {
             row[85 + 4 * k..89 + 4 * k].copy_from_slice(colour);
@@ -173,9 +174,10 @@ fn settings(node: &Particles, time: Time) -> Result<[f32; COUNT]> {
     }
     Ok(row)
 }
-fn scalars(node: &Particles) -> [&Scalar; 78] {
+fn scalars(node: &Particles) -> [&Scalar; 79] {
     [
         &node.life,
+        &node.star_distance,
         &node.spikes,
         &node.spike_length,
         &node.spike_angle,
