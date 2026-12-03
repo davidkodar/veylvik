@@ -410,7 +410,7 @@ fn volumes_up(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 
 // ---- Lights seen as stars: each light with a star size (`light_stars`, in the lights'
-// order: x its size in pixels) drawn over the finished picture where it is, a sharp core
+// order: x its size in pixels, y its brightness) drawn over the finished picture where it is, a sharp core
 // in its colour with a halo and six faint spikes, dimmed by the gas between it and the
 // camera and hidden behind the nearest solid. ----
 @group(1) @binding(15) var<storage, read> light_stars: array<vec4<f32>>;
@@ -477,7 +477,7 @@ fn lights_as_stars(@builtin(global_invocation_id) gid: vec3<u32>) {
         let hue = light.colour.rgb / max(max(light.colour.r, max(light.colour.g, light.colour.b)), 1e-6);
         let dist = length(v);
         let through = exp(-gas_before(o, v / dist, dist));
-        added += hue * 6.0 * (core + glow + spike) * through;
+        added += hue * 6.0 * light_stars[i].y * (core + glow + spike) * through;
     }
     textureStore(starred, p, vec4<f32>(under.rgb + added, under.a));
 }

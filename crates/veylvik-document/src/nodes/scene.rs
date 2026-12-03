@@ -649,6 +649,10 @@ pub struct Light3d {
     /// behind solids, so the stars that light a nebula are seen in it. Not for suns.
     #[serde(default = "zero")]
     pub star: Scalar,
+    /// How bright its star is (1: a core six times white, which blooms; more for a star
+    /// to outshine the glowing gas round it, as the stars at a nebula's heart do).
+    #[serde(default = "one")]
+    pub star_brightness: Scalar,
 }
 fn one_strip() -> Scalar {
     1.0.into()
@@ -663,7 +667,7 @@ pub static LIGHT_3D: NodeType = NodeType {
     type_id: "light_3d",
     version: 1,
     label: "Light",
-    description: "A point light, a spot (cone in degrees, softness of its edge), a sun (parallel light; only its rotation matters) or an area light: a glowing panel of width by height pixels facing along its direction, like a soft box or strip light. An area light near a surface lights it unevenly, brightest where it is close, and glossy surfaces show its reflection as a soft-edged shape whose blur follows the surface's roughness and brushing; its intensity is the panel's brightness, so a larger panel gives more light. With Strips above 1 the panel is split along its width into that many strip lights, a row of studio strips from one node; Variation (0 to 1) makes their lengths, gaps, heights, tilt and brightness uneven, as a hand-set studio is, and Seed picks the arrangement (the same seed always gives the same row). An area light casts a soft shadow from the middle of its panel, a row of strips as one light. Lights sit at the frame centre plus their placement and point along -z (towards the scene) before rotation; Aim at names an object the light keeps pointing at instead, from wherever it is placed. Colour is linear RGB; intensity is relative to the studio. With Shadows on (the default) it casts shadows from a shadow map, softened by Softness; up to four lights per scene cast them, sun, spot and point lights first. Star (pixels, 0 off) shows a point, spot or area light itself as a star in its colour, that many pixels across, dimmed by the gas in front of it. Outputs a scene.",
+    description: "A point light, a spot (cone in degrees, softness of its edge), a sun (parallel light; only its rotation matters) or an area light: a glowing panel of width by height pixels facing along its direction, like a soft box or strip light. An area light near a surface lights it unevenly, brightest where it is close, and glossy surfaces show its reflection as a soft-edged shape whose blur follows the surface's roughness and brushing; its intensity is the panel's brightness, so a larger panel gives more light. With Strips above 1 the panel is split along its width into that many strip lights, a row of studio strips from one node; Variation (0 to 1) makes their lengths, gaps, heights, tilt and brightness uneven, as a hand-set studio is, and Seed picks the arrangement (the same seed always gives the same row). An area light casts a soft shadow from the middle of its panel, a row of strips as one light. Lights sit at the frame centre plus their placement and point along -z (towards the scene) before rotation; Aim at names an object the light keeps pointing at instead, from wherever it is placed. Colour is linear RGB; intensity is relative to the studio. With Shadows on (the default) it casts shadows from a shadow map, softened by Softness; up to four lights per scene cast them, sun, spot and point lights first. Star (pixels, 0 off) shows a point, spot or area light itself as a star in its colour, that many pixels across, Star brightness times as bright, dimmed by the gas in front of it. Outputs a scene.",
     inputs: &[],
     optional: &[],
     output: PortKind::Scene,
@@ -687,6 +691,7 @@ pub static LIGHT_3D: NodeType = NodeType {
         other("aim_at", ParameterKind::NodeRef, "object pointed at"),
         scalar("reflections", "factor", 0.0, 1.0, 1.0),
         scalar("star", "pixels", 0.0, 512.0, 0.0),
+        scalar("star_brightness", "factor", 0.0, 100.0, 1.0),
     ],
 };
 node!(
@@ -702,7 +707,8 @@ node!(
         variation,
         feather,
         reflections,
-        star
+        star,
+        star_brightness
     ],
     {
         fn validate(&self) -> Result<()> {

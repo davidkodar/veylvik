@@ -180,6 +180,8 @@ pub struct Light {
     pub reflections: f32,
     /// Its star's size in pixels at 1920 wide (0: the light itself is not seen).
     pub star: f32,
+    /// How bright its star is (1: the core six times white).
+    pub star_brightness: f32,
     /// An object the light keeps pointing at, and the frame it turns about (its
     /// own, or the whole row's for a strip); applied once the whole scene is known.
     pub aim: Option<(NodeId, Mat4)>,
@@ -1194,6 +1196,7 @@ fn node(doc: &Graph<'_>, id: NodeId, time: Time, depth: usize) -> Result<Scene> 
                 size: [l.width.at(time)?.max(1.0), l.height.at(time)?.max(1.0)],
                 reflections: l.reflections.at(time)?.clamp(0.0, 1.0),
                 star: l.star.at(time)?.clamp(0.0, 512.0),
+                star_brightness: l.star_brightness.at(time)?.clamp(0.0, 100.0),
             };
             let count = l.strips.at(time)?.round().clamp(1.0, 32.0) as usize;
             if l.kind == veylvik_document::nodes::LightKind::Area && count > 1 {

@@ -999,12 +999,25 @@ fn a_hollow_volume_is_a_shell_alike_in_every_render() {
 /// A point light at the frame's middle shown as a star of `star` pixels, with maybe a
 /// slab of dark gas or a cube between it and the camera: the light at the middle pixel.
 fn light_as_star(renderer: &Renderer, star: f32, gas: bool, cube: bool) -> f32 {
+    light_as_star_all(renderer, star, 1.0, gas, cube)
+}
+fn light_as_star_with(renderer: &Renderer, star: f32, brightness: f32) -> f32 {
+    light_as_star_all(renderer, star, brightness, false, false)
+}
+fn light_as_star_all(
+    renderer: &Renderer,
+    star: f32,
+    brightness: f32,
+    gas: bool,
+    cube: bool,
+) -> f32 {
     let mut doc = blank(W, H, Time::new(24, 1).unwrap()).unwrap();
     let mut lamp = op(&LIGHT_3D);
     if let Operation::Light3d(l) = &mut lamp {
         l.kind = LightKind::Point;
         l.colour = [1.0, 0.8, 0.6].into();
         l.star = star.into();
+        l.star_brightness = brightness.into();
     }
     let mut parts = vec![("scene", add(&mut doc, lamp, &[]))];
     if gas {
@@ -1083,5 +1096,10 @@ fn a_light_can_be_seen_as_a_star_dimmed_by_gas_and_hidden_by_solids() {
     assert!(
         behind_cube < 0.5,
         "a solid in front hides it: {behind_cube}"
+    );
+    let brighter = light_as_star_with(&renderer, 8.0, 3.0);
+    assert!(
+        (brighter / seen - 3.0).abs() < 0.3,
+        "Star brightness scales it: {seen} vs {brighter}"
     );
 }

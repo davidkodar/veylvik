@@ -2243,7 +2243,8 @@ and `colour`.
   the path tracer both honour it. **Star** (pixels at 1920 wide; 0, the
   default, off) shows a point, spot or area light itself as a star where it
   is: a sharp core in its colour, a halo about that size and six faint
-  spikes, dimmed by the gas between it and the camera and hidden behind
+  spikes, **Star brightness** times as bright (1: a core six times white; more
+  for it to outshine glowing gas, as the stars at a nebula's heart do), dimmed by the gas between it and the camera and hidden behind
   solids, so the stars that light a nebula are seen in it (suns have no place
   to be drawn; drawn by the volumes pass, not path traced). An area light with Shadows on
   casts a soft shadow from the middle of its panel (a row of strips casts as

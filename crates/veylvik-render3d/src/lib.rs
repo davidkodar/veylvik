@@ -1314,7 +1314,7 @@ impl Engine {
                     stars: scene
                         .lights
                         .iter()
-                        .map(|l| l.star * width as f32 / 1920.0)
+                        .map(|l| [l.star * width as f32 / 1920.0, l.star_brightness])
                         .collect(),
                     environment,
                     shadow_maps: &maps.array,

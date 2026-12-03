@@ -68,8 +68,9 @@ pub(crate) struct Behind<'a> {
     pub depth: &'a wgpu::TextureView,
     pub lights: &'a wgpu::Buffer,
     pub light_count: usize,
-    /// Each light's star size in pixels in this frame (0: not seen), in the lights' order.
-    pub stars: Vec<f32>,
+    /// Each light's star size in pixels in this frame (0: not seen) and brightness, in the
+    /// lights' order.
+    pub stars: Vec<[f32; 2]>,
     pub environment: &'a wgpu::Buffer,
     pub shadow_maps: &'a wgpu::TextureView,
     pub shadow_sampler: &'a wgpu::Sampler,
@@ -166,7 +167,7 @@ impl Engine {
         [width, height]: [u32; 2],
         behind: Behind<'_>,
     ) -> Result<Option<wgpu::TextureView>> {
-        let any_star = behind.stars.iter().any(|s| *s > 0.0);
+        let any_star = behind.stars.iter().any(|s| s[0] > 0.0 && s[1] > 0.0);
         if scene.volumes.is_empty() && !any_star {
             return Ok(None);
         }
@@ -545,7 +546,11 @@ impl Engine {
                 view_formats: &[],
             })
             .create_view(&Default::default());
-        let sizes: Vec<[f32; 4]> = behind.stars.iter().map(|s| [*s, 0.0, 0.0, 0.0]).collect();
+        let sizes: Vec<[f32; 4]> = behind
+            .stars
+            .iter()
+            .map(|s| [s[0], s[1], 0.0, 0.0])
+            .collect();
         let sizes = veylvik_render::filled(
             device,
             queue,
