@@ -1,0 +1,2670 @@
+{
+  "display": "filmic",
+  "frame_count": 240,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "height": 1080,
+  "nodes": {
+    "03b334c9-2087-4ec6-9b97-2236780c82cd": {
+      "id": "03b334c9-2087-4ec6-9b97-2236780c82cd",
+      "inputs": {},
+      "label": "Hot spot 2",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8799999952316284,
+          0.6600000262260437
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 7.800000190734863
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            -300.0,
+            5.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 90.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "0c978a71-4434-458d-bb63-1d0ff019f937": {
+      "id": "0c978a71-4434-458d-bb63-1d0ff019f937",
+      "inputs": {
+        "image": "44ca680b-df3c-4633-99d3-1134fa0abe12"
+      },
+      "label": "Bloom",
+      "operation": {
+        "intensity": {
+          "kind": "constant",
+          "value": 0.4000000059604645
+        },
+        "knee": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "radius": {
+          "kind": "constant",
+          "value": 70.0
+        },
+        "streak": {
+          "kind": "constant",
+          "value": 0.3499999940395355
+        },
+        "threshold": {
+          "kind": "constant",
+          "value": 1.600000023841858
+        },
+        "tint": [
+          1.0,
+          0.8600000143051147,
+          0.6600000262260437,
+          1.0
+        ],
+        "type": "bloom"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 945.0
+      },
+      "version": 1
+    },
+    "13f1b399-fc44-4ab6-8db9-51fd6b1a6af4": {
+      "id": "13f1b399-fc44-4ab6-8db9-51fd6b1a6af4",
+      "inputs": {
+        "scene": "2a31b8af-f4f4-40a7-afeb-9b38e3ecb226",
+        "scene_2": "54d637c6-b9e2-4be0-8609-77fdd778773b",
+        "scene_3": "47087dfa-e385-4acb-9ed7-45fd68938833",
+        "scene_4": "ce9bbf46-74e6-4ee1-9734-f835288f0d41",
+        "scene_5": "c96ecea3-edef-4c6f-887a-7d551fffd76a",
+        "scene_6": "5a731208-f08b-40f2-b844-9fa6904e89b7",
+        "scene_7": "354d728b-4179-470a-b013-21919d66cf53",
+        "scene_8": "03b334c9-2087-4ec6-9b97-2236780c82cd"
+      },
+      "label": "Gold title scene part 1.1",
+      "operation": {
+        "type": "merge_scenes"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 655.0
+      },
+      "version": 1
+    },
+    "1b1938c4-fcee-4f79-b5c2-f9946e18cc70": {
+      "id": "1b1938c4-fcee-4f79-b5c2-f9946e18cc70",
+      "inputs": {},
+      "label": "Key from the left",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.9300000071525574,
+          0.800000011920929
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 1.7000000476837158
+        },
+        "kind": "sun",
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            1000.0
+          ],
+          "rotation": [
+            0.0,
+            -65.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 0.30000001192092896
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "1ee317de-965d-4d14-a953-2a7fa17478a1": {
+      "id": "1ee317de-965d-4d14-a953-2a7fa17478a1",
+      "inputs": {},
+      "label": "Wall",
+      "operation": {
+        "color": [
+          0.024000000208616257,
+          0.023000000044703484,
+          0.02500000037252903,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 655.0
+      },
+      "version": 1
+    },
+    "26e0aa2b-fccc-4a9f-859a-2d487cdc2633": {
+      "id": "26e0aa2b-fccc-4a9f-859a-2d487cdc2633",
+      "inputs": {},
+      "label": "Star 4",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8999999761581421,
+          0.7200000286102295
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.003000000026077032
+        },
+        "kind": "point",
+        "placement": {
+          "position": [
+            375.0,
+            -100.0,
+            50.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "2a31b8af-f4f4-40a7-afeb-9b38e3ecb226": {
+      "id": "2a31b8af-f4f4-40a7-afeb-9b38e3ecb226",
+      "inputs": {
+        "outline": "5b655066-6dc2-45db-b981-d4214b1b32a8"
+      },
+      "label": "Gold lettering",
+      "operation": {
+        "aim_at": null,
+        "bevel": {
+          "kind": "constant",
+          "value": 6.0
+        },
+        "brush_angle": {
+          "kind": "constant",
+          "value": 65.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.6000000238418579
+        },
+        "colour": [
+          1.0,
+          0.5699999928474426,
+          0.14000000059604645
+        ],
+        "depth": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.3700000047683716
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.11999999731779099
+        },
+        "letters": {
+          "distance": 600.0,
+          "duration": 0.6000000238418579,
+          "ease": true,
+          "exit": null,
+          "motion": "none",
+          "stagger": 0.05999999865889549,
+          "start": 0.0,
+          "unit": "character"
+        },
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.11999999731779099
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.15000000596046448
+        },
+        "round_bevel": true,
+        "type": "text_3d"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "2b9cbbac-4596-4eca-af68-88e0ad6989c0": {
+      "id": "2b9cbbac-4596-4eca-af68-88e0ad6989c0",
+      "inputs": {
+        "scene": "13f1b399-fc44-4ab6-8db9-51fd6b1a6af4",
+        "scene_2": "4b4e1685-33a0-4cad-9779-9e6640f064e2",
+        "scene_3": "ae41abe0-0de2-4aec-a6b6-771105474832"
+      },
+      "label": "Gold title scene",
+      "operation": {
+        "type": "merge_scenes"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 655.0
+      },
+      "version": 1
+    },
+    "2f506cd9-6e20-47d6-a4b3-d958937bf629": {
+      "id": "2f506cd9-6e20-47d6-a4b3-d958937bf629",
+      "inputs": {
+        "background": "b6f24cee-054f-49b1-87b5-f39bb9fb4d96",
+        "foreground": "b237c5ca-aeb1-46c3-af81-9fad78d14faf"
+      },
+      "label": "Beam on black",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "3234c8bc-ddad-4aa3-adc6-469243cb0949": {
+      "id": "3234c8bc-ddad-4aa3-adc6-469243cb0949",
+      "inputs": {
+        "image": "d508d38f-ad68-4e7a-9fc8-ce87be406650"
+      },
+      "label": "Warm haze",
+      "operation": {
+        "high": [
+          0.20000000298023224,
+          0.125,
+          0.06599999964237213,
+          1.0
+        ],
+        "low": [
+          -0.12999999523162842,
+          -0.0820000022649765,
+          -0.0430000014603138,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "354d728b-4179-470a-b013-21919d66cf53": {
+      "id": "354d728b-4179-470a-b013-21919d66cf53",
+      "inputs": {},
+      "label": "Hot spot 1",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8799999952316284,
+          0.6600000262260437
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 7.800000190734863
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            -470.0,
+            -45.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 90.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "3b9b2a16-fe91-45b0-9016-d18105c1d3f8": {
+      "id": "3b9b2a16-fe91-45b0-9016-d18105c1d3f8",
+      "inputs": {},
+      "label": "Star 2",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8999999761581421,
+          0.7200000286102295
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.003000000026077032
+        },
+        "kind": "point",
+        "placement": {
+          "position": [
+            -184.0,
+            -95.0,
+            50.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "3f5786f7-f24d-4b91-b4b0-f450c403c922": {
+      "id": "3f5786f7-f24d-4b91-b4b0-f450c403c922",
+      "inputs": {},
+      "label": "Hot spot 4",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8799999952316284,
+          0.6600000262260437
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 7.800000190734863
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            60.0,
+            10.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 90.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "43277602-7c84-4bd6-9840-6fb9627475f0": {
+      "id": "43277602-7c84-4bd6-9840-6fb9627475f0",
+      "inputs": {
+        "background": "d032e70c-90d1-406b-a939-81b4c5568442",
+        "foreground": "9a5719aa-47d5-4b0c-815a-da6a1af58bfc"
+      },
+      "label": "Beam on the wall",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 1610.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "449808a9-09b8-4727-88df-5316b2a26320": {
+      "id": "449808a9-09b8-4727-88df-5316b2a26320",
+      "inputs": {},
+      "label": "Star 5",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8999999761581421,
+          0.7200000286102295
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.004000000189989805
+        },
+        "kind": "point",
+        "placement": {
+          "position": [
+            644.0,
+            105.0,
+            50.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "44ca680b-df3c-4633-99d3-1134fa0abe12": {
+      "id": "44ca680b-df3c-4633-99d3-1134fa0abe12",
+      "inputs": {
+        "background": "dbca0f1d-240a-421b-a75d-8e0b5d81795c",
+        "foreground": "c136ada4-5f57-4bcd-9712-dd52c0ad719e"
+      },
+      "label": "Subtitle on the title",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 945.0
+      },
+      "version": 1
+    },
+    "47087dfa-e385-4acb-9ed7-45fd68938833": {
+      "id": "47087dfa-e385-4acb-9ed7-45fd68938833",
+      "inputs": {
+        "image": "b5ef5299-eedb-45a1-bceb-f88011288029"
+      },
+      "label": "Room",
+      "operation": {
+        "background": false,
+        "blur": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "frame": false,
+        "intensity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "environment_3d"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "4b4e1685-33a0-4cad-9779-9e6640f064e2": {
+      "id": "4b4e1685-33a0-4cad-9779-9e6640f064e2",
+      "inputs": {
+        "scene": "da7895ce-6350-4e4b-b603-3181b1f6a3ab",
+        "scene_2": "3f5786f7-f24d-4b91-b4b0-f450c403c922",
+        "scene_3": "abb458c4-8783-4868-ad8f-8e3580835021",
+        "scene_4": "bd717af4-fc03-433b-b21f-285c655bcdca",
+        "scene_5": "b4951ba3-b0fa-4064-97ad-77da06296131",
+        "scene_6": "d16772b3-ddb2-448e-aa48-7ddbe327427f",
+        "scene_7": "3b9b2a16-fe91-45b0-9016-d18105c1d3f8",
+        "scene_8": "a79163aa-3b8a-41a5-b6fb-55d4afdfd594"
+      },
+      "label": "Gold title scene part 1.2",
+      "operation": {
+        "type": "merge_scenes"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 655.0
+      },
+      "version": 1
+    },
+    "4ef5f9f8-73bc-4209-bdd2-68f8ca8ced5c": {
+      "id": "4ef5f9f8-73bc-4209-bdd2-68f8ca8ced5c",
+      "inputs": {},
+      "label": "Vignette ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 2310.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 520.0
+        },
+        "mode": "radial",
+        "start_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 520.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 945.0
+      },
+      "version": 1
+    },
+    "54d637c6-b9e2-4be0-8609-77fdd778773b": {
+      "id": "54d637c6-b9e2-4be0-8609-77fdd778773b",
+      "inputs": {},
+      "label": "Camera",
+      "operation": {
+        "aim_at": null,
+        "f_stop": {
+          "kind": "constant",
+          "value": 22.0
+        },
+        "focal_length": {
+          "kind": "constant",
+          "value": 50.0
+        },
+        "focus_distance": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "focus_on": null,
+        "orbit": null,
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "sensor_width": {
+          "kind": "constant",
+          "value": 36.0
+        },
+        "type": "camera_3d"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "5a731208-f08b-40f2-b844-9fa6904e89b7": {
+      "id": "5a731208-f08b-40f2-b844-9fa6904e89b7",
+      "inputs": {},
+      "label": "Strip lights 3",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8399999737739563,
+          0.5799999833106995
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.399999618530273
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 1.3200000524520874
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            0.0,
+            188.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 5,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "width": {
+          "kind": "constant",
+          "value": 1700.0
+        }
+      },
+      "position": {
+        "x": 1610.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "5b655066-6dc2-45db-b981-d4214b1b32a8": {
+      "id": "5b655066-6dc2-45db-b981-d4214b1b32a8",
+      "inputs": {},
+      "label": "Title",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "VEYLVIK",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "display"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 340.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 610.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "68d8d833-cc30-4996-ade2-6f520490cea7": {
+      "id": "68d8d833-cc30-4996-ade2-6f520490cea7",
+      "inputs": {},
+      "label": "Beam shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 22.5
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "891da519-4e86-4765-8ef6-36251178f9b3": {
+      "id": "891da519-4e86-4765-8ef6-36251178f9b3",
+      "inputs": {},
+      "label": "Shadow light",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.9300000071525574,
+          0.800000011920929
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "kind": "sun",
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            1000.0
+          ],
+          "rotation": [
+            22.0,
+            -24.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 0.30000001192092896
+        },
+        "seed": 0,
+        "shadows": true,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 1610.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "8c41f64b-2c5d-47c4-8b92-1658a4c1d05a": {
+      "id": "8c41f64b-2c5d-47c4-8b92-1658a4c1d05a",
+      "inputs": {
+        "image": "4ef5f9f8-73bc-4209-bdd2-68f8ca8ced5c"
+      },
+      "label": "Vignette",
+      "operation": {
+        "high": [
+          0.5,
+          0.5,
+          0.5199999809265137,
+          1.0
+        ],
+        "low": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 945.0
+      },
+      "version": 1
+    },
+    "915f66fa-fec0-411d-b43f-b634652faf46": {
+      "id": "915f66fa-fec0-411d-b43f-b634652faf46",
+      "inputs": {},
+      "label": "Key from above",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.9300000071525574,
+          0.800000011920929
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 1.7000000476837158
+        },
+        "kind": "sun",
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            1000.0
+          ],
+          "rotation": [
+            65.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 0.30000001192092896
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "9a5719aa-47d5-4b0c-815a-da6a1af58bfc": {
+      "id": "9a5719aa-47d5-4b0c-815a-da6a1af58bfc",
+      "inputs": {
+        "image": "2f506cd9-6e20-47d6-a4b3-d958937bf629"
+      },
+      "label": "Warm beam",
+      "operation": {
+        "high": [
+          0.10999999940395355,
+          0.07000000029802322,
+          0.03700000047683716,
+          1.0
+        ],
+        "low": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "a79163aa-3b8a-41a5-b6fb-55d4afdfd594": {
+      "id": "a79163aa-3b8a-41a5-b6fb-55d4afdfd594",
+      "inputs": {},
+      "label": "Star 3",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8999999761581421,
+          0.7200000286102295
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.005499999970197678
+        },
+        "kind": "point",
+        "placement": {
+          "position": [
+            180.0,
+            15.0,
+            50.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "abb458c4-8783-4868-ad8f-8e3580835021": {
+      "id": "abb458c4-8783-4868-ad8f-8e3580835021",
+      "inputs": {},
+      "label": "Hot spot 5",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8799999952316284,
+          0.6600000262260437
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 7.800000190734863
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            215.0,
+            60.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 90.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "ae41abe0-0de2-4aec-a6b6-771105474832": {
+      "id": "ae41abe0-0de2-4aec-a6b6-771105474832",
+      "inputs": {
+        "scene": "26e0aa2b-fccc-4a9f-859a-2d487cdc2633",
+        "scene_2": "449808a9-09b8-4727-88df-5316b2a26320",
+        "scene_3": "915f66fa-fec0-411d-b43f-b634652faf46",
+        "scene_4": "1b1938c4-fcee-4f79-b5c2-f9946e18cc70",
+        "scene_5": "dce324c2-36b0-481a-9bf5-5627556d2393",
+        "scene_6": "891da519-4e86-4765-8ef6-36251178f9b3"
+      },
+      "label": "Gold title scene part 1.3",
+      "operation": {
+        "type": "merge_scenes"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 655.0
+      },
+      "version": 1
+    },
+    "b237c5ca-aeb1-46c3-af81-9fad78d14faf": {
+      "id": "b237c5ca-aeb1-46c3-af81-9fad78d14faf",
+      "inputs": {
+        "image": "68d8d833-cc30-4996-ade2-6f520490cea7"
+      },
+      "label": "Beam angle",
+      "operation": {
+        "along": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "pivot_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "pivot_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": -28.0
+        },
+        "scale_x": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "turn": false,
+        "type": "affine",
+        "x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 0.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "b4951ba3-b0fa-4064-97ad-77da06296131": {
+      "id": "b4951ba3-b0fa-4064-97ad-77da06296131",
+      "inputs": {},
+      "label": "Hot spot 7",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8799999952316284,
+          0.6600000262260437
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 7.800000190734863
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            520.0,
+            -30.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 90.0
+        }
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "b5ef5299-eedb-45a1-bceb-f88011288029": {
+      "id": "b5ef5299-eedb-45a1-bceb-f88011288029",
+      "inputs": {},
+      "label": "Room tone",
+      "operation": {
+        "color": [
+          0.10000000149011612,
+          0.07199999690055847,
+          0.04600000008940697,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "b6f24cee-054f-49b1-87b5-f39bb9fb4d96": {
+      "id": "b6f24cee-054f-49b1-87b5-f39bb9fb4d96",
+      "inputs": {},
+      "label": "Black",
+      "operation": {
+        "color": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "bb049235-b359-4cb3-acdf-1d0efe45a8b2": {
+      "id": "bb049235-b359-4cb3-acdf-1d0efe45a8b2",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "solid"
+      },
+      "version": 1
+    },
+    "bd717af4-fc03-433b-b21f-285c655bcdca": {
+      "id": "bd717af4-fc03-433b-b21f-285c655bcdca",
+      "inputs": {},
+      "label": "Hot spot 6",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8799999952316284,
+          0.6600000262260437
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 7.800000190734863
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            330.0,
+            -85.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 90.0
+        }
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "c136ada4-5f57-4bcd-9712-dd52c0ad719e": {
+      "id": "c136ada4-5f57-4bcd-9712-dd52c0ad719e",
+      "inputs": {},
+      "label": "Subtitle",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          0.6200000047683716,
+          0.6000000238418579,
+          0.5600000023841858,
+          1.0
+        ],
+        "content": "THE NODE COMPOSITOR",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "sans"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 36.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 14.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": null,
+          "auto_fit": false,
+          "duration": 0.5,
+          "ease": true,
+          "exit": null,
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.03999999910593033,
+          "start": 0.0,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 850.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 945.0
+      },
+      "version": 1
+    },
+    "c96ecea3-edef-4c6f-887a-7d551fffd76a": {
+      "id": "c96ecea3-edef-4c6f-887a-7d551fffd76a",
+      "inputs": {},
+      "label": "Strip lights 2",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8399999737739563,
+          0.5799999833106995
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.899999618530273
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 1.2400000095367432
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            0.0,
+            -62.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 4,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "width": {
+          "kind": "constant",
+          "value": 1700.0
+        }
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "cc8dbee1-5f1f-42f2-b12d-478c08758aa4": {
+      "id": "cc8dbee1-5f1f-42f2-b12d-478c08758aa4",
+      "inputs": {
+        "background": "43277602-7c84-4bd6-9840-6fb9627475f0",
+        "foreground": "8c41f64b-2c5d-47c4-8b92-1658a4c1d05a"
+      },
+      "label": "Backdrop",
+      "operation": {
+        "mode": "multiply",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 945.0
+      },
+      "version": 1
+    },
+    "ce9bbf46-74e6-4ee1-9734-f835288f0d41": {
+      "id": "ce9bbf46-74e6-4ee1-9734-f835288f0d41",
+      "inputs": {},
+      "label": "Strip lights 1",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8399999737739563,
+          0.5799999833106995
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 15.600000381469727
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.8700000047683716
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            0.0,
+            -185.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 3,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "width": {
+          "kind": "constant",
+          "value": 1700.0
+        }
+      },
+      "position": {
+        "x": 1150.0,
+        "y": 220.0
+      },
+      "version": 1
+    },
+    "d032e70c-90d1-406b-a939-81b4c5568442": {
+      "id": "d032e70c-90d1-406b-a939-81b4c5568442",
+      "inputs": {
+        "background": "1ee317de-965d-4d14-a953-2a7fa17478a1",
+        "foreground": "3234c8bc-ddad-4aa3-adc6-469243cb0949"
+      },
+      "label": "Haze on the wall",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 800.0
+      },
+      "version": 1
+    },
+    "d16772b3-ddb2-448e-aa48-7ddbe327427f": {
+      "id": "d16772b3-ddb2-448e-aa48-7ddbe327427f",
+      "inputs": {},
+      "label": "Star 1",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8999999761581421,
+          0.7200000286102295
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 150.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 0.0044999998062849045
+        },
+        "kind": "point",
+        "placement": {
+          "position": [
+            -527.0,
+            -45.0,
+            50.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 1610.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "d508d38f-ad68-4e7a-9fc8-ce87be406650": {
+      "id": "d508d38f-ad68-4e7a-9fc8-ce87be406650",
+      "inputs": {
+        "image": "f9949af6-c434-4fa0-b882-8fb1c9c36e47"
+      },
+      "label": "Haze streaks",
+      "operation": {
+        "along": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "pivot_x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "pivot_y": {
+          "kind": "constant",
+          "value": 540.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 62.0
+        },
+        "scale_x": {
+          "kind": "constant",
+          "value": 5.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 22.0
+        },
+        "turn": false,
+        "type": "affine",
+        "x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 0.0
+        }
+      },
+      "position": {
+        "x": 1610.0,
+        "y": 655.0
+      },
+      "version": 1
+    },
+    "da7895ce-6350-4e4b-b603-3181b1f6a3ab": {
+      "id": "da7895ce-6350-4e4b-b603-3181b1f6a3ab",
+      "inputs": {},
+      "label": "Hot spot 3",
+      "operation": {
+        "aim_at": null,
+        "colour": [
+          1.0,
+          0.8799999952316284,
+          0.6600000262260437
+        ],
+        "cone": {
+          "kind": "constant",
+          "value": 40.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 13.0
+        },
+        "intensity": {
+          "kind": "constant",
+          "value": 7.800000190734863
+        },
+        "kind": "area",
+        "placement": {
+          "position": [
+            -130.0,
+            -80.0,
+            400.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -14.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "reflections": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "seed": 0,
+        "shadows": false,
+        "softness": {
+          "kind": "constant",
+          "value": 0.20000000298023224
+        },
+        "star": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "star_brightness": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "strips": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "light_3d",
+        "variation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "width": {
+          "kind": "constant",
+          "value": 90.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 365.0
+      },
+      "version": 1
+    },
+    "dbca0f1d-240a-421b-a75d-8e0b5d81795c": {
+      "id": "dbca0f1d-240a-421b-a75d-8e0b5d81795c",
+      "inputs": {
+        "background": "cc8dbee1-5f1f-42f2-b12d-478c08758aa4",
+        "foreground": "ecf3e387-e648-472a-95e4-f0435132227d"
+      },
+      "label": "Title on the wall",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 945.0
+      },
+      "version": 1
+    },
+    "dce324c2-36b0-481a-9bf5-5627556d2393": {
+      "id": "dce324c2-36b0-481a-9bf5-5627556d2393",
+      "inputs": {},
+      "label": "Shadow on the wall",
+      "operation": {
+        "aim_at": null,
+        "brush_angle": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "brushed": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "colour": [
+          0.6000000238418579,
+          0.6000000238418579,
+          0.6000000238418579
+        ],
+        "detail": {
+          "kind": "constant",
+          "value": 48.0
+        },
+        "emission": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "grain": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "imperfections": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "kind": "plane",
+        "look": null,
+        "metallic": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "placement": {
+          "position": [
+            0.0,
+            0.0,
+            -50.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "ridges": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.4000000059604645
+        },
+        "shadow_catcher": true,
+        "shadow_strength": {
+          "kind": "constant",
+          "value": 8.0
+        },
+        "size_x": {
+          "kind": "constant",
+          "value": 4608.0
+        },
+        "size_y": {
+          "kind": "constant",
+          "value": 2592.0
+        },
+        "size_z": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "type": "shape_3d"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 510.0
+      },
+      "version": 1
+    },
+    "ecf3e387-e648-472a-95e4-f0435132227d": {
+      "id": "ecf3e387-e648-472a-95e4-f0435132227d",
+      "inputs": {
+        "scene": "2b9cbbac-4596-4eca-af68-88e0ad6989c0"
+      },
+      "label": "Render gold title",
+      "operation": {
+        "blur_samples": {
+          "kind": "constant",
+          "value": 10.0
+        },
+        "bounces": 4,
+        "camera": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "denoise": true,
+        "depth": false,
+        "half_volumes": false,
+        "motion_blur": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "occlusion": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "pass": "picture",
+        "quality": "preview",
+        "samples": 64,
+        "type": "render_scene"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 655.0
+      },
+      "version": 1
+    },
+    "f9949af6-c434-4fa0-b882-8fb1c9c36e47": {
+      "id": "f9949af6-c434-4fa0-b882-8fb1c9c36e47",
+      "inputs": {},
+      "label": "Haze noise",
+      "operation": {
+        "evolution": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "octaves": {
+          "kind": "constant",
+          "value": 3.0
+        },
+        "roughness": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "scale": {
+          "kind": "constant",
+          "value": 120.0
+        },
+        "seed": 5,
+        "type": "fractal_noise"
+      },
+      "position": {
+        "x": 1380.0,
+        "y": 655.0
+      },
+      "version": 1
+    }
+  },
+  "output": "0c978a71-4434-458d-bb63-1d0ff019f937",
+  "saved_by": "0.1.2",
+  "schema": 1,
+  "width": 1920
+}

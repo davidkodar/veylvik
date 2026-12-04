@@ -1,0 +1,1330 @@
+{
+  "frame_count": 192,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "f2e02937-646a-4ed6-baee-d3464ae8d4cf": {
+      "controls": {
+        "cyan_intensity": {
+          "default": {
+            "kind": "constant",
+            "value": 0.5
+          },
+          "label": "Cyan intensity",
+          "node": "57de9985-2be5-4cdb-9c03-027c5080bf70",
+          "parameter": "opacity"
+        },
+        "rose_intensity": {
+          "default": {
+            "kind": "constant",
+            "value": 0.5
+          },
+          "label": "Rose intensity",
+          "node": "10927872-4998-45ed-ac89-74a68392c380",
+          "parameter": "opacity"
+        },
+        "separation": {
+          "default": {
+            "kind": "constant",
+            "value": 20.0
+          },
+          "label": "Separation",
+          "node": "949491e1-51e2-4903-8330-21f1429962b1",
+          "parameter": "x"
+        },
+        "spread": {
+          "default": {
+            "kind": "constant",
+            "value": 24.0
+          },
+          "label": "Spread",
+          "node": "da39c9b4-1755-48eb-a727-5ae9bd24814b",
+          "parameter": "radius"
+        }
+      },
+      "id": "f2e02937-646a-4ed6-baee-d3464ae8d4cf",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "57de9985-2be5-4cdb-9c03-027c5080bf70",
+              "port": "background"
+            },
+            {
+              "node": "da39c9b4-1755-48eb-a727-5ae9bd24814b",
+              "port": "image"
+            }
+          ]
+        }
+      },
+      "label": "Prismatic Glow",
+      "members": [
+        "10927872-4998-45ed-ac89-74a68392c380",
+        "22e1855e-8546-45e7-80e1-3d0218fa4745",
+        "57de9985-2be5-4cdb-9c03-027c5080bf70",
+        "8c85a377-b2ff-416c-b199-16287eae603f",
+        "949491e1-51e2-4903-8330-21f1429962b1",
+        "da39c9b4-1755-48eb-a727-5ae9bd24814b"
+      ],
+      "output": "10927872-4998-45ed-ac89-74a68392c380"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "0a9c8f65-893b-42cc-97c9-d5f07e2a3bc3": {
+      "id": "0a9c8f65-893b-42cc-97c9-d5f07e2a3bc3",
+      "inputs": {},
+      "label": "Vignette",
+      "operation": {
+        "color": [
+          0.0,
+          0.0,
+          0.0,
+          0.550000011920929
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "0b36cf69-3d22-42af-badc-805034c07e89": {
+      "id": "0b36cf69-3d22-42af-badc-805034c07e89",
+      "inputs": {
+        "mask": "7a546530-5301-4b7c-b020-c0b9fd891d97",
+        "other": "1175c17f-dd6b-40b1-bf8c-5e2213e2ea28"
+      },
+      "label": "Vignette corners",
+      "operation": {
+        "mode": "subtract",
+        "type": "combine_mask"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "10927872-4998-45ed-ac89-74a68392c380": {
+      "id": "10927872-4998-45ed-ac89-74a68392c380",
+      "inputs": {
+        "background": "57de9985-2be5-4cdb-9c03-027c5080bf70",
+        "foreground": "949491e1-51e2-4903-8330-21f1429962b1"
+      },
+      "label": "Prismatic light",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 500.0
+      },
+      "version": 1
+    },
+    "1175c17f-dd6b-40b1-bf8c-5e2213e2ea28": {
+      "id": "1175c17f-dd6b-40b1-bf8c-5e2213e2ea28",
+      "inputs": {},
+      "label": "Vignette middle",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 560.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 1120.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 660.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "153a23e1-e37d-4dc4-bbb4-57ed1a7ae1ce": {
+      "id": "153a23e1-e37d-4dc4-bbb4-57ed1a7ae1ce",
+      "inputs": {
+        "background": "f7d51068-5d36-42c4-8bd9-97e6a6237d43",
+        "foreground": "4826e31c-23b5-41b0-b5b8-a0d0d2842669"
+      },
+      "label": "Light on the wall",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "1c81a5dc-42f1-4496-a4f2-9068dbc4741b": {
+      "id": "1c81a5dc-42f1-4496-a4f2-9068dbc4741b",
+      "inputs": {},
+      "label": "Headline ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 698.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 430.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "21cd5bf2-8dd7-4c82-8e75-f4b41f85d846": {
+      "id": "21cd5bf2-8dd7-4c82-8e75-f4b41f85d846",
+      "inputs": {},
+      "label": "Rule, right",
+      "operation": {
+        "color": [
+          0.699999988079071,
+          0.6000000238418579,
+          0.8999999761581421,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 160
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 174
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 1306.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 1370.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 160
+              },
+              "value": 1370.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 174
+              },
+              "value": 1306.4000244140625
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 416.8399963378906
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "22e1855e-8546-45e7-80e1-3d0218fa4745": {
+      "id": "22e1855e-8546-45e7-80e1-3d0218fa4745",
+      "inputs": {
+        "image": "da39c9b4-1755-48eb-a727-5ae9bd24814b"
+      },
+      "label": "Rose light",
+      "operation": {
+        "high": [
+          1.5,
+          0.15000000596046448,
+          0.550000011920929,
+          0.550000011920929
+        ],
+        "low": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "colorize"
+      },
+      "version": 1
+    },
+    "26537d70-729a-43c6-9601-8ab98c4ee01e": {
+      "id": "26537d70-729a-43c6-9601-8ab98c4ee01e",
+      "inputs": {
+        "background": "ae724e9c-9733-4056-9e41-b73d52163fe4",
+        "foreground": "f41e34d1-3ee4-4d88-8cac-60fc1f91bca6"
+      },
+      "label": "Backdrop and small line",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 435.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "32150937-f0ca-4e0b-bb80-218edf8d6d2c": {
+      "id": "32150937-f0ca-4e0b-bb80-218edf8d6d2c",
+      "inputs": {},
+      "label": "Light pool colour",
+      "operation": {
+        "color": [
+          0.024000000208616257,
+          0.00800000037997961,
+          0.03999999910593033,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "4826e31c-23b5-41b0-b5b8-a0d0d2842669": {
+      "id": "4826e31c-23b5-41b0-b5b8-a0d0d2842669",
+      "inputs": {
+        "image": "32150937-f0ca-4e0b-bb80-218edf8d6d2c",
+        "mask": "fc884e12-d739-4e79-9ab3-7954d9120143"
+      },
+      "label": "Light pool",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "57de9985-2be5-4cdb-9c03-027c5080bf70": {
+      "id": "57de9985-2be5-4cdb-9c03-027c5080bf70",
+      "inputs": {
+        "background": "796030f6-9381-4340-a335-09ee62bd6bea",
+        "foreground": "8c85a377-b2ff-416c-b199-16287eae603f"
+      },
+      "label": "Cyan spill",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.5
+        },
+        "type": "blend"
+      },
+      "version": 1
+    },
+    "6c096493-4516-46d7-bd25-d580245433d4": {
+      "id": "6c096493-4516-46d7-bd25-d580245433d4",
+      "inputs": {},
+      "label": "Rule, left",
+      "operation": {
+        "color": [
+          0.699999988079071,
+          0.6000000238418579,
+          0.8999999761581421,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 160
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 174
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 613.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 549.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 160
+              },
+              "value": 549.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 174
+              },
+              "value": 613.5999755859375
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 416.8399963378906
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "796030f6-9381-4340-a335-09ee62bd6bea": {
+      "id": "796030f6-9381-4340-a335-09ee62bd6bea",
+      "inputs": {
+        "background": "26537d70-729a-43c6-9601-8ab98c4ee01e",
+        "foreground": "f4db6902-a319-4940-b976-891c6ae65ce9"
+      },
+      "label": "Before · title on its backdrop",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "7a546530-5301-4b7c-b020-c0b9fd891d97": {
+      "id": "7a546530-5301-4b7c-b020-c0b9fd891d97",
+      "inputs": {},
+      "label": "Frame",
+      "operation": {
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 1400.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "kind": "constant",
+          "value": 2200.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "8c85a377-b2ff-416c-b199-16287eae603f": {
+      "id": "8c85a377-b2ff-416c-b199-16287eae603f",
+      "inputs": {
+        "image": "da39c9b4-1755-48eb-a727-5ae9bd24814b"
+      },
+      "label": "Cyan light",
+      "operation": {
+        "high": [
+          0.25,
+          0.8999999761581421,
+          1.7999999523162842,
+          0.699999988079071
+        ],
+        "low": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "colorize"
+      },
+      "version": 1
+    },
+    "8defaf3e-9037-4eea-a054-a31ad42a5c1c": {
+      "id": "8defaf3e-9037-4eea-a054-a31ad42a5c1c",
+      "inputs": {
+        "image": "0a9c8f65-893b-42cc-97c9-d5f07e2a3bc3",
+        "mask": "0b36cf69-3d22-42af-badc-805034c07e89"
+      },
+      "label": "Vignette shade",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "949491e1-51e2-4903-8330-21f1429962b1": {
+      "id": "949491e1-51e2-4903-8330-21f1429962b1",
+      "inputs": {
+        "image": "22e1855e-8546-45e7-80e1-3d0218fa4745"
+      },
+      "label": "Color separation",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 20.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": -6.0
+        }
+      },
+      "version": 1
+    },
+    "9e90eae0-b351-4003-af80-7a15a931af32": {
+      "id": "9e90eae0-b351-4003-af80-7a15a931af32",
+      "inputs": {},
+      "label": "Headline · edit the words here",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "SPECTRUM",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "light"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 268.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 10.719999313354492
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": [
+            0.5,
+            0.5
+          ],
+          "auto_fit": false,
+          "duration": 1.0,
+          "ease": true,
+          "exit": 6.060000419616699,
+          "letters": {
+            "blur": 32.0,
+            "ease": "in_out",
+            "offset": [
+              0.0,
+              0.0
+            ],
+            "opacity": 0.0,
+            "order": "middle",
+            "rotation": 0.0,
+            "scale": 0.550000011920929,
+            "seed": 0
+          },
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.07000000029802322,
+          "start": 0.30000001192092896,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 564.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "a1fa02d7-703f-4d96-84f2-106baa52155a": {
+      "id": "a1fa02d7-703f-4d96-84f2-106baa52155a",
+      "inputs": {},
+      "label": "Small line · edit the words here",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          0.699999988079071,
+          0.6000000238418579,
+          0.8999999761581421,
+          1.0
+        ],
+        "content": "LIGHT IN EVERY COLOUR",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "medium"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 30.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 12.59999942779541
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": [
+            0.5,
+            0.5
+          ],
+          "auto_fit": false,
+          "duration": 0.44999998807907104,
+          "ease": true,
+          "exit": 6.65000057220459,
+          "letters": {
+            "blur": 6.0,
+            "ease": "out",
+            "offset": [
+              0.0,
+              16.0
+            ],
+            "opacity": 0.0,
+            "order": "middle",
+            "rotation": 0.0,
+            "scale": 1.0,
+            "seed": 0
+          },
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.02500000037252903,
+          "start": 0.8500000238418579,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 416.8399963378906
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "ac536156-1cb6-4d49-b1b2-537676c4e3da": {
+      "id": "ac536156-1cb6-4d49-b1b2-537676c4e3da",
+      "inputs": {},
+      "label": "Wall ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 1080.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "ae724e9c-9733-4056-9e41-b73d52163fe4": {
+      "id": "ae724e9c-9733-4056-9e41-b73d52163fe4",
+      "inputs": {
+        "background": "153a23e1-e37d-4dc4-bbb4-57ed1a7ae1ce",
+        "foreground": "8defaf3e-9037-4eea-a054-a31ad42a5c1c"
+      },
+      "label": "Backdrop",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "da39c9b4-1755-48eb-a727-5ae9bd24814b": {
+      "id": "da39c9b4-1755-48eb-a727-5ae9bd24814b",
+      "inputs": {
+        "image": "796030f6-9381-4340-a335-09ee62bd6bea"
+      },
+      "label": "Light spread",
+      "operation": {
+        "filter": "box",
+        "radius": {
+          "kind": "constant",
+          "value": 24.0
+        },
+        "type": "blur"
+      },
+      "version": 1
+    },
+    "f20efed6-b382-491f-b837-781f18f24382": {
+      "id": "f20efed6-b382-491f-b837-781f18f24382",
+      "inputs": {
+        "image": "1c81a5dc-42f1-4496-a4f2-9068dbc4741b"
+      },
+      "label": "Headline",
+      "operation": {
+        "high": [
+          0.75,
+          0.699999988079071,
+          0.949999988079071,
+          1.0
+        ],
+        "low": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "f41e34d1-3ee4-4d88-8cac-60fc1f91bca6": {
+      "id": "f41e34d1-3ee4-4d88-8cac-60fc1f91bca6",
+      "inputs": {
+        "background": "f8969dea-5529-4779-a614-e3489919e3e1",
+        "foreground": "21cd5bf2-8dd7-4c82-8e75-f4b41f85d846"
+      },
+      "label": "Small line and rules",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "f4db6902-a319-4940-b976-891c6ae65ce9": {
+      "id": "f4db6902-a319-4940-b976-891c6ae65ce9",
+      "inputs": {
+        "image": "f20efed6-b382-491f-b837-781f18f24382",
+        "mask": "9e90eae0-b351-4003-af80-7a15a931af32"
+      },
+      "label": "Coloured headline",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "f7d51068-5d36-42c4-8bd9-97e6a6237d43": {
+      "id": "f7d51068-5d36-42c4-8bd9-97e6a6237d43",
+      "inputs": {
+        "image": "ac536156-1cb6-4d49-b1b2-537676c4e3da"
+      },
+      "label": "Wall",
+      "operation": {
+        "high": [
+          0.0012000000569969416,
+          0.0006000000284984708,
+          0.003000000026077032,
+          1.0
+        ],
+        "low": [
+          0.01080000028014183,
+          0.004800000227987766,
+          0.017999999225139618,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "f8969dea-5529-4779-a614-e3489919e3e1": {
+      "id": "f8969dea-5529-4779-a614-e3489919e3e1",
+      "inputs": {
+        "background": "a1fa02d7-703f-4d96-84f2-106baa52155a",
+        "foreground": "6c096493-4516-46d7-bd25-d580245433d4"
+      },
+      "label": "Small line and rules",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "fc884e12-d739-4e79-9ab3-7954d9120143": {
+      "id": "fc884e12-d739-4e79-9ab3-7954d9120143",
+      "inputs": {},
+      "label": "Light pool shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 600.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 840.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 460.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 760.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1160.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 760.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 500.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    }
+  },
+  "output": "10927872-4998-45ed-ac89-74a68392c380",
+  "saved_by": "0.1.2",
+  "schema": 1,
+  "width": 1920
+}

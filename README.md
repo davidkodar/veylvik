@@ -134,7 +134,7 @@ sudo pacman -S --needed base-devel git desktop-file-utils opencolorio
 git clone https://github.com/davidkodar/veylvik.git
 cd veylvik
 ./bin/package
-sudo pacman -U target/packages/veylvik-0.1.1-1-x86_64.pkg.tar.zst
+sudo pacman -U target/packages/veylvik-0.1.2-1-x86_64.pkg.tar.zst
 ```
 
 This installs `veylvik` and `veylvik-studio`, a launcher entry, and **Open with Veylvik** for `.veylvik` projects. Or build and run straight from the source tree:

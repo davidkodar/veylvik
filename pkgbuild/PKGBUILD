@@ -1,6 +1,6 @@
 # Local source package; bin/package supplies the archive and its checksum.
 pkgname=veylvik
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='Vulkan compositor and animation editor with a headless CLI and MCP interface'
 arch=('x86_64' 'aarch64')
