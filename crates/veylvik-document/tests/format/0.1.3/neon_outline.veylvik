@@ -1,0 +1,3352 @@
+{
+  "frame_count": 192,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "31e2af5c-f825-4287-8a0b-a10e9cb0f5dc": {
+      "controls": {
+        "color": {
+          "default": [
+            0.10000000149011612,
+            1.2000000476837158,
+            2.0,
+            1.0
+          ],
+          "label": "Color",
+          "node": "95bef312-a519-486f-b940-3841cab4df93",
+          "parameter": "color"
+        },
+        "edge_intensity": {
+          "default": {
+            "kind": "constant",
+            "value": 0.800000011920929
+          },
+          "label": "Edge intensity",
+          "node": "175c2f50-eeea-431c-a742-55fef199b78a",
+          "parameter": "opacity"
+        },
+        "halo_energy": {
+          "default": {
+            "kind": "constant",
+            "value": 2.0
+          },
+          "label": "Halo energy",
+          "node": "717679b8-4cea-46a4-a8b6-a26bb2cf649e",
+          "parameter": "stops"
+        },
+        "halo_spread": {
+          "default": {
+            "kind": "constant",
+            "value": 16.0
+          },
+          "label": "Halo spread",
+          "node": "209415ca-1ea8-442c-882b-b9fc10128c86",
+          "parameter": "radius"
+        },
+        "width": {
+          "default": {
+            "kind": "constant",
+            "value": 2.0
+          },
+          "label": "Width",
+          "node": "4936c909-0995-4e76-aa9f-9f9fef9a494a",
+          "parameter": "radius"
+        }
+      },
+      "id": "31e2af5c-f825-4287-8a0b-a10e9cb0f5dc",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "1e4bc113-9871-4a15-bcd7-975c2d8c723e",
+              "port": "background"
+            },
+            {
+              "node": "6ab94e42-b716-4346-80e8-ad49b6107cd7",
+              "port": "background"
+            },
+            {
+              "node": "6ecfdb78-8778-4ae2-a40d-36c2945cb0b2",
+              "port": "image"
+            }
+          ]
+        }
+      },
+      "label": "Neon Outline",
+      "members": [
+        "175c2f50-eeea-431c-a742-55fef199b78a",
+        "1e4bc113-9871-4a15-bcd7-975c2d8c723e",
+        "209415ca-1ea8-442c-882b-b9fc10128c86",
+        "39eea297-aa63-4573-b197-49fe62659af1",
+        "4936c909-0995-4e76-aa9f-9f9fef9a494a",
+        "4cc9f494-45ad-4036-b2b3-ead67f375679",
+        "6ab94e42-b716-4346-80e8-ad49b6107cd7",
+        "6ecfdb78-8778-4ae2-a40d-36c2945cb0b2",
+        "717679b8-4cea-46a4-a8b6-a26bb2cf649e",
+        "80fe1b7e-6d4b-46ef-a6b2-e149f09b4320",
+        "95bef312-a519-486f-b940-3841cab4df93"
+      ],
+      "output": "175c2f50-eeea-431c-a742-55fef199b78a"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "01585f9d-23be-4655-900a-6c5a6c8d4f8b": {
+      "id": "01585f9d-23be-4655-900a-6c5a6c8d4f8b",
+      "inputs": {
+        "background": "49fe4fd0-fb8e-491f-8086-1b257fb860e6",
+        "foreground": "0756d504-b4ba-4342-8b0f-61488258895a"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.20520000159740448
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 1305.0
+      },
+      "version": 1
+    },
+    "05741530-9e97-4835-94a9-946edfb1d761": {
+      "id": "05741530-9e97-4835-94a9-946edfb1d761",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 87.12000274658203
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 96.80000305175781
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 96.80000305175781
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 749.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 930.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 749.5999755859375
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 920.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "0623c0f4-c597-4a8c-a6bd-8771c74a2ab5": {
+      "id": "0623c0f4-c597-4a8c-a6bd-8771c74a2ab5",
+      "inputs": {
+        "image": "e9b96255-5dd1-4ee9-832c-fd86d37eb7d0",
+        "mask": "05741530-9e97-4835-94a9-946edfb1d761"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "0747419d-adff-4dec-acdb-d42b67732674": {
+      "id": "0747419d-adff-4dec-acdb-d42b67732674",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.25,
+          0.07999999821186066,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1015.0
+      },
+      "version": 1
+    },
+    "0756d504-b4ba-4342-8b0f-61488258895a": {
+      "id": "0756d504-b4ba-4342-8b0f-61488258895a",
+      "inputs": {
+        "image": "af0a4f53-1c63-4d12-9340-41b3442d6a99",
+        "mask": "8b0bf3b1-8ff1-4317-9b6a-40d33ca1e00e"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 1305.0
+      },
+      "version": 1
+    },
+    "0f72c7d0-5a28-4fac-aab8-6598f418f363": {
+      "id": "0f72c7d0-5a28-4fac-aab8-6598f418f363",
+      "inputs": {},
+      "label": "Vignette middle",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 560.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 1120.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 660.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 1595.0
+      },
+      "version": 1
+    },
+    "128540c7-a1e1-47dc-b15d-3d18ea9b2843": {
+      "id": "128540c7-a1e1-47dc-b15d-3d18ea9b2843",
+      "inputs": {
+        "background": "ad234e80-d45d-485e-afdc-bd8f817330cf",
+        "foreground": "2316515f-c994-4f07-94f5-99dbf7b5a76e"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.13919998705387115
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "1461f416-c486-4eb1-93cc-92720ab41070": {
+      "id": "1461f416-c486-4eb1-93cc-92720ab41070",
+      "inputs": {
+        "image": "ec4f16cf-a6e6-4920-8a98-c1e00b728df4",
+        "mask": "c56a9276-c5cb-40c6-b8f1-2a371cff972b"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "175c2f50-eeea-431c-a742-55fef199b78a": {
+      "id": "175c2f50-eeea-431c-a742-55fef199b78a",
+      "inputs": {
+        "background": "1e4bc113-9871-4a15-bcd7-975c2d8c723e",
+        "foreground": "39eea297-aa63-4573-b197-49fe62659af1"
+      },
+      "label": "Neon contours",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.800000011920929
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 500.0
+      },
+      "version": 1
+    },
+    "1e4bc113-9871-4a15-bcd7-975c2d8c723e": {
+      "id": "1e4bc113-9871-4a15-bcd7-975c2d8c723e",
+      "inputs": {
+        "background": "e0b403a3-3c41-4c9d-a73e-0e1521b57f4b",
+        "foreground": "717679b8-4cea-46a4-a8b6-a26bb2cf649e"
+      },
+      "label": "Neon halo",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.75
+        },
+        "type": "blend"
+      },
+      "version": 1
+    },
+    "1fab8991-aef8-4173-ae80-4eed9e195b90": {
+      "id": "1fab8991-aef8-4173-ae80-4eed9e195b90",
+      "inputs": {},
+      "label": "Night ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 1080.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "209415ca-1ea8-442c-882b-b9fc10128c86": {
+      "id": "209415ca-1ea8-442c-882b-b9fc10128c86",
+      "inputs": {
+        "image": "39eea297-aa63-4573-b197-49fe62659af1"
+      },
+      "label": "Halo spread",
+      "operation": {
+        "filter": "box",
+        "radius": {
+          "kind": "constant",
+          "value": 16.0
+        },
+        "type": "blur"
+      },
+      "version": 1
+    },
+    "22433eeb-703e-438b-a38a-f89dbb010470": {
+      "id": "22433eeb-703e-438b-a38a-f89dbb010470",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.44999998807907104,
+          0.03999999910593033,
+          0.30000001192092896,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "2316515f-c994-4f07-94f5-99dbf7b5a76e": {
+      "id": "2316515f-c994-4f07-94f5-99dbf7b5a76e",
+      "inputs": {
+        "image": "7be74724-618a-4e67-a881-1259757a412a",
+        "mask": "4900419a-32e4-4a7a-9657-034f3f278a58"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "23556a50-f49b-4f2f-bf52-2db14aa7a22c": {
+      "id": "23556a50-f49b-4f2f-bf52-2db14aa7a22c",
+      "inputs": {
+        "background": "5c637025-4c6c-4971-a5b6-5e1161a3b7c3",
+        "foreground": "26d715af-0830-46b7-926e-8a9d752c1673"
+      },
+      "label": "Backdrop and small line",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 1885.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "250bcbd3-f566-4582-bbc0-7d939f85b815": {
+      "id": "250bcbd3-f566-4582-bbc0-7d939f85b815",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 35.63999938964844
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 39.60000228881836
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 39.60000228881836
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 611.2000122070312
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 708.7999877929688
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 611.2000122070312
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 180.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "26d715af-0830-46b7-926e-8a9d752c1673": {
+      "id": "26d715af-0830-46b7-926e-8a9d752c1673",
+      "inputs": {
+        "background": "f1a3e707-09ca-401b-a750-f307dac8059e",
+        "foreground": "3a3ff5fc-a409-46e0-a797-eccc33cd3061"
+      },
+      "label": "Small line and rules",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 1885.0
+      },
+      "version": 1
+    },
+    "2a636326-fe5f-4c88-8089-12630abac7e0": {
+      "id": "2a636326-fe5f-4c88-8089-12630abac7e0",
+      "inputs": {
+        "image": "76b4b8ba-7cab-4a3b-b731-2da9c4ba6043",
+        "mask": "9c4abe64-c6d3-4041-a3b2-2beb16eaf9bc"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 1595.0
+      },
+      "version": 1
+    },
+    "2ab601a7-cc62-4fed-be73-6bbcc17c473c": {
+      "id": "2ab601a7-cc62-4fed-be73-6bbcc17c473c",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 43.560001373291016
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 48.400001525878906
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 48.400001525878906
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 1804.800048828125
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1915.199951171875
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 1804.800048828125
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 140.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 1015.0
+      },
+      "version": 1
+    },
+    "2fb6178d-15a2-4c89-abb9-be7790f45468": {
+      "id": "2fb6178d-15a2-4c89-abb9-be7790f45468",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 47.52000045776367
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 52.80000305175781
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 52.80000305175781
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 361.6000061035156
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 478.3999938964844
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 361.6000061035156
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 760.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "36b443a0-7e13-413b-b9c4-5fa1be0a79de": {
+      "id": "36b443a0-7e13-413b-b9c4-5fa1be0a79de",
+      "inputs": {
+        "background": "86bbd9f9-c978-4957-9a6a-7eade33104f2",
+        "foreground": "f7df0b81-82f8-412c-8720-4655ea9c42a8"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.18539999425411224
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 1160.0
+      },
+      "version": 1
+    },
+    "3765f9ba-74df-4438-ab11-5c1cdcf5ae11": {
+      "id": "3765f9ba-74df-4438-ab11-5c1cdcf5ae11",
+      "inputs": {
+        "image": "78d1482e-b3ec-438c-90b9-04a871048a7f",
+        "mask": "46c75fac-cb9b-48e3-805e-4bbff9189e71"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 1450.0
+      },
+      "version": 1
+    },
+    "3937c6e3-c741-4fca-b499-b502392167d1": {
+      "id": "3937c6e3-c741-4fca-b499-b502392167d1",
+      "inputs": {
+        "image": "d14ff9e4-eacb-4c5c-ad37-ff6e6b0e90bb"
+      },
+      "label": "Headline",
+      "operation": {
+        "high": [
+          0.10000000149011612,
+          0.800000011920929,
+          1.399999976158142,
+          1.0
+        ],
+        "low": [
+          0.30000001192092896,
+          1.600000023841858,
+          2.0,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 2030.0
+      },
+      "version": 1
+    },
+    "39eea297-aa63-4573-b197-49fe62659af1": {
+      "id": "39eea297-aa63-4573-b197-49fe62659af1",
+      "inputs": {
+        "image": "95bef312-a519-486f-b940-3841cab4df93",
+        "mask": "4936c909-0995-4e76-aa9f-9f9fef9a494a"
+      },
+      "label": "Neon core",
+      "operation": {
+        "type": "mask"
+      },
+      "version": 1
+    },
+    "3a3ff5fc-a409-46e0-a797-eccc33cd3061": {
+      "id": "3a3ff5fc-a409-46e0-a797-eccc33cd3061",
+      "inputs": {},
+      "label": "Rule, right",
+      "operation": {
+        "color": [
+          0.800000011920929,
+          0.20000000298023224,
+          0.6000000238418579,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 178
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 1205.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 1269.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 1269.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 178
+              },
+              "value": 1205.5999755859375
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 406.47998046875
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 1885.0
+      },
+      "version": 1
+    },
+    "3fd7437a-1095-4c1e-8531-89610d0a6b17": {
+      "id": "3fd7437a-1095-4c1e-8531-89610d0a6b17",
+      "inputs": {
+        "image": "dcf2c5d9-5a54-474c-83e3-038fd830d2bc",
+        "mask": "8095e770-dd39-4dcb-8582-dce3f28a4504"
+      },
+      "label": "Vignette shade",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 1740.0
+      },
+      "version": 1
+    },
+    "46c75fac-cb9b-48e3-805e-4bbff9189e71": {
+      "id": "46c75fac-cb9b-48e3-805e-4bbff9189e71",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 23.760000228881836
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 26.400001525878906
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 26.400001525878906
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 960.7999877929688
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1039.199951171875
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 960.7999877929688
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1450.0
+      },
+      "version": 1
+    },
+    "4900419a-32e4-4a7a-9657-034f3f278a58": {
+      "id": "4900419a-32e4-4a7a-9657-034f3f278a58",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 71.27999877929688
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 79.20000457763672
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 79.20000457763672
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 102.39999389648438
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 257.6000061035156
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 102.39999389648438
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 240.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "4936c909-0995-4e76-aa9f-9f9fef9a494a": {
+      "id": "4936c909-0995-4e76-aa9f-9f9fef9a494a",
+      "inputs": {
+        "image": "80fe1b7e-6d4b-46ef-a6b2-e149f09b4320"
+      },
+      "label": "Edge width",
+      "operation": {
+        "radius": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "type": "morphology"
+      },
+      "version": 1
+    },
+    "49fe4fd0-fb8e-491f-8086-1b257fb860e6": {
+      "id": "49fe4fd0-fb8e-491f-8086-1b257fb860e6",
+      "inputs": {
+        "background": "36b443a0-7e13-413b-b9c4-5fa1be0a79de",
+        "foreground": "51edac50-8bf7-4568-abd4-7789bd83be48"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.2117999941110611
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1305.0
+      },
+      "version": 1
+    },
+    "4cc9f494-45ad-4036-b2b3-ead67f375679": {
+      "id": "4cc9f494-45ad-4036-b2b3-ead67f375679",
+      "inputs": {
+        "image": "6ab94e42-b716-4346-80e8-ad49b6107cd7",
+        "mask": "6ecfdb78-8778-4ae2-a40d-36c2945cb0b2"
+      },
+      "label": "Valid edge samples",
+      "operation": {
+        "type": "mask"
+      },
+      "version": 1
+    },
+    "4f5c84d0-7492-4396-aff2-5569c260e57b": {
+      "id": "4f5c84d0-7492-4396-aff2-5569c260e57b",
+      "inputs": {
+        "image": "3937c6e3-c741-4fca-b499-b502392167d1",
+        "mask": "8e54076f-8e19-4453-8973-27dcc9694a60"
+      },
+      "label": "Coloured headline",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 2030.0
+      },
+      "version": 1
+    },
+    "51edac50-8bf7-4568-abd4-7789bd83be48": {
+      "id": "51edac50-8bf7-4568-abd4-7789bd83be48",
+      "inputs": {
+        "image": "94f762b1-1f5e-4fc2-baff-5181e6c7bc21",
+        "mask": "dcbb436d-2ecf-4f29-ad7a-907e4fba603c"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 1160.0
+      },
+      "version": 1
+    },
+    "5bbc9fc4-532a-435b-96b5-a9057adfb294": {
+      "id": "5bbc9fc4-532a-435b-96b5-a9057adfb294",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.019999999552965164,
+          0.30000001192092896,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "5c637025-4c6c-4971-a5b6-5e1161a3b7c3": {
+      "id": "5c637025-4c6c-4971-a5b6-5e1161a3b7c3",
+      "inputs": {
+        "background": "abb78909-f8f1-4331-8fdb-01c9d54558e5",
+        "foreground": "3fd7437a-1095-4c1e-8531-89610d0a6b17"
+      },
+      "label": "Backdrop",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 1740.0
+      },
+      "version": 1
+    },
+    "69ae96d3-e626-42c0-900c-9cfb143a3fa1": {
+      "id": "69ae96d3-e626-42c0-900c-9cfb143a3fa1",
+      "inputs": {
+        "background": "01585f9d-23be-4655-900a-6c5a6c8d4f8b",
+        "foreground": "3765f9ba-74df-4438-ab11-5c1cdcf5ae11"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.2184000015258789
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 1450.0
+      },
+      "version": 1
+    },
+    "6ab94e42-b716-4346-80e8-ad49b6107cd7": {
+      "id": "6ab94e42-b716-4346-80e8-ad49b6107cd7",
+      "inputs": {
+        "background": "e0b403a3-3c41-4c9d-a73e-0e1521b57f4b",
+        "foreground": "6ecfdb78-8778-4ae2-a40d-36c2945cb0b2"
+      },
+      "label": "Edge contrast",
+      "operation": {
+        "mode": "difference",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "version": 1
+    },
+    "6ecfdb78-8778-4ae2-a40d-36c2945cb0b2": {
+      "id": "6ecfdb78-8778-4ae2-a40d-36c2945cb0b2",
+      "inputs": {
+        "image": "e0b403a3-3c41-4c9d-a73e-0e1521b57f4b"
+      },
+      "label": "Edge sampling",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 6.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 6.0
+        }
+      },
+      "version": 1
+    },
+    "717679b8-4cea-46a4-a8b6-a26bb2cf649e": {
+      "id": "717679b8-4cea-46a4-a8b6-a26bb2cf649e",
+      "inputs": {
+        "image": "209415ca-1ea8-442c-882b-b9fc10128c86"
+      },
+      "label": "Halo energy",
+      "operation": {
+        "stops": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "type": "exposure"
+      },
+      "version": 1
+    },
+    "71b0120a-f28b-477c-a85e-53a75b7cab5f": {
+      "id": "71b0120a-f28b-477c-a85e-53a75b7cab5f",
+      "inputs": {},
+      "label": "Rule, left",
+      "operation": {
+        "color": [
+          0.800000011920929,
+          0.20000000298023224,
+          0.6000000238418579,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 178
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 714.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 650.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 650.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 178
+              },
+              "value": 714.4000244140625
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 406.47998046875
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1885.0
+      },
+      "version": 1
+    },
+    "76b4b8ba-7cab-4a3b-b731-2da9c4ba6043": {
+      "id": "76b4b8ba-7cab-4a3b-b731-2da9c4ba6043",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.019999999552965164,
+          0.30000001192092896,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1595.0
+      },
+      "version": 1
+    },
+    "777e43ec-7391-4be1-a9d0-3c17dfdd7e66": {
+      "id": "777e43ec-7391-4be1-a9d0-3c17dfdd7e66",
+      "inputs": {
+        "image": "7a21bac0-24bf-491e-864e-652f50ebc3fa",
+        "mask": "250bcbd3-f566-4582-bbc0-7d939f85b815"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "78d1482e-b3ec-438c-90b9-04a871048a7f": {
+      "id": "78d1482e-b3ec-438c-90b9-04a871048a7f",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.44999998807907104,
+          0.03999999910593033,
+          0.30000001192092896,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 1450.0
+      },
+      "version": 1
+    },
+    "79ed5bf4-17a1-4af7-95fa-8373b725ebfa": {
+      "id": "79ed5bf4-17a1-4af7-95fa-8373b725ebfa",
+      "inputs": {
+        "background": "128540c7-a1e1-47dc-b15d-3d18ea9b2843",
+        "foreground": "b199961a-f13a-44b6-b599-5f8b080a0c8a"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.17880000174045563
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "7a21bac0-24bf-491e-864e-652f50ebc3fa": {
+      "id": "7a21bac0-24bf-491e-864e-652f50ebc3fa",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.25,
+          0.07999999821186066,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "7be74724-618a-4e67-a881-1259757a412a": {
+      "id": "7be74724-618a-4e67-a881-1259757a412a",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.44999998807907104,
+          0.03999999910593033,
+          0.30000001192092896,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "8095e770-dd39-4dcb-8582-dce3f28a4504": {
+      "id": "8095e770-dd39-4dcb-8582-dce3f28a4504",
+      "inputs": {
+        "mask": "a3d7d5b8-1482-4972-88d6-7b6bbf5b8e27",
+        "other": "0f72c7d0-5a28-4fac-aab8-6598f418f363"
+      },
+      "label": "Vignette corners",
+      "operation": {
+        "mode": "subtract",
+        "type": "combine_mask"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1740.0
+      },
+      "version": 1
+    },
+    "80fe1b7e-6d4b-46ef-a6b2-e149f09b4320": {
+      "id": "80fe1b7e-6d4b-46ef-a6b2-e149f09b4320",
+      "inputs": {
+        "image": "4cc9f494-45ad-4036-b2b3-ead67f375679"
+      },
+      "label": "Luminance edges",
+      "operation": {
+        "channel": "luminance",
+        "type": "channel_mask"
+      },
+      "version": 1
+    },
+    "85eca4f6-0072-4531-98a5-5c8a668e1e85": {
+      "id": "85eca4f6-0072-4531-98a5-5c8a668e1e85",
+      "inputs": {
+        "background": "f77ca2d5-3c1b-4c4a-a36a-293aaed6ce3d",
+        "foreground": "cd2ac794-b24d-4511-b67f-bda6fc9f9954"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.08639999479055405
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "86bbd9f9-c978-4957-9a6a-7eade33104f2": {
+      "id": "86bbd9f9-c978-4957-9a6a-7eade33104f2",
+      "inputs": {
+        "background": "f23121bb-0040-48ce-ba1d-0def2e5ff20a",
+        "foreground": "ba0daa25-65d9-4f5b-a315-2df1c12c3602"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.05999999865889549
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 1015.0
+      },
+      "version": 1
+    },
+    "8a0ca678-45cb-4994-9322-cc8deb262694": {
+      "id": "8a0ca678-45cb-4994-9322-cc8deb262694",
+      "inputs": {
+        "background": "c2dba146-15b1-452a-b117-446b9c9a43d8",
+        "foreground": "c2d2ca26-a546-41b3-8dae-a171f617a20e"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.16559998691082
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "8b0bf3b1-8ff1-4317-9b6a-40d33ca1e00e": {
+      "id": "8b0bf3b1-8ff1-4317-9b6a-40d33ca1e00e",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 31.68000030517578
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 35.20000076293945
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 35.20000076293945
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 1354.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1445.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 1354.4000244140625
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 500.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 1305.0
+      },
+      "version": 1
+    },
+    "8b7b6b7d-5334-4fc2-8945-396feac3d1b4": {
+      "id": "8b7b6b7d-5334-4fc2-8945-396feac3d1b4",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 118.79999542236328
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 132.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 132.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": -36.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 196.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": -36.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 600.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 870.0
+      },
+      "version": 1
+    },
+    "8e54076f-8e19-4453-8973-27dcc9694a60": {
+      "id": "8e54076f-8e19-4453-8973-27dcc9694a60",
+      "inputs": {},
+      "label": "Headline · edit the words here",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "NEON NIGHTS",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "condensed"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 296.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 11.84000015258789
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": [
+            0.5,
+            0.5
+          ],
+          "auto_fit": false,
+          "duration": 0.03999999910593033,
+          "ease": true,
+          "exit": 6.74500036239624,
+          "letters": {
+            "blur": 0.0,
+            "ease": "linear",
+            "offset": [
+              0.0,
+              0.0
+            ],
+            "opacity": 0.0,
+            "order": "forward",
+            "rotation": 0.0,
+            "scale": 1.0,
+            "seed": 0
+          },
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.08500000089406967,
+          "start": 0.30000001192092896,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 564.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 2030.0
+      },
+      "version": 1
+    },
+    "8eafcc7f-9aff-4ba6-9c1a-537928d1f622": {
+      "id": "8eafcc7f-9aff-4ba6-9c1a-537928d1f622",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.019999999552965164,
+          0.30000001192092896,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "94f762b1-1f5e-4fc2-baff-5181e6c7bc21": {
+      "id": "94f762b1-1f5e-4fc2-baff-5181e6c7bc21",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.019999999552965164,
+          0.30000001192092896,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 1160.0
+      },
+      "version": 1
+    },
+    "95bef312-a519-486f-b940-3841cab4df93": {
+      "id": "95bef312-a519-486f-b940-3841cab4df93",
+      "inputs": {},
+      "label": "Neon color",
+      "operation": {
+        "color": [
+          0.10000000149011612,
+          1.2000000476837158,
+          2.0,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "version": 1
+    },
+    "9761891c-8d40-49d8-bee0-664748e901da": {
+      "id": "9761891c-8d40-49d8-bee0-664748e901da",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 102.95999908447266
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 114.4000015258789
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 114.4000015258789
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 1416.800048828125
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1623.199951171875
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 1416.800048828125
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 280.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "9c4abe64-c6d3-4041-a3b2-2beb16eaf9bc": {
+      "id": "9c4abe64-c6d3-4041-a3b2-2beb16eaf9bc",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 63.36000061035156
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 70.4000015258789
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 70.4000015258789
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 228.8000030517578
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 371.20001220703125
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 228.8000030517578
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 1000.0
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 1450.0
+      },
+      "version": 1
+    },
+    "a29316f8-4e96-4004-a8e8-704bc99550e0": {
+      "id": "a29316f8-4e96-4004-a8e8-704bc99550e0",
+      "inputs": {
+        "image": "a40b570c-04fd-4f27-b4d1-2a14d4199fc6",
+        "mask": "a64c98c5-fb81-4045-9840-687ea76bebf0"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 870.0
+      },
+      "version": 1
+    },
+    "a3d7d5b8-1482-4972-88d6-7b6bbf5b8e27": {
+      "id": "a3d7d5b8-1482-4972-88d6-7b6bbf5b8e27",
+      "inputs": {},
+      "label": "Frame",
+      "operation": {
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 1400.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "kind": "constant",
+          "value": 2200.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 1595.0
+      },
+      "version": 1
+    },
+    "a40b570c-04fd-4f27-b4d1-2a14d4199fc6": {
+      "id": "a40b570c-04fd-4f27-b4d1-2a14d4199fc6",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.019999999552965164,
+          0.30000001192092896,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 870.0
+      },
+      "version": 1
+    },
+    "a64c98c5-fb81-4045-9840-687ea76bebf0": {
+      "id": "a64c98c5-fb81-4045-9840-687ea76bebf0",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 59.39999771118164
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 66.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 66.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 1692.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1828.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 1692.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 660.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 870.0
+      },
+      "version": 1
+    },
+    "abb78909-f8f1-4331-8fdb-01c9d54558e5": {
+      "id": "abb78909-f8f1-4331-8fdb-01c9d54558e5",
+      "inputs": {
+        "background": "69ae96d3-e626-42c0-900c-9cfb143a3fa1",
+        "foreground": "2a636326-fe5f-4c88-8089-12630abac7e0"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.15240000188350677
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 1595.0
+      },
+      "version": 1
+    },
+    "ad234e80-d45d-485e-afdc-bd8f817330cf": {
+      "id": "ad234e80-d45d-485e-afdc-bd8f817330cf",
+      "inputs": {
+        "image": "1fab8991-aef8-4173-ae80-4eed9e195b90"
+      },
+      "label": "Night",
+      "operation": {
+        "high": [
+          0.0028000001329928637,
+          0.002099999925121665,
+          0.00699999975040555,
+          1.0
+        ],
+        "low": [
+          0.00800000037997961,
+          0.006000000052154064,
+          0.019999999552965164,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "af0a4f53-1c63-4d12-9340-41b3442d6a99": {
+      "id": "af0a4f53-1c63-4d12-9340-41b3442d6a99",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.25,
+          0.07999999821186066,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 1305.0
+      },
+      "version": 1
+    },
+    "afc6cf56-4081-4e7e-ac37-1127a174b096": {
+      "id": "afc6cf56-4081-4e7e-ac37-1127a174b096",
+      "inputs": {
+        "background": "79ed5bf4-17a1-4af7-95fa-8373b725ebfa",
+        "foreground": "777e43ec-7391-4be1-a9d0-3c17dfdd7e66"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.19859999418258667
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "b07dad9c-b330-47e5-85e8-ed12595e5e70": {
+      "id": "b07dad9c-b330-47e5-85e8-ed12595e5e70",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.44999998807907104,
+          0.03999999910593033,
+          0.30000001192092896,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 1015.0
+      },
+      "version": 1
+    },
+    "b199961a-f13a-44b6-b599-5f8b080a0c8a": {
+      "id": "b199961a-f13a-44b6-b599-5f8b080a0c8a",
+      "inputs": {
+        "image": "8eafcc7f-9aff-4ba6-9c1a-537928d1f622",
+        "mask": "2fb6178d-15a2-4c89-abb9-be7790f45468"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "ba0daa25-65d9-4f5b-a315-2df1c12c3602": {
+      "id": "ba0daa25-65d9-4f5b-a315-2df1c12c3602",
+      "inputs": {
+        "image": "0747419d-adff-4dec-acdb-d42b67732674",
+        "mask": "8b7b6b7d-5334-4fc2-8945-396feac3d1b4"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 1015.0
+      },
+      "version": 1
+    },
+    "c2d2ca26-a546-41b3-8dae-a171f617a20e": {
+      "id": "c2d2ca26-a546-41b3-8dae-a171f617a20e",
+      "inputs": {
+        "image": "5bbc9fc4-532a-435b-96b5-a9057adfb294",
+        "mask": "e8d12792-29c0-40c3-956b-f43bbf0089fa"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "c2dba146-15b1-452a-b117-446b9c9a43d8": {
+      "id": "c2dba146-15b1-452a-b117-446b9c9a43d8",
+      "inputs": {
+        "background": "afc6cf56-4081-4e7e-ac37-1127a174b096",
+        "foreground": "0623c0f4-c597-4a8c-a6bd-8771c74a2ab5"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.1127999946475029
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "c56a9276-c5cb-40c6-b8f1-2a371cff972b": {
+      "id": "c56a9276-c5cb-40c6-b8f1-2a371cff972b",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 39.599998474121094
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 44.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 44.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 1228.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1332.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 1228.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 840.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "cd2ac794-b24d-4511-b67f-bda6fc9f9954": {
+      "id": "cd2ac794-b24d-4511-b67f-bda6fc9f9954",
+      "inputs": {
+        "image": "22433eeb-703e-438b-a38a-f89dbb010470",
+        "mask": "9761891c-8d40-49d8-bee0-664748e901da"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "d14ff9e4-eacb-4c5c-ad37-ff6e6b0e90bb": {
+      "id": "d14ff9e4-eacb-4c5c-ad37-ff6e6b0e90bb",
+      "inputs": {},
+      "label": "Headline ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 712.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 416.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 2030.0
+      },
+      "version": 1
+    },
+    "dcbb436d-2ecf-4f29-ad7a-907e4fba603c": {
+      "id": "dcbb436d-2ecf-4f29-ad7a-907e4fba603c",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 27.720001220703125
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 30.80000114440918
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 30.80000114440918
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 477.6000061035156
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 562.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 477.6000061035156
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 440.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 1160.0
+      },
+      "version": 1
+    },
+    "dcf2c5d9-5a54-474c-83e3-038fd830d2bc": {
+      "id": "dcf2c5d9-5a54-474c-83e3-038fd830d2bc",
+      "inputs": {},
+      "label": "Vignette",
+      "operation": {
+        "color": [
+          0.0,
+          0.0,
+          0.0,
+          0.550000011920929
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 1740.0
+      },
+      "version": 1
+    },
+    "e0b403a3-3c41-4c9d-a73e-0e1521b57f4b": {
+      "id": "e0b403a3-3c41-4c9d-a73e-0e1521b57f4b",
+      "inputs": {
+        "background": "23556a50-f49b-4f2f-bf52-2db14aa7a22c",
+        "foreground": "4f5c84d0-7492-4396-aff2-5569c260e57b"
+      },
+      "label": "Before · title on its backdrop",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 2030.0
+      },
+      "version": 1
+    },
+    "e8d12792-29c0-40c3-956b-f43bbf0089fa": {
+      "id": "e8d12792-29c0-40c3-956b-f43bbf0089fa",
+      "inputs": {},
+      "label": "Out-of-focus light shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 55.44000244140625
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 61.60000228881836
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 61.60000228881836
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 0
+              },
+              "value": 1055.199951171875
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 96
+              },
+              "value": 1184.800048828125
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 192
+              },
+              "value": 1055.199951171875
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 140.0
+        }
+      },
+      "position": {
+        "x": 690.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "e9b96255-5dd1-4ee9-832c-fd86d37eb7d0": {
+      "id": "e9b96255-5dd1-4ee9-832c-fd86d37eb7d0",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.44999998807907104,
+          0.03999999910593033,
+          0.30000001192092896,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "eaee3f6f-25e9-4ab7-9a9b-3367628d48b1": {
+      "id": "eaee3f6f-25e9-4ab7-9a9b-3367628d48b1",
+      "inputs": {},
+      "label": "Small line · edit the words here",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          0.800000011920929,
+          0.20000000298023224,
+          0.6000000238418579,
+          1.0
+        ],
+        "content": "OPEN TILL DAWN",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "medium"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 30.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 12.59999942779541
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": [
+            0.5,
+            0.5
+          ],
+          "auto_fit": false,
+          "duration": 0.44999998807907104,
+          "ease": true,
+          "exit": 6.800000190734863,
+          "letters": {
+            "blur": 6.0,
+            "ease": "out",
+            "offset": [
+              0.0,
+              16.0
+            ],
+            "opacity": 0.0,
+            "order": "middle",
+            "rotation": 0.0,
+            "scale": 1.0,
+            "seed": 0
+          },
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.02500000037252903,
+          "start": 0.8500000238418579,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 406.47998046875
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 1740.0
+      },
+      "version": 1
+    },
+    "ec4f16cf-a6e6-4920-8a98-c1e00b728df4": {
+      "id": "ec4f16cf-a6e6-4920-8a98-c1e00b728df4",
+      "inputs": {},
+      "label": "Out-of-focus light colour",
+      "operation": {
+        "color": [
+          0.25,
+          0.07999999821186066,
+          0.44999998807907104,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "f1a3e707-09ca-401b-a750-f307dac8059e": {
+      "id": "f1a3e707-09ca-401b-a750-f307dac8059e",
+      "inputs": {
+        "background": "eaee3f6f-25e9-4ab7-9a9b-3367628d48b1",
+        "foreground": "71b0120a-f28b-477c-a85e-53a75b7cab5f"
+      },
+      "label": "Small line and rules",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 1885.0
+      },
+      "version": 1
+    },
+    "f23121bb-0040-48ce-ba1d-0def2e5ff20a": {
+      "id": "f23121bb-0040-48ce-ba1d-0def2e5ff20a",
+      "inputs": {
+        "background": "85eca4f6-0072-4531-98a5-5c8a668e1e85",
+        "foreground": "a29316f8-4e96-4004-a8e8-704bc99550e0"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.1589999943971634
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 870.0
+      },
+      "version": 1
+    },
+    "f77ca2d5-3c1b-4c4a-a36a-293aaed6ce3d": {
+      "id": "f77ca2d5-3c1b-4c4a-a36a-293aaed6ce3d",
+      "inputs": {
+        "background": "8a0ca678-45cb-4994-9322-cc8deb262694",
+        "foreground": "1461f416-c486-4eb1-93cc-92720ab41070"
+      },
+      "label": "Lights behind",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 0.19200000166893005
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "f7df0b81-82f8-412c-8720-4655ea9c42a8": {
+      "id": "f7df0b81-82f8-412c-8720-4655ea9c42a8",
+      "inputs": {
+        "image": "b07dad9c-b330-47e5-85e8-ed12595e5e70",
+        "mask": "2ab601a7-cc62-4fed-be73-6bbcc17c473c"
+      },
+      "label": "Out-of-focus light",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 1160.0
+      },
+      "version": 1
+    }
+  },
+  "output": "175c2f50-eeea-431c-a742-55fef199b78a",
+  "saved_by": "0.1.3",
+  "schema": 1,
+  "width": 1920
+}

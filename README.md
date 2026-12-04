@@ -127,14 +127,23 @@ Material presets store the same editable node parameters exposed through the reg
 
 The primary target is **x86_64 Arch Linux and Arch-based distributions, such as Omarchy, with a working Vulkan driver**. aarch64 builds are supported by the package recipe. The editor runs on Wayland and X11; the command line needs no display.
 
-Build and install a local Arch package from a checkout:
+**From a release.** Each [release](https://github.com/davidkodar/veylvik/releases) has a ready-built pacman package for x86_64 and aarch64, the source archive, and `SHA256SUMS` signed with the project's [minisign](https://jedisct1.github.io/minisign/) key ([`packaging/release-key.pub`](packaging/release-key.pub), id `54950EE2C08EE0E8`, the same key as Klipp's). Check the download, then install it:
 
 ```bash
-sudo pacman -S --needed base-devel git desktop-file-utils opencolorio
+minisign -Vm SHA256SUMS -p release-key.pub     # the signature covers SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+sudo pacman -U veylvik-0.1.3-1-x86_64.pkg.tar.zst
+```
+
+On Omarchy it can also be installed from [OmaStore](omastore://davidkodar/veylvik), which keeps it up to date.
+
+**From source.** [`packaging/`](packaging/README.md) builds a `veylvik-git` package from a checkout:
+
+```bash
+sudo pacman -S --needed base-devel git
 git clone https://github.com/davidkodar/veylvik.git
-cd veylvik
-./bin/package
-sudo pacman -U target/packages/veylvik-0.1.2-1-x86_64.pkg.tar.zst
+cd veylvik/packaging
+makepkg -si
 ```
 
 This installs `veylvik` and `veylvik-studio`, a launcher entry, and **Open with Veylvik** for `.veylvik` projects. Or build and run straight from the source tree:

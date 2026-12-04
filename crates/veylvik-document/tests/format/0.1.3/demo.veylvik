@@ -1,0 +1,120 @@
+{
+  "frame_count": 240,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "height": 360,
+  "nodes": {
+    "22ccfd18-f2d6-4004-898e-57f261a976df": {
+      "id": "22ccfd18-f2d6-4004-898e-57f261a976df",
+      "inputs": {},
+      "label": "Background",
+      "operation": {
+        "color": [
+          0.014999999664723873,
+          0.02500000037252903,
+          0.05999999865889549,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "version": 1
+    },
+    "423562b4-5b1c-4aa1-a12d-fd27b5bf6f85": {
+      "id": "423562b4-5b1c-4aa1-a12d-fd27b5bf6f85",
+      "inputs": {
+        "image": "90e6b551-576b-44b4-a98f-edd44585c2ac"
+      },
+      "label": "Offset",
+      "operation": {
+        "type": "transform",
+        "x": {
+          "kind": "constant",
+          "value": 80.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 40.0
+        }
+      },
+      "version": 1
+    },
+    "62b400b9-f372-4f62-ba41-f801749af08b": {
+      "id": "62b400b9-f372-4f62-ba41-f801749af08b",
+      "inputs": {
+        "background": "22ccfd18-f2d6-4004-898e-57f261a976df",
+        "foreground": "423562b4-5b1c-4aa1-a12d-fd27b5bf6f85"
+      },
+      "label": "Composite",
+      "operation": {
+        "type": "merge"
+      },
+      "version": 1
+    },
+    "6bd9e949-bbf6-4e29-8a45-83961ecca626": {
+      "id": "6bd9e949-bbf6-4e29-8a45-83961ecca626",
+      "inputs": {
+        "image": "e38c8f8f-d4fe-47c4-86dd-51035ef00a02"
+      },
+      "label": "Animated exposure",
+      "operation": {
+        "stops": {
+          "keys": [
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 0
+              },
+              "value": -2.0
+            },
+            {
+              "time": {
+                "rate": 1,
+                "ticks": 2
+              },
+              "value": 2.0
+            }
+          ],
+          "kind": "linear"
+        },
+        "type": "exposure"
+      },
+      "version": 1
+    },
+    "90e6b551-576b-44b4-a98f-edd44585c2ac": {
+      "id": "90e6b551-576b-44b4-a98f-edd44585c2ac",
+      "inputs": {
+        "image": "6bd9e949-bbf6-4e29-8a45-83961ecca626"
+      },
+      "label": "Soft glow",
+      "operation": {
+        "filter": "box",
+        "radius": {
+          "kind": "constant",
+          "value": 4.0
+        },
+        "type": "blur"
+      },
+      "version": 1
+    },
+    "e38c8f8f-d4fe-47c4-86dd-51035ef00a02": {
+      "id": "e38c8f8f-d4fe-47c4-86dd-51035ef00a02",
+      "inputs": {},
+      "label": "Noise",
+      "operation": {
+        "scale": {
+          "kind": "constant",
+          "value": 18.0
+        },
+        "seed": 42,
+        "type": "noise"
+      },
+      "version": 1
+    }
+  },
+  "output": "62b400b9-f372-4f62-ba41-f801749af08b",
+  "saved_by": "0.1.3",
+  "schema": 1,
+  "width": 640
+}

@@ -1,0 +1,1459 @@
+{
+  "frame_count": 192,
+  "frame_rate": {
+    "rate": 1,
+    "ticks": 24
+  },
+  "groups": {
+    "461ab2c5-80d7-48ba-8bda-e359c7fe73c5": {
+      "controls": {
+        "bright": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Bright",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p3"
+        },
+        "ghosts": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Ghosts",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p7"
+        },
+        "rays": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Rays",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p4"
+        },
+        "ring": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Ring",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p6"
+        },
+        "streak": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Streak",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p5"
+        },
+        "tint_blue": {
+          "default": {
+            "kind": "constant",
+            "value": 0.8199999928474426
+          },
+          "label": "Tint blue",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p10"
+        },
+        "tint_green": {
+          "default": {
+            "kind": "constant",
+            "value": 0.9300000071525574
+          },
+          "label": "Tint green",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p9"
+        },
+        "tint_red": {
+          "default": {
+            "kind": "constant",
+            "value": 1.0
+          },
+          "label": "Tint red",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p8"
+        },
+        "x": {
+          "default": {
+            "kind": "constant",
+            "value": 0.30000001192092896
+          },
+          "label": "X",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p1"
+        },
+        "y": {
+          "default": {
+            "kind": "constant",
+            "value": 0.3199999928474426
+          },
+          "label": "Y",
+          "node": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+          "parameter": "p2"
+        }
+      },
+      "id": "461ab2c5-80d7-48ba-8bda-e359c7fe73c5",
+      "inputs": {
+        "input_1": {
+          "label": "Image",
+          "targets": [
+            {
+              "node": "5927fdab-9d69-4409-b865-b6e781445b51",
+              "port": "background"
+            }
+          ]
+        }
+      },
+      "label": "Lens Flare",
+      "members": [
+        "5927fdab-9d69-4409-b865-b6e781445b51",
+        "ba9ab498-f787-4010-bb2b-67904d6600b3"
+      ],
+      "output": "5927fdab-9d69-4409-b865-b6e781445b51"
+    }
+  },
+  "height": 1080,
+  "nodes": {
+    "19cdd3de-5a3b-46f1-a29f-e548ebe89504": {
+      "id": "19cdd3de-5a3b-46f1-a29f-e548ebe89504",
+      "inputs": {
+        "image": "1de27aa4-6648-4793-804f-945ba8e49868",
+        "mask": "e1ff1c29-860f-4b83-a20b-4b1843ba2d2e"
+      },
+      "label": "Coloured headline",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "1de27aa4-6648-4793-804f-945ba8e49868": {
+      "id": "1de27aa4-6648-4793-804f-945ba8e49868",
+      "inputs": {
+        "image": "52217a4c-f1ca-409d-81df-8ff36296a161"
+      },
+      "label": "Headline",
+      "operation": {
+        "high": [
+          0.699999988079071,
+          0.41999998688697815,
+          0.25,
+          1.0
+        ],
+        "low": [
+          1.2000000476837158,
+          1.0,
+          0.800000011920929,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "21f71250-2fcf-488a-8122-31730dd67d3c": {
+      "id": "21f71250-2fcf-488a-8122-31730dd67d3c",
+      "inputs": {
+        "image": "a9343424-a89a-499b-ba1d-133b922e6d3f",
+        "mask": "861f075c-6807-4ab8-b6b7-df4fb33c7df8"
+      },
+      "label": "Vignette shade",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "2541a194-0d13-475d-907f-b72252d79246": {
+      "id": "2541a194-0d13-475d-907f-b72252d79246",
+      "inputs": {
+        "background": "49ef8443-987a-40b5-9d5f-76d82fd84c5f",
+        "foreground": "660b660b-23d0-4928-b0cc-01fb3961b1bd"
+      },
+      "label": "Small line and rules",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "2eeba946-66f7-4dc5-96a1-da35206fc33d": {
+      "id": "2eeba946-66f7-4dc5-96a1-da35206fc33d",
+      "inputs": {},
+      "label": "Ground colour",
+      "operation": {
+        "color": [
+          0.014399999752640724,
+          0.006000000052154064,
+          0.003599999938160181,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "45985494-7e27-46b5-9d81-8f384a33a1a8": {
+      "id": "45985494-7e27-46b5-9d81-8f384a33a1a8",
+      "inputs": {},
+      "label": "Frame",
+      "operation": {
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 1400.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "kind": "constant",
+          "value": 2200.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 0.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "49ef8443-987a-40b5-9d5f-76d82fd84c5f": {
+      "id": "49ef8443-987a-40b5-9d5f-76d82fd84c5f",
+      "inputs": {},
+      "label": "Small line · edit the words here",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          0.800000011920929,
+          0.6000000238418579,
+          0.3799999952316284,
+          1.0
+        ],
+        "content": "THE LONGEST DAY",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "medium"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.25
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 30.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 12.59999942779541
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": [
+            0.5,
+            0.5
+          ],
+          "auto_fit": false,
+          "duration": 0.44999998807907104,
+          "ease": true,
+          "exit": 6.77500057220459,
+          "letters": {
+            "blur": 6.0,
+            "ease": "out",
+            "offset": [
+              0.0,
+              16.0
+            ],
+            "opacity": 0.0,
+            "order": "middle",
+            "rotation": 0.0,
+            "scale": 1.0,
+            "seed": 0
+          },
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.02500000037252903,
+          "start": 0.8500000238418579,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 433.1199951171875
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "4dfdc948-afe4-4d28-ba4a-6433432156c7": {
+      "id": "4dfdc948-afe4-4d28-ba4a-6433432156c7",
+      "inputs": {
+        "background": "e60b081a-a2b5-415f-bc16-bda9d8c17c58",
+        "foreground": "9a7e3863-418e-4f7b-ad35-eedfaf2ea53d"
+      },
+      "label": "Glowing horizon",
+      "operation": {
+        "mode": "add",
+        "opacity": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "type": "blend"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "52217a4c-f1ca-409d-81df-8ff36296a161": {
+      "id": "52217a4c-f1ca-409d-81df-8ff36296a161",
+      "inputs": {},
+      "label": "Headline ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 676.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 452.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "5927fdab-9d69-4409-b865-b6e781445b51": {
+      "id": "5927fdab-9d69-4409-b865-b6e781445b51",
+      "inputs": {
+        "background": "99f3e432-6a31-4306-b7f4-54c5062a2ce8",
+        "foreground": "ba9ab498-f787-4010-bb2b-67904d6600b3"
+      },
+      "label": "Lens flare over image",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 500.0
+      },
+      "version": 1
+    },
+    "660b660b-23d0-4928-b0cc-01fb3961b1bd": {
+      "id": "660b660b-23d0-4928-b0cc-01fb3961b1bd",
+      "inputs": {},
+      "label": "Rule, left",
+      "operation": {
+        "color": [
+          0.800000011920929,
+          0.6000000238418579,
+          0.3799999952316284,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 177
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 697.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 633.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 633.5999755859375
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 177
+              },
+              "value": 697.5999755859375
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 433.1199951171875
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "82213a8f-7b1b-401e-b31a-675941f6be9a": {
+      "id": "82213a8f-7b1b-401e-b31a-675941f6be9a",
+      "inputs": {},
+      "label": "Sky ramp",
+      "operation": {
+        "end_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "end_y": {
+          "kind": "constant",
+          "value": 800.0
+        },
+        "mode": "linear",
+        "start_x": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "start_y": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "gradient"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "861f075c-6807-4ab8-b6b7-df4fb33c7df8": {
+      "id": "861f075c-6807-4ab8-b6b7-df4fb33c7df8",
+      "inputs": {
+        "mask": "45985494-7e27-46b5-9d81-8f384a33a1a8",
+        "other": "f576db5a-22f8-441a-8db5-584227f85852"
+      },
+      "label": "Vignette corners",
+      "operation": {
+        "mode": "subtract",
+        "type": "combine_mask"
+      },
+      "position": {
+        "x": 460.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "8ba4d069-a073-427e-a836-c50cf0c827a4": {
+      "id": "8ba4d069-a073-427e-a836-c50cf0c827a4",
+      "inputs": {},
+      "label": "Horizon glow shape",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 120.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 1400.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 52.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 800.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "99f3e432-6a31-4306-b7f4-54c5062a2ce8": {
+      "id": "99f3e432-6a31-4306-b7f4-54c5062a2ce8",
+      "inputs": {
+        "background": "a039f873-17f0-42a1-91ad-848fea91a19d",
+        "foreground": "19cdd3de-5a3b-46f1-a29f-e548ebe89504"
+      },
+      "label": "Before · title on its backdrop",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 725.0
+      },
+      "version": 1
+    },
+    "9a7e3863-418e-4f7b-ad35-eedfaf2ea53d": {
+      "id": "9a7e3863-418e-4f7b-ad35-eedfaf2ea53d",
+      "inputs": {
+        "image": "a9cf6ea9-1b0b-4a1c-925b-ffa053aec612",
+        "mask": "8ba4d069-a073-427e-a836-c50cf0c827a4"
+      },
+      "label": "Horizon glow",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "a039f873-17f0-42a1-91ad-848fea91a19d": {
+      "id": "a039f873-17f0-42a1-91ad-848fea91a19d",
+      "inputs": {
+        "background": "ae16e628-4a62-450b-ab8d-792639459275",
+        "foreground": "f8b42e7a-deba-4fb8-a5c3-0c7e1f6ef021"
+      },
+      "label": "Backdrop and small line",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 580.0
+      },
+      "scene_background": true,
+      "version": 1
+    },
+    "a9343424-a89a-499b-ba1d-133b922e6d3f": {
+      "id": "a9343424-a89a-499b-ba1d-133b922e6d3f",
+      "inputs": {},
+      "label": "Vignette",
+      "operation": {
+        "color": [
+          0.0,
+          0.0,
+          0.0,
+          0.550000011920929
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "a9cf6ea9-1b0b-4a1c-925b-ffa053aec612": {
+      "id": "a9cf6ea9-1b0b-4a1c-925b-ffa053aec612",
+      "inputs": {},
+      "label": "Horizon glow colour",
+      "operation": {
+        "color": [
+          0.6000000238418579,
+          0.25,
+          0.07999999821186066,
+          1.0
+        ],
+        "type": "solid"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "ae16e628-4a62-450b-ab8d-792639459275": {
+      "id": "ae16e628-4a62-450b-ab8d-792639459275",
+      "inputs": {
+        "background": "d82e8ed2-dc2b-43a5-b500-bba90435469d",
+        "foreground": "21f71250-2fcf-488a-8122-31730dd67d3c"
+      },
+      "label": "Backdrop",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "ba9ab498-f787-4010-bb2b-67904d6600b3": {
+      "id": "ba9ab498-f787-4010-bb2b-67904d6600b3",
+      "inputs": {},
+      "label": "Lens flare",
+      "operation": {
+        "code": "// slider x 0 1 0.3\n// slider y 0 1 0.32\n// slider bright 0 4 1\n// slider rays 0 2 1\n// slider streak 0 2 1\n// slider ring 0 2 1\n// slider ghosts 0 2 1\n// colour tint 1 0.93 0.82\n\nfn chance(n: f32) -> f32 {\n    return fract(sin(n * 12.9898 + 4.1) * 43758.5453);\n}\nfn band(r: f32, centre: f32, width: f32) -> f32 {\n    return exp(-pow((r - centre) / width, 2.0));\n}\n// What a lens makes of a bright light at x, y (fractions of the frame): its glow, a\n// burst of thin rays of uneven length, a long streak across it, a wide faint coloured\n// ring round it (warm on the inside, teal on the outside, strongest to the sides),\n// and soft coloured ghosts on the line from the light through the frame's middle.\n// Key x and y to move the light, or connect a scene and set Follow to one of its\n// objects: the flare then sits on that object, fades as it nears the frame's edge or\n// slides behind another object, and goes out when it is behind the camera. Everything else moves with the light.\n// Connect a picture to Second to say where the light can be seen: the flare is as strong\n// as that picture's alpha round the light (a matte of the open sky, or the light's own\n// picture with dunes, clouds or dust taken away), so it dims and goes out as anything in\n// the picture passes in front of the light.\nfn shade(at: vec2<f32>) -> vec4<f32> {\n    let p = (at - size * 0.5) / size.y;\n    if followed < -0.5 {\n        return vec4<f32>(0.0);\n    }\n    var spot = vec2<f32>(u.x, u.y);\n    var seen = 1.0;\n    if followed > 0.5 {\n        spot = follow / size;\n        let inside = min(min(spot.x, 1.0 - spot.x), min(spot.y, 1.0 - spot.y));\n        seen = smoothstep(-0.02, 0.06, inside) * follow_seen;\n    }\n    if has_second() {\n        // The share of the light's disc the Second picture lets through: its alpha at the\n        // middle and at eight places round it.\n        let reach = size.y * 0.012;\n        var open = second(spot * size).a;\n        for (var k = 0; k < 8; k++) {\n            let a = f32(k) * 0.7853982;\n            open += second(spot * size + vec2<f32>(cos(a), sin(a)) * reach).a;\n        }\n        seen *= clamp(open / 9.0, 0.0, 1.0);\n    }\n    let light = (spot - vec2<f32>(0.5)) * vec2<f32>(size.x / size.y, 1.0);\n    let d = p - light;\n    let r = length(d);\n    let turn = atan2(d.y, d.x) / 6.2831853 + 0.5;\n    var sum = u.tint * (exp(-r * r / 0.00012) * 5.0 + 0.00022 / (r * r + 0.0005) + exp(-r * 11.0) * 0.16);\n    // Rays: three sets of thin spikes, each spike its own length, width and strength.\n    var burst = 0.0;\n    for (var k = 0; k < 3; k++) {\n        let count = 13.0 + 11.0 * f32(k);\n        let along = turn * count + 0.37 * f32(k);\n        let spike = floor(along) - count * floor(floor(along) / count);\n        let across = fract(along) - 0.5;\n        let lot = chance(spike + 31.0 * f32(k));\n        let reach = 0.016 + 0.11 * lot * lot * lot;\n        let width = 0.035 + 0.07 * chance(spike * 1.7 + 5.0 + f32(k));\n        burst += exp(-across * across / (width * width)) * exp(-r / reach) * (0.35 + 0.65 * lot);\n    }\n    sum += mix(u.tint, vec3<f32>(0.80, 0.88, 1.0), 0.55) * burst * 0.42 * u.rays;\n    // The streak: a thin bright line and a wider faint one.\n    let cold = vec3<f32>(0.74, 0.82, 1.0);\n    sum += cold * (exp(-abs(d.y) * 420.0) * exp(-abs(d.x) * 3.2) * 0.55 + exp(-abs(d.y) * 70.0) * exp(-abs(d.x) * 6.0) * 0.04) * u.streak;\n    // The ring round the light.\n    let sides = 0.22 + 0.78 * pow(abs(cos(turn * 6.2831853)), 3.0);\n    sum += (vec3<f32>(1.0, 0.40, 0.10) * band(r, 0.60, 0.07) * 0.030\n        + vec3<f32>(0.90, 0.62, 0.20) * band(r, 0.665, 0.04) * 0.010\n        + vec3<f32>(0.04, 0.52, 0.72) * band(r, 0.735, 0.075) * 0.040) * sides * u.ring;\n    // Ghosts: before the middle, at it and past it.\n    for (var k = 0; k < 6; k++) {\n        let t = f32(k);\n        let place = light * (0.58 - t * 0.37);\n        let radius = 0.022 + 0.045 * chance(t + 2.0) + 0.012 * t;\n        let away = length(p - place) / radius;\n        let disc = smoothstep(1.0, 0.55, away) * (0.30 + 0.70 * smoothstep(0.0, 1.0, away));\n        let hue = vec3<f32>(0.5 + 0.5 * cos(t * 1.9 + 2.0), 0.5 + 0.5 * cos(t * 1.9 + 0.2), 0.5 + 0.5 * cos(t * 1.9 + 4.4));\n        sum += mix(u.tint, hue, 0.7) * disc * 0.020 * u.ghosts;\n    }\n    let light_out = sum * u.bright * seen;\n    // Mostly added to what is behind: only the hot middle covers it.\n    let alpha = clamp(max(light_out.r, max(light_out.g, light_out.b)) - 0.6, 0.0, 1.0);\n    return vec4<f32>(light_out, alpha);\n}\n",
+        "follow": null,
+        "p1": {
+          "kind": "constant",
+          "value": 0.30000001192092896
+        },
+        "p10": {
+          "kind": "constant",
+          "value": 0.8199999928474426
+        },
+        "p11": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p12": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p13": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p14": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p15": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p16": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "p2": {
+          "kind": "constant",
+          "value": 0.3199999928474426
+        },
+        "p3": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "p4": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "p5": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "p6": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "p7": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "p8": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "p9": {
+          "kind": "constant",
+          "value": 0.9300000071525574
+        },
+        "type": "shader"
+      },
+      "version": 1
+    },
+    "cfed8eed-32c1-41ae-a3f2-5da310b08104": {
+      "id": "cfed8eed-32c1-41ae-a3f2-5da310b08104",
+      "inputs": {},
+      "label": "Rule, right",
+      "operation": {
+        "color": [
+          0.800000011920929,
+          0.6000000238418579,
+          0.3799999952316284,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 2.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 0.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 128.0
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 177
+              },
+              "value": 0.0
+            }
+          ],
+          "kind": "smooth"
+        },
+        "x": {
+          "keys": [
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 20
+              },
+              "value": 1222.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 40
+              },
+              "value": 1286.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 163
+              },
+              "value": 1286.4000244140625
+            },
+            {
+              "time": {
+                "rate": 24,
+                "ticks": 177
+              },
+              "value": 1222.4000244140625
+            }
+          ],
+          "kind": "smooth"
+        },
+        "y": {
+          "kind": "constant",
+          "value": 433.1199951171875
+        }
+      },
+      "position": {
+        "x": 920.0,
+        "y": 435.0
+      },
+      "version": 1
+    },
+    "d82e8ed2-dc2b-43a5-b500-bba90435469d": {
+      "id": "d82e8ed2-dc2b-43a5-b500-bba90435469d",
+      "inputs": {
+        "background": "4dfdc948-afe4-4d28-ba4a-6433432156c7",
+        "foreground": "dd4f81eb-d460-4a52-bc0a-5bdc0adfdbc4"
+      },
+      "label": "Land and sky",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 920.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "dd4f81eb-d460-4a52-bc0a-5bdc0adfdbc4": {
+      "id": "dd4f81eb-d460-4a52-bc0a-5bdc0adfdbc4",
+      "inputs": {
+        "image": "2eeba946-66f7-4dc5-96a1-da35206fc33d",
+        "mask": "e1d86140-25f2-4248-93fe-3b9b38aa0078"
+      },
+      "label": "Ground",
+      "operation": {
+        "type": "mask"
+      },
+      "position": {
+        "x": 690.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "e1d86140-25f2-4248-93fe-3b9b38aa0078": {
+      "id": "e1d86140-25f2-4248-93fe-3b9b38aa0078",
+      "inputs": {},
+      "label": "Ground shape",
+      "operation": {
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "corner": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 12.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "height": {
+          "kind": "constant",
+          "value": 300.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "rectangle",
+        "width": {
+          "kind": "constant",
+          "value": 2000.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 950.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 145.0
+      },
+      "version": 1
+    },
+    "e1ff1c29-860f-4b83-a20b-4b1843ba2d2e": {
+      "id": "e1ff1c29-860f-4b83-a20b-4b1843ba2d2e",
+      "inputs": {},
+      "label": "Headline · edit the words here",
+      "operation": {
+        "alignment": "center",
+        "box_height": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "content": "SOLSTICE",
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "features": "",
+        "fill": true,
+        "font": {
+          "source": "heavy"
+        },
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "language": "",
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "line_height": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "padding": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rotation": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "rtl": false,
+        "scale_x": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "scale_y": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "size": {
+          "kind": "constant",
+          "value": 224.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "tracking": {
+          "kind": "constant",
+          "value": 8.960000038146973
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "text",
+        "typography": {
+          "anchor": [
+            0.5,
+            0.5
+          ],
+          "auto_fit": false,
+          "duration": 0.8500000238418579,
+          "ease": true,
+          "exit": 6.350000381469727,
+          "letters": {
+            "blur": 20.0,
+            "ease": "out",
+            "offset": [
+              0.0,
+              92.0
+            ],
+            "opacity": 0.0,
+            "order": "forward",
+            "rotation": 0.0,
+            "scale": 1.0,
+            "seed": 0
+          },
+          "linked_scale": false,
+          "motion": "none",
+          "spans": [],
+          "stagger": 0.05000000074505806,
+          "start": 0.30000001192092896,
+          "unit": "character",
+          "vertical": "top"
+        },
+        "underline": false,
+        "wrap_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 564.0
+        }
+      },
+      "position": {
+        "x": 460.0,
+        "y": 580.0
+      },
+      "version": 1
+    },
+    "e60b081a-a2b5-415f-bc16-bda9d8c17c58": {
+      "id": "e60b081a-a2b5-415f-bc16-bda9d8c17c58",
+      "inputs": {
+        "image": "82213a8f-7b1b-401e-b31a-675941f6be9a"
+      },
+      "label": "Sky",
+      "operation": {
+        "high": [
+          0.11999999731779099,
+          0.05000000074505806,
+          0.029999999329447746,
+          1.0
+        ],
+        "low": [
+          0.00800000037997961,
+          0.014000000432133675,
+          0.03999999910593033,
+          1.0
+        ],
+        "type": "colorize"
+      },
+      "position": {
+        "x": 230.0,
+        "y": 0.0
+      },
+      "version": 1
+    },
+    "f576db5a-22f8-441a-8db5-584227f85852": {
+      "id": "f576db5a-22f8-441a-8db5-584227f85852",
+      "inputs": {},
+      "label": "Vignette middle",
+      "operation": {
+        "dash": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "dash_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "feather": {
+          "kind": "constant",
+          "value": 560.0
+        },
+        "fill": true,
+        "gap": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "line": {
+          "caps": "butt",
+          "joins": "miter"
+        },
+        "radius_x": {
+          "kind": "constant",
+          "value": 1120.0
+        },
+        "radius_y": {
+          "kind": "constant",
+          "value": 660.0
+        },
+        "stroke_color": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "stroke_width": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_end": {
+          "kind": "constant",
+          "value": 1.0
+        },
+        "trim_offset": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "trim_start": {
+          "kind": "constant",
+          "value": 0.0
+        },
+        "type": "ellipse",
+        "x": {
+          "kind": "constant",
+          "value": 960.0
+        },
+        "y": {
+          "kind": "constant",
+          "value": 540.0
+        }
+      },
+      "position": {
+        "x": 230.0,
+        "y": 290.0
+      },
+      "version": 1
+    },
+    "f8b42e7a-deba-4fb8-a5c3-0c7e1f6ef021": {
+      "id": "f8b42e7a-deba-4fb8-a5c3-0c7e1f6ef021",
+      "inputs": {
+        "background": "2541a194-0d13-475d-907f-b72252d79246",
+        "foreground": "cfed8eed-32c1-41ae-a3f2-5da310b08104"
+      },
+      "label": "Small line and rules",
+      "operation": {
+        "type": "merge"
+      },
+      "position": {
+        "x": 0.0,
+        "y": 580.0
+      },
+      "version": 1
+    }
+  },
+  "output": "5927fdab-9d69-4409-b865-b6e781445b51",
+  "saved_by": "0.1.3",
+  "schema": 1,
+  "width": 1920
+}

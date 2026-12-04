@@ -1,0 +1,56 @@
+# Maintainer: davidkodar
+#
+# Builds Veylvik from the checkout this file sits in (../) and installs it as a
+# pacman package. Run `makepkg -si` from this directory (see README.md here).
+# Releases are built from pkgbuild/PKGBUILD by scripts/release.py instead.
+
+pkgname=veylvik-git
+pkgver=0
+pkgrel=1
+pkgdesc='Vulkan compositor and animation editor with a headless CLI and MCP interface'
+arch=('x86_64' 'aarch64')
+url='https://github.com/davidkodar/veylvik'
+license=('GPL-3.0-only')
+provides=('veylvik')
+conflicts=('veylvik')
+depends=('opencolorio>=2.5' 'ffmpeg' 'fontconfig' 'glibc' 'gcc-libs' 'vulkan-icd-loader' 'vulkan-driver' 'libx11' 'libxcursor' 'libxi' 'libxrandr' 'libxkbcommon' 'wayland' 'xdg-desktop-portal' 'desktop-file-utils' 'shared-mime-info' 'hicolor-icon-theme')
+makedepends=('rust' 'clang' 'pkgconf' 'desktop-file-utils' 'git')
+optdepends=('xdg-desktop-portal-gtk: GTK file picker backend when no desktop backend is configured')
+options=('!debug' '!lto')
+
+pkgver() {
+    cd "$startdir/.."
+    printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=9 HEAD)"
+}
+
+build() {
+    cd "$startdir/.."
+    export CARGO_TARGET_DIR="$startdir/../target"
+    cargo build --release --locked -p veylvik-cli -p veylvik-studio
+}
+
+check() {
+    desktop-file-validate "$startdir/../pkgbuild/veylvik.desktop"
+    "$startdir/../target/release/veylvik" nodes > /dev/null
+}
+
+package() {
+    local source_root="$startdir/.."
+    install -Dm755 "$startdir/../target/release/veylvik" "$pkgdir/usr/bin/veylvik"
+    install -Dm755 "$startdir/../target/release/veylvik-studio" "$pkgdir/usr/bin/veylvik-studio"
+    install -Dm644 "$source_root/pkgbuild/veylvik.desktop" "$pkgdir/usr/share/applications/veylvik.desktop"
+    install -Dm644 "$source_root/pkgbuild/veylvik.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/veylvik.svg"
+    # Panels and title bars pick the simplified mark; the node detail blurs below 32 px.
+    install -Dm644 "$source_root/crates/veylvik-editor/assets/fonts/Inter-LICENSE.txt" "$pkgdir/usr/share/licenses/veylvik/Inter-LICENSE.txt"
+    install -Dm644 "$source_root/crates/veylvik-text/assets/fonts/BebasNeue-OFL.txt" "$pkgdir/usr/share/licenses/veylvik/BebasNeue-OFL.txt"
+    install -Dm644 "$source_root/crates/veylvik-text/assets/fonts/DMSerifDisplay-OFL.txt" "$pkgdir/usr/share/licenses/veylvik/DMSerifDisplay-OFL.txt"
+    install -Dm644 "$source_root/crates/veylvik-render/assets/ltc/LICENSE" "$pkgdir/usr/share/licenses/veylvik/LTC-LICENSE.txt"
+    install -Dm644 "$source_root/crates/veylvik-render/assets/ltc/NOTICE" "$pkgdir/usr/share/licenses/veylvik/LTC-NOTICE.txt"
+    install -Dm644 "$source_root/crates/veylvik-render/assets/studio/NOTICE" "$pkgdir/usr/share/licenses/veylvik/Studio-HDRI-NOTICE.txt"
+    local size
+    for size in 16 24; do
+        install -Dm644 "$source_root/pkgbuild/veylvik-small.svg" "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/veylvik.svg"
+    done
+    install -Dm644 "$source_root/pkgbuild/veylvik.xml" "$pkgdir/usr/share/mime/packages/veylvik.xml"
+    install -Dm644 "$source_root/README.md" "$pkgdir/usr/share/doc/veylvik/README.md"
+}

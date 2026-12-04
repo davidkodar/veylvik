@@ -20,7 +20,7 @@ On Arch/Omarchy, build a local desktop package from the checkout:
 
 ```sh
 ./bin/package
-sudo pacman -U target/packages/veylvik-0.1.2-1-x86_64.pkg.tar.zst
+sudo pacman -U target/packages/veylvik-0.1.3-1-x86_64.pkg.tar.zst
 ```
 
 `bin/package` creates a source archive with a verified SHA-256 checksum, builds

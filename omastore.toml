@@ -1,0 +1,21 @@
+# OmaStore (Omarchy's app store) lists Veylvik from the latest published stable
+# release: the packages and SHA256SUMS on GitHub releases. Keep the package names
+# below matching what scripts/release.py builds.
+kind = "app"
+categories = ["AudioVideo", "Video", "Graphics", "3DGraphics"]
+icon = "pkgbuild/veylvik.svg"
+screenshots = [
+  "assets/readme/studio.webp",
+  "assets/readme/warp.webp",
+  "assets/readme/sunrise.webp",
+  "assets/readme/dawn.webp",
+]
+
+# The editor is Veylvik Studio; `veylvik` is the command-line and MCP tool.
+[linux.x86_64]
+asset = "veylvik-{version}-*-x86_64.pkg.tar.zst"
+exec = "usr/bin/veylvik-studio"
+
+[linux.aarch64]
+asset = "veylvik-{version}-*-aarch64.pkg.tar.xz"
+exec = "usr/bin/veylvik-studio"
