@@ -2025,7 +2025,11 @@ and `colour`.
   scene's **Volumes at half resolution** steps the volumes at half the resolution and
   brings them back up along objects' edges (about four times faster; stars, particles and
   objects stay sharp). Every pixel samples the middle of its steps, so a moving camera shows no
-  grain sparkling through the gas; Fine detail layers shorter than a few steps are
+  grain sparkling through the gas. Rays are walked in stretches of 128 steps, one
+  dispatch each, keeping where each ray is: the graphics card turns to other programs
+  (the desktop) only between groups of its threads, and a whole ray walked in one go held
+  it for tens of milliseconds, so the desktop stuttered while volumes rendered. Fine
+  detail layers shorter than a few steps are
   left out where the steps are that long, for the same reason. Path tracing does not
   step. Particles filmed in a scene (its **Scene** input wired, With the
   camera off) are dimmed by the scene's volumes in front of them, each by how much of

@@ -190,7 +190,22 @@ fn scattered_around(depth: f32) -> f32 {
 }
 // The light the media along pixel `px`'s camera ray add (rgb) and how much of what lies
 // behind them comes through (a), up to the nearest solid there.
-fn march(px: vec2<u32>) -> vec4<f32> {
+// ---- The march in stretches: no ray is walked in one go. Each dispatch walks every ray
+// at most STRETCH steps on from where the last one stopped (`ray_state`, two vec4s a ray:
+// the light gathered and how much comes through, then where it is, its dense-gas step
+// and whether it is done), so no thread of the card runs long: the card can only turn to
+// other programs (the desktop) between groups of threads, and a ray of up to 2048 steps
+// held it for tens of milliseconds. `fog.modes.w` is the stretch's number.
+const STRETCH: u32 = 128u;
+const STRETCHES: u32 = 16u;
+@group(1) @binding(18) var<storage, read_write> ray_state: array<vec4<f32>>;
+struct Marched { light: vec4<f32>, done: bool }
+fn march(px: vec2<u32>, slot: u32) -> Marched {
+    let stretch = u32(fog.modes.w);
+    let first = stretch == 0u;
+    if !first && ray_state[2u * slot + 1u].z > 0.5 {
+        return Marched(vec4<f32>(0.0), false);
+    }
     let p = vec2<i32>(px);
     // The camera's ray through the pixel's middle (y down, looking along -z).
     let f = fog.lens.x;
@@ -228,7 +243,10 @@ fn march(px: vec2<u32>) -> vec4<f32> {
             end = max(end, span.y);
         }
     }
-    if end <= start { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }
+    if end <= start {
+        ray_state[2u * slot + 1u] = vec4<f32>(0.0, 0.0, 1.0, 0.0);
+        return Marched(vec4<f32>(0.0, 0.0, 0.0, 1.0), true);
+    }
     // The environment's average light, for light scattered in from all around.
     let strength = fog.counts.z;
     let around = (environment_layer(vec3<f32>(1.0, 0.0, 0.0), 9u) + environment_layer(vec3<f32>(-1.0, 0.0, 0.0), 9u)
@@ -241,10 +259,20 @@ fn march(px: vec2<u32>) -> vec4<f32> {
     let jitter = 0.5;
     var through = 1.0;
     var gathered = vec3<f32>(0.0);
+    var resumed_t = start;
+    var resumed_dense = 1.0e30;
+    if !first {
+        let kept = ray_state[2u * slot];
+        let at = ray_state[2u * slot + 1u];
+        gathered = kept.rgb;
+        through = kept.a;
+        resumed_t = at.x;
+        resumed_dense = at.y;
+    }
     // Steps through each medium of its own (see `strides`), the finest where media overlap (a dense nebula inside a wide faint haze
     // keeps all its steps), shorter near the camera (under a tenth of the distance) and
     // none across the gaps between media.
-    var t = start;
+    var t = resumed_t;
     // The light falling on the gas, for each medium as it scatters it and in all (for Lit
     // glow): it changes slowly along the ray, so it is worked out on every eighth step with
     // gas and kept for the steps between (tracing each light through the media is most of
@@ -259,9 +287,10 @@ fn march(px: vec2<u32>) -> vec4<f32> {
     // most (from the extinction the last step met): a coarse step there decides alone how
     // dark a pixel is, and as its samples slide through the gas from frame to frame dense
     // dust would flicker and show grain.
-    var dense = 1.0e30;
-    for (var s = 0u; s < 2048u; s++) {
-        if t >= end { break; }
+    var dense = resumed_dense;
+    var done = stretch + 1u >= STRETCHES;
+    for (var s = 0u; s < STRETCH; s++) {
+        if t >= end { done = true; break; }
         var step = 1.0e30;
         var next = end;
         // Where the next medium begins or one the ray is in ends: a step stops there, so
@@ -347,9 +376,12 @@ fn march(px: vec2<u32>) -> vec4<f32> {
             gathered += through * scattered / extinction * (1.0 - dim);
         }
         through *= dim;
-        if through < 1e-3 { break; }
+        if through < 1e-3 { done = true; break; }
     }
-    return vec4<f32>(gathered, through);
+    if t >= end { done = true; }
+    ray_state[2u * slot] = vec4<f32>(gathered, through);
+    ray_state[2u * slot + 1u] = vec4<f32>(t, dense, select(0.0, 1.0, done), 0.0);
+    return Marched(vec4<f32>(gathered, through), done);
 }
 fn over(behind: vec4<f32>, media: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(behind.rgb * media.a + media.rgb, behind.a * media.a + (1.0 - media.a));
@@ -359,7 +391,8 @@ fn through_volumes(@builtin(global_invocation_id) gid: vec3<u32>) {
     let size = textureDimensions(fog_resolved);
     if gid.x >= size.x || gid.y >= size.y { return; }
     let p = vec2<i32>(gid.xy);
-    textureStore(fogged, p, over(textureLoad(fog_resolved, p, 0), march(gid.xy)));
+    let marched = march(gid.xy, gid.y * size.x + gid.x);
+    if marched.done { textureStore(fogged, p, over(textureLoad(fog_resolved, p, 0), marched.light)); }
 }
 
 // ---- Rough: the media stepped through at one pixel of each 2 x 2 block, then brought
@@ -380,7 +413,9 @@ fn through_volumes_half(@builtin(global_invocation_id) gid: vec3<u32>) {
     let size = textureDimensions(fog_resolved);
     let px = gid.xy * 2u;
     if px.x >= size.x || px.y >= size.y { return; }
-    textureStore(half_light, vec2<i32>(gid.xy), march(px));
+    let marched = march(px, gid.y * ((size.x + 1u) / 2u) + gid.x);
+    if !marched.done { return; }
+    textureStore(half_light, vec2<i32>(gid.xy), marched.light);
     textureStore(half_far, vec2<i32>(gid.xy), vec4<f32>(solid_at(vec2<i32>(px)), 0.0, 0.0, 0.0));
 }
 @compute @workgroup_size(8, 8)

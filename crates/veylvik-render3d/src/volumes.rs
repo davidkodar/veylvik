@@ -89,6 +89,8 @@ pub(crate) struct Pipelines {
     light: wgpu::ComputePipeline,
     stars: wgpu::ComputePipeline,
 }
+/// How many dispatches the march walks its rays in (volume_pass.wgsl's STRETCHES).
+const STRETCHES: u32 = 16;
 /// The most cells all volumes' light grids hold together (16 bytes each: 32 MiB), the
 /// most along a side, and the deepest the stacked grids may be.
 const LIGHT_CELLS_MOST: f64 = 2.0 * 1024.0 * 1024.0;
@@ -460,11 +462,45 @@ impl Engine {
                 },
             ]),
         }
-        let fog_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("3D volumes"),
-            layout: &pipeline.get_bind_group_layout(1),
-            entries: &entries,
+        // The march walks every ray in stretches (volume_pass.wgsl's STRETCH steps a
+        // dispatch), keeping where each ray is in `rays`, so no thread of the card runs
+        // long and the card can turn to other programs, such as the desktop, between them.
+        let (w, h) = match halves {
+            Some(_) => (width.div_ceil(2), height.div_ceil(2)),
+            None => (width, height),
+        };
+        let rays = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("3D volumes' rays"),
+            size: u64::from(w) * u64::from(h) * 32,
+            usage: wgpu::BufferUsages::STORAGE,
+            mapped_at_creation: false,
         });
+        let mut stretches = Vec::with_capacity(STRETCHES as usize);
+        for stretch in 0..STRETCHES {
+            let mut own = fog;
+            own.modes[3] = stretch as f32;
+            let own = veylvik_render::filled(
+                device,
+                queue,
+                "3D volumes stretch",
+                bytemuck::bytes_of(&own),
+                wgpu::BufferUsages::UNIFORM,
+            )?;
+            let mut with = entries.clone();
+            with[0] = wgpu::BindGroupEntry {
+                binding: 0,
+                resource: own.as_entire_binding(),
+            };
+            with.push(wgpu::BindGroupEntry {
+                binding: 18,
+                resource: rays.as_entire_binding(),
+            });
+            stretches.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("3D volumes"),
+                layout: &pipeline.get_bind_group_layout(1),
+                entries: &with,
+            }));
+        }
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("3D volumes"),
@@ -472,12 +508,10 @@ impl Engine {
             });
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, &scene_group, &[]);
-            pass.set_bind_group(1, &fog_group, &[]);
-            let (w, h) = match halves {
-                Some(_) => (width.div_ceil(2), height.div_ceil(2)),
-                None => (width, height),
-            };
-            pass.dispatch_workgroups(w.div_ceil(8), h.div_ceil(8), 1);
+            for group in &stretches {
+                pass.set_bind_group(1, group, &[]);
+                pass.dispatch_workgroups(w.div_ceil(8), h.div_ceil(8), 1);
+            }
         }
         if let Some((light, far)) = &halves {
             // Brought back up to every pixel.
