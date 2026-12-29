@@ -5,6 +5,11 @@ use std::path::PathBuf;
 use veylvik_document::{Command, NodeId, NodePosition};
 use veylvik_io::footage::Media;
 
+enum Focus {
+    Keep,
+    SelectAndPreview,
+}
+
 impl Studio {
     pub(crate) fn saved(&mut self, saved: Saved, ctx: &egui::Context) {
         self.tell(format!("Saved {}", saved.stamp.path().display()));
@@ -42,30 +47,25 @@ impl Studio {
         self.fonts.added(ctx);
         self.tell(format!("Added {name}. Choose it under Added fonts."));
     }
-    pub(crate) fn text_font(&mut self, node: Box<veylvik_document::Node>) {
-        match self.project.apply(&[Command::Put { node }]) {
-            Ok(()) => {
-                self.refresh_draft();
-                self.request_preview();
-            }
-            Err(e) => self.fail(e),
+    fn apply_node_edit(&mut self, node: Box<veylvik_document::Node>, focus: Focus) -> bool {
+        let id = node.id;
+        if let Err(error) = self.project.apply(&[Command::Put { node }]) {
+            self.fail(error);
+            return false;
         }
+        if let Focus::SelectAndPreview = focus {
+            self.project.selected = id;
+            self.project.preview = Some(id);
+        }
+        self.refresh_draft();
+        self.request_preview();
+        true
+    }
+    pub(crate) fn text_font(&mut self, node: Box<veylvik_document::Node>) {
+        self.apply_node_edit(node, Focus::Keep);
     }
     pub(crate) fn outlined(&mut self, node: Box<veylvik_document::Node>) {
-        self.outline_controls.open = false;
-        let id = node.id;
-        match self.project.apply(&[Command::Put { node }]) {
-            Ok(()) => {
-                self.project.selected = id;
-                self.project.preview = Some(id);
-                self.refresh_draft();
-                self.request_preview();
-            }
-            Err(error) => {
-                self.outline_controls.open = true;
-                self.fail(error);
-            }
-        }
+        self.outline_controls.open = !self.apply_node_edit(node, Focus::SelectAndPreview);
     }
     pub(crate) fn preset_listing(&mut self, listing: veylvik_io::presets::Listing) {
         self.library.listing = listing;
@@ -191,5 +191,85 @@ impl Studio {
             }
             Err(error) => self.fail(error),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Capabilities, Editor, HOST_INTERFACE, LiveControl, Opens, Setup};
+    use veylvik_document::{Node, Operation, TextFont, Time, nodes};
+
+    #[test]
+    #[ignore = "requires Vulkan"]
+    fn font_and_outline_edits_keep_the_inspector_and_preview_in_sync() {
+        let mut doc = veylvik_document::blank(64, 36, Time::new(24, 1).unwrap()).unwrap();
+        let text = Node::new(
+            "Title",
+            serde_json::from_value(nodes::TEXT.default_operation()).unwrap(),
+            &[],
+        );
+        let title = text.id;
+        doc.nodes.insert(title, text);
+        doc.output = title;
+        let (_, adapter, device, queue) = pollster::block_on(veylvik_render::create_gpu()).unwrap();
+        let mut editor = Editor::new(Setup {
+            interface: HOST_INTERFACE,
+            context: Default::default(),
+            device,
+            queue,
+            adapter: adapter.get_info(),
+            target_format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            opens: Opens::Composition {
+                composition: Box::new(doc),
+                assets: std::env::temp_dir(),
+            },
+            live_control: LiveControl::Off,
+            capabilities: Capabilities::embedded(),
+            host: None,
+            renderer: None,
+        })
+        .unwrap();
+        let s = &mut editor.studio;
+        let mut edited = s.draft.clone();
+        let Operation::Text(text) = &mut edited.operation else {
+            panic!()
+        };
+        *text.font = TextFont::Mono {};
+        s.text_font(Box::new(edited));
+        assert_eq!(s.project.selected, title);
+        assert_eq!(s.project.preview, None);
+        assert!(
+            matches!(&s.draft.operation, Operation::Text(text) if *text.font == (TextFont::Mono {}))
+        );
+        assert_eq!(s.wanted.unwrap().revision, 1);
+
+        let path = Node::new(
+            "Outline",
+            serde_json::from_value(nodes::PATH.default_operation()).unwrap(),
+            &[],
+        );
+        let id = path.id;
+        let mut invalid = path.clone();
+        invalid.inputs.insert("unknown".into(), title);
+        let before = s.wanted;
+        s.outlined(Box::new(invalid));
+        assert!(s.outline_controls.open);
+        assert_eq!(s.project.document.revision(), 1);
+        assert_eq!(s.wanted, before);
+        assert_eq!(s.project.preview, None);
+        assert_eq!(s.project.selected, title);
+        assert_eq!(s.draft.id, title);
+
+        s.outlined(Box::new(path));
+        assert!(!s.outline_controls.open);
+        assert_eq!(s.project.selected, id);
+        assert_eq!(s.project.preview, Some(id));
+        assert_eq!(s.draft.id, id);
+        assert_eq!(s.wanted.unwrap().revision, 2);
+        s.history(false);
+        assert!(!s.project.document.snapshot().nodes.contains_key(&id));
+        assert_eq!(s.draft.id, title);
+        assert_eq!(s.project.preview, None);
+        assert_eq!(s.wanted.unwrap().revision, 3);
     }
 }
