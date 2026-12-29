@@ -409,10 +409,7 @@ impl Studio {
         if let Some(id) = media
             && self.can_change_selection()
         {
-            self.project.selected = id;
-            self.project.preview = Some(id);
-            self.refresh_draft();
-            self.request_preview();
+            self.refresh_from_project(Some(id));
         }
         if let Some(id) = apply
             && self.apply_draft()
@@ -425,10 +422,7 @@ impl Studio {
             .map_err(|e| e.to_string())
             .and_then(|commands| self.project.apply(&commands).map_err(|e| e.to_string()))
             {
-                Ok(()) => {
-                    self.refresh_draft();
-                    self.request_preview();
-                }
+                Ok(()) => self.refresh_from_project(None),
                 Err(e) => self.fail(e),
             }
         }
@@ -645,10 +639,7 @@ impl Studio {
                 .map_err(|e| e.to_string())
                 .and_then(|commands| self.project.apply(&commands).map_err(|e| e.to_string()));
                 match result {
-                    Ok(()) => {
-                        self.refresh_draft();
-                        self.request_preview();
-                    }
+                    Ok(()) => self.refresh_from_project(None),
                     Err(e) => self.fail(e),
                 }
             }
@@ -673,8 +664,7 @@ impl Studio {
                             self.project.selected = instance.output;
                             self.project.preview = None;
                             self.graph.collapse(instance.group);
-                            self.refresh_draft();
-                            self.request_preview();
+                            self.refresh_from_project(None);
                         }
                         Err(e) => self.fail(e),
                     },

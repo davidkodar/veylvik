@@ -539,8 +539,7 @@ impl Studio {
         self.finish_live_job("segment_subject", Ok(report));
         self.project.preview = Some(added.cutout);
         self.subject.show_mask = false;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
     }
     /// One-click uses of the cutout, each a single undo step.
     fn subject_result(&mut self, kind: usize) {
@@ -617,8 +616,7 @@ impl Studio {
             Ok(()) => {
                 self.project.selected = selected;
                 self.project.preview = None;
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
                 self.status = match kind {
                     0 => "The output is now the subject alone",
                     1 => "Background replaced; edit New background or connect an image",

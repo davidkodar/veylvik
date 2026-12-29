@@ -53,12 +53,9 @@ impl Studio {
             let root = copy.root;
             let ids = clip.selected.iter().map(|id| copy.mapping[id]).collect();
             self.project.apply(&copy.into_commands())?;
-            self.project.selected = root;
-            self.project.preview = Some(root);
             self.transport.pause();
-            self.refresh_draft();
             self.graph.select_pasted(ids, root);
-            self.request_preview();
+            self.refresh_from_project(Some(root));
             Ok(())
         })();
         if let Err(e) = result {

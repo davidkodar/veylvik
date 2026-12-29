@@ -243,8 +243,7 @@ impl Studio {
             }
         }
         self.project.apply(&commands).map_err(|e| e.to_string())?;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
         Ok(())
     }
     /// Draw the points; while one is hovered with a shape or card selected, offer to
@@ -409,8 +408,7 @@ impl Studio {
                 node: Box::new(node),
             }])
             .map_err(|e| e.to_string())?;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
         Ok(())
     }
 }

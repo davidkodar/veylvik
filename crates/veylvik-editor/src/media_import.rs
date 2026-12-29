@@ -62,10 +62,7 @@ impl Studio {
         settings: Option<Settings>,
     ) {
         match self.project.import(&path, image, position, settings) {
-            Ok(()) => {
-                self.refresh_draft();
-                self.request_preview();
-            }
+            Ok(()) => self.refresh_from_project(None),
             Err(error) => self.fail(error),
         }
     }

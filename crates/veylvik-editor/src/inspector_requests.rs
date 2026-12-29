@@ -173,8 +173,7 @@ impl Studio {
         }
         match self.project.apply(&commands) {
             Ok(_) => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
                 self.tell("Laid the sheet flat to drape");
             }
             Err(e) => self.fail(e),
@@ -192,8 +191,7 @@ impl Studio {
                     .map_err(|e| veylvik_document::Error(e.to_string()))
             }) {
             Ok(_) => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
                 self.status = "The scene's surroundings are dark now, as in space".into();
             }
             Err(e) => self.status = e.to_string(),
@@ -211,8 +209,7 @@ impl Studio {
         ) {
             Ok(rig) => match self.project.apply(&rig.commands) {
                 Ok(_) => {
-                    self.refresh_draft();
-                    self.request_preview();
+                    self.refresh_from_project(None);
                     self.status = "Added surround lighting".into();
                 }
                 Err(e) => self.status = e.to_string(),

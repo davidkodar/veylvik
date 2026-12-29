@@ -74,13 +74,9 @@ impl crate::Studio {
                             "The title changed while loading. Choose the style again.".into();
                     } else {
                         match style.apply(self.project.document.snapshot(), id) {
-                            Ok(commands) => match self.project.apply(&commands) {
-                                Ok(()) => {
-                                    self.refresh_draft();
-                                    self.request_preview();
-                                }
-                                Err(e) => self.fail(e),
-                            },
+                            Ok(commands) => {
+                                self.apply_edit(&commands, None);
+                            }
                             Err(e) => self.fail(e),
                         }
                     }

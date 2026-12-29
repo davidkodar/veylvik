@@ -868,8 +868,7 @@ impl crate::Studio {
             Ok(commands) => match self.project.apply(&commands) {
                 Ok(()) => {
                     self.project.preview = None;
-                    self.refresh_draft();
-                    self.request_preview();
+                    self.refresh_from_project(None);
                 }
                 Err(e) => self.fail(e),
             },
@@ -927,13 +926,9 @@ impl crate::Studio {
             };
             match commands {
                 Ok(commands) if commands.is_empty() => {}
-                Ok(commands) => match self.project.apply(&commands) {
-                    Ok(()) => {
-                        self.refresh_draft();
-                        self.request_preview();
-                    }
-                    Err(e) => self.fail(e),
-                },
+                Ok(commands) => {
+                    self.apply_edit(&commands, None);
+                }
                 Err(e) => self.fail(e),
             }
         }
@@ -1228,8 +1223,7 @@ impl crate::Studio {
                             Ok(()) => {
                                 let _ = output;
                                 self.project.preview = None;
-                                self.refresh_draft();
-                                self.request_preview();
+                                self.refresh_from_project(None);
                             }
                             Err(e) => self.fail(e),
                         }

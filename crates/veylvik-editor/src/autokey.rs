@@ -108,8 +108,7 @@ impl Studio {
             return false;
         }
         self.keys_accepted = None;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
         self.status =
             "Try-out dropped: this setting is animated and automatic keyframes are off".into();
         true

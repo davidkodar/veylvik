@@ -164,8 +164,7 @@ impl Studio {
             node: Box::new(node),
         }]) {
             Ok(_) => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
                 self.status = format!("Baked {} frames to {}", baked.frames, baked.name);
             }
             Err(e) => self.fail(e.to_string()),
@@ -184,8 +183,7 @@ impl Studio {
             node: Box::new(node),
         }]) {
             Ok(_) => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => self.fail(e.to_string()),
         }

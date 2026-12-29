@@ -135,8 +135,7 @@ impl Studio {
         if let Some(light) = light {
             self.project.selected = light;
         }
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
         self.start_shot_match(ctx, None)
     }
     fn start_shot_match(
@@ -270,8 +269,7 @@ impl Studio {
             (true, false) => "Sun placed where the shot's light comes from, with its colour",
             (false, _) => "The shot's light is soft and even: a soft sun from above",
         });
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
         Ok(())
     }
 }

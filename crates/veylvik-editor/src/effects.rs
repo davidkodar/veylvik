@@ -207,8 +207,7 @@ impl Studio {
                 Ok(()) => {
                     self.project.selected = output;
                     self.graph.collapse(id);
-                    self.refresh_draft();
-                    self.request_preview();
+                    self.refresh_from_project(None);
                 }
                 Err(error) => self.fail(error),
             }
@@ -232,7 +231,7 @@ impl Studio {
             ui.weak("Original manual shadow");
             if ui.button("Enable light-following shadow").on_hover_text("Upgrade in one undo step; keeps strength and softness, replaces manual offsets with light direction.").clicked() && self.apply_draft() {
                 match veylvik_document::presets::text_style::upgrade_shadow(self.project.document.snapshot(),group.output).and_then(|commands|self.project.apply(&commands).map(|_|()).map_err(|error|veylvik_document::Error(error.to_string()))) {
-                    Ok(())=> {self.refresh_draft();self.request_preview();}, Err(error)=>self.fail(error),
+                    Ok(())=> {self.refresh_from_project(None);}, Err(error)=>self.fail(error),
                 }
                 return true;
             }
@@ -250,15 +249,12 @@ impl Studio {
                     })
                     .inner;
                 if changed {
-                    match self.project.apply(&[Command::Put {
-                        node: Box::new(node),
-                    }]) {
-                        Ok(()) => {
-                            self.refresh_draft();
-                            self.request_preview();
-                        }
-                        Err(error) => self.fail(error),
-                    }
+                    self.apply_edit(
+                        &[Command::Put {
+                            node: Box::new(node),
+                        }],
+                        None,
+                    );
                 }
             }
         }
@@ -369,13 +365,7 @@ impl Studio {
                     self.request_preview();
                 }
                 if ui.button("Ungroup").clicked() {
-                    match self.project.apply(&[Command::Ungroup { id: group.id }]) {
-                        Ok(()) => {
-                            self.refresh_draft();
-                            self.request_preview();
-                        }
-                        Err(error) => self.fail(error),
-                    }
+                    self.apply_edit(&[Command::Ungroup { id: group.id }], None);
                 }
             });
         });
@@ -391,8 +381,7 @@ impl Studio {
             Ok((group, commands)) => match self.project.apply(&commands) {
                 Ok(()) => {
                     self.project.selected = group.output;
-                    self.refresh_draft();
-                    self.request_preview();
+                    self.refresh_from_project(None);
                 }
                 Err(error) => self.fail(error),
             },

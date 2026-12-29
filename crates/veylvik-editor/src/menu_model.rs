@@ -389,8 +389,7 @@ impl Studio {
                 self.keep_tryout();
             }
             "edit.revert" => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             "edit.published" => self.published_open = true,
             "add.image" => {

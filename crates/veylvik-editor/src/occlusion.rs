@@ -205,8 +205,7 @@ impl super::Studio {
             Ok(id) => {
                 self.project.selected = id;
                 self.project.preview = None;
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => {
                 self.project.preview = pending.preview;

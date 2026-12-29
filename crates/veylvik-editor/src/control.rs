@@ -119,6 +119,7 @@ pub fn call(
         return Err("Apply or revert the inspector draft before live edits".into());
     }
     let mut response = None;
+    let mut focus = None;
     if name == "apply" {
         // Live only: the editor must already hold every picture the commands name.
         let commands: Vec<Command> = serde_json::from_value(args["commands"].clone())?;
@@ -153,16 +154,12 @@ pub fn call(
         },
     )?;
     if let Some(edit) = edit {
-        let focus = edit.focus;
+        focus = edit.focus;
         let mut result =
             veylvik_presets::tools::commit(&mut Opened(&mut studio.project), edit, dry_run)?;
         result["session"] = json!(session);
         if dry_run {
             return Ok(result);
-        }
-        if let Some(focus) = focus {
-            studio.project.selected = focus;
-            studio.project.preview = Some(focus);
         }
         response = Some(result);
     }
@@ -213,8 +210,7 @@ pub fn call(
         _ => return Err("unknown live tool".into()),
     }
     studio.transport.pause();
-    studio.refresh_draft();
-    studio.request_preview();
+    studio.refresh_from_project(focus);
     let mut result = response.unwrap_or_else(
         || json!({"session":session,"revision":studio.project.document.revision()}),
     );

@@ -72,8 +72,7 @@ impl Studio {
             Ok(()) => {
                 self.status = format!("Volume read: {x} x {y} x {z} voxels");
                 self.error = false;
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => self.fail(e),
         }

@@ -77,8 +77,7 @@ impl Studio {
                 self.status =
                     format!("{count} splats read (view-dependent colour to degree {degree})");
                 self.error = false;
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => self.fail(e),
         }

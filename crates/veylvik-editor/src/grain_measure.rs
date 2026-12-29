@@ -116,8 +116,7 @@ impl Studio {
                         "with colour"
                     }
                 ));
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => self.fail(e),
         }

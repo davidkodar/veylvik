@@ -242,8 +242,7 @@ impl Studio {
         let nodes = commands.len();
         match self.project.apply(&commands) {
             Ok(()) => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
                 self.status =
                     format!("Pasted {settings} setting(s) from {from} onto {nodes} node(s)");
                 self.error = false;

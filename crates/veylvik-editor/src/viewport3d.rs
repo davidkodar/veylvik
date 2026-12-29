@@ -745,8 +745,7 @@ impl Studio {
             });
         }
         self.project.apply(&commands).map_err(|e| e.to_string())?;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
         Ok(())
     }
 }

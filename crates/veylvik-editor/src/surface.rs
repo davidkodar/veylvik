@@ -26,8 +26,7 @@ impl Studio {
                     Ok(()) => {
                         self.project.selected = id;
                         self.project.preview = None;
-                        self.refresh_draft();
-                        self.request_preview();
+                        self.refresh_from_project(None);
                     }
                     Err(e) => self.fail(e),
                 },

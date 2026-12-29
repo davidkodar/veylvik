@@ -119,8 +119,7 @@ impl crate::Studio {
                 } else {
                     "The shot's light is soft and even: soft key above, environment matched".into()
                 };
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => self.fail(e.to_string()),
         }

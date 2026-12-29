@@ -239,13 +239,9 @@ impl crate::Studio {
                 }
             };
             match result {
-                Ok(commands) => match self.project.apply(&commands) {
-                    Ok(()) => {
-                        self.refresh_draft();
-                        self.request_preview();
-                    }
-                    Err(e) => self.fail(e),
-                },
+                Ok(commands) => {
+                    self.apply_edit(&commands, None);
+                }
                 Err(e) => self.fail(e),
             }
         }

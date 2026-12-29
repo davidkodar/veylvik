@@ -382,8 +382,7 @@ impl Studio {
                             self.project.selected = instance.output;
                             self.project.preview = None;
                             self.graph.collapse(instance.group);
-                            self.refresh_draft();
-                            self.request_preview();
+                            self.refresh_from_project(None);
                         }
                         Err(e) => self.fail(e),
                     },
@@ -465,8 +464,7 @@ impl Studio {
                                 Some(instance.output)
                             };
                             self.graph.collapse(instance.group);
-                            self.refresh_draft();
-                            self.request_preview();
+                            self.refresh_from_project(None);
                         }
                         Err(e) => self.fail(e),
                     },

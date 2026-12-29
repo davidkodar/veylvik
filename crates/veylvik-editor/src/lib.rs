@@ -18,6 +18,7 @@ mod design;
 mod diagnostics;
 mod display;
 mod drops;
+mod edit;
 mod editable_text;
 mod effects;
 mod expressions;
@@ -1221,8 +1222,7 @@ impl Studio {
         self.displayed = None;
         self.displayed_ticket = None;
         self.displayed_time = None;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
     }
     /// What to show when started without a project, as preferences say.
     fn launch(&mut self, ctx: &egui::Context) {
@@ -1279,10 +1279,7 @@ impl Studio {
                 }
             };
             match self.project.apply(&commands) {
-                Ok(()) => {
-                    self.refresh_draft();
-                    self.request_preview();
-                }
+                Ok(()) => self.refresh_from_project(None),
                 Err(error) => {
                     self.composition_controls.open = true;
                     self.fail(error);
@@ -1389,10 +1386,7 @@ impl Studio {
                     Ok(())
                 })();
                 match result {
-                    Ok(()) => {
-                        self.refresh_draft();
-                        self.request_preview();
-                    }
+                    Ok(()) => self.refresh_from_project(None),
                     Err(error) => self.fail(error),
                 }
             }
@@ -1445,8 +1439,7 @@ impl Studio {
                 };
                 match added {
                     Ok(id) => {
-                        self.refresh_draft();
-                        self.request_preview();
+                        self.refresh_from_project(None);
                         // A 3D part shows only once a Render scene films it: say so.
                         let doc = self.project.document.snapshot();
                         if doc.nodes[&id].operation.descriptor().output
@@ -1523,8 +1516,7 @@ impl Studio {
             .duplicate_at(self.graph.insertion_position(ctx))
         {
             Ok(_) => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => self.fail(e),
         }
@@ -1549,10 +1541,7 @@ impl Studio {
             Ok(())
         })();
         match result {
-            Ok(()) => {
-                self.refresh_draft();
-                self.request_preview();
-            }
+            Ok(()) => self.refresh_from_project(None),
             Err(error) => self.fail(error),
         }
     }
@@ -1665,18 +1654,7 @@ impl Studio {
         if self.drop_tryout() {
             return true;
         }
-        let commands = self.draft_commands();
-        match self.project.apply(&commands) {
-            Ok(()) => {
-                self.refresh_draft();
-                self.request_preview();
-                true
-            }
-            Err(e) => {
-                self.fail(e);
-                false
-            }
-        }
+        self.apply_edit(&self.draft_commands(), None)
     }
     fn history(&mut self, redo: bool) {
         if self.graph.dragging() {
@@ -1687,10 +1665,7 @@ impl Studio {
             return;
         }
         match self.project.undo(redo) {
-            Ok(()) => {
-                self.refresh_draft();
-                self.request_preview();
-            }
+            Ok(()) => self.refresh_from_project(None),
             Err(e) => self.fail(e),
         }
     }
@@ -2439,8 +2414,7 @@ impl Studio {
                         .on_hover_text("Discard unapplied inspector changes")
                         .clicked()
                     {
-                        self.refresh_draft();
-                        self.request_preview();
+                        self.refresh_from_project(None);
                     }
                 });
             }
@@ -2500,8 +2474,7 @@ impl Studio {
             {
                 self.graph.expand(group.id);
             }
-            self.refresh_draft();
-            self.request_preview();
+            self.refresh_from_project(None);
         }
         ui.separator();
     }
@@ -2944,15 +2917,12 @@ impl Studio {
         if !self.can_change_selection() {
             return;
         }
-        match self.project.apply(&[Command::Remove {
-            id: self.project.selected,
-        }]) {
-            Ok(()) => {
-                self.refresh_draft();
-                self.request_preview();
-            }
-            Err(error) => self.fail(error),
-        }
+        self.apply_edit(
+            &[Command::Remove {
+                id: self.project.selected,
+            }],
+            None,
+        );
     }
     fn sync_key_timeline(&mut self) {
         let mut drafts = Vec::new();
@@ -3263,10 +3233,7 @@ impl Studio {
                     }
                 }
                 key_timeline::Action::Commit(commands) => match self.project.apply(&commands) {
-                    Ok(()) => {
-                        self.refresh_draft();
-                        self.request_preview();
-                    }
+                    Ok(()) => self.refresh_from_project(None),
                     Err(e) => {
                         self.request_preview();
                         self.fail(e);
@@ -3315,13 +3282,7 @@ impl Studio {
                             value: serde_json::to_value(scalar).expect("validated scalar"),
                         })
                         .collect();
-                    match self.project.apply(&commands) {
-                        Ok(()) => {
-                            self.refresh_draft();
-                            self.request_preview();
-                        }
-                        Err(e) => self.fail(e),
-                    }
+                    self.apply_edit(&commands, None);
                 }
                 animation_editor::Action::Select(id) => {
                     self.project.selected = id;
@@ -3347,13 +3308,7 @@ impl Studio {
                         parameter,
                         value: serde_json::to_value(scalar).expect("finite validated scalar"),
                     };
-                    match self.project.apply(&[command]) {
-                        Ok(()) => {
-                            self.refresh_draft();
-                            self.request_preview();
-                        }
-                        Err(error) => self.fail(error),
-                    }
+                    self.apply_edit(&[command], None);
                 }
             }
         }
@@ -3457,15 +3412,12 @@ impl Studio {
                         graph::NodeAction::Bypass => {
                             let mut node = self.draft.clone();
                             node.bypass = !node.bypass;
-                            match self.project.apply(&[Command::Put {
-                                node: Box::new(node),
-                            }]) {
-                                Ok(()) => {
-                                    self.refresh_draft();
-                                    self.request_preview();
-                                }
-                                Err(e) => self.fail(e),
-                            }
+                            self.apply_edit(
+                                &[Command::Put {
+                                    node: Box::new(node),
+                                }],
+                                None,
+                            );
                         }
                     }
                 }
@@ -3499,8 +3451,7 @@ impl Studio {
                     if self.can_change_selection() {
                         match self.project.disconnect(target, &port) {
                             Ok(true) => {
-                                self.refresh_draft();
-                                self.request_preview();
+                                self.refresh_from_project(None);
                             }
                             Ok(false) => {}
                             Err(error) => self.fail(error),
@@ -3527,8 +3478,7 @@ impl Studio {
                         };
                         match result {
                             Ok(true) => {
-                                self.refresh_draft();
-                                self.request_preview();
+                                self.refresh_from_project(None);
                             }
                             Ok(false) => {}
                             Err(error) => self.fail(error),
@@ -4685,8 +4635,7 @@ impl Studio {
                     self.project.document.revision(),
                     id,
                 );
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             } else {
                 self.fail("The selected node no longer exists");
             }

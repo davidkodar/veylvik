@@ -301,8 +301,7 @@ impl Studio {
         self.finish_live_job("solve_camera", Ok(built.report.clone()));
         self.solve.report = Some(built.report);
         self.solve.open = true;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
     }
     /// A cube standing on the solved ground (or at the frame centre), merged into the
     /// solved scene, with a sun so it casts a shadow on the ground.
@@ -382,8 +381,7 @@ impl Studio {
                 },
             ])
             .map_err(|e| e.to_string())?;
-        self.refresh_draft();
-        self.request_preview();
+        self.refresh_from_project(None);
         Ok(())
     }
 }

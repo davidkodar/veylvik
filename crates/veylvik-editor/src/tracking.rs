@@ -211,8 +211,7 @@ impl Studio {
                         self.project.preview = None;
                         self.tracking.result = None;
                         self.tracking.open = false;
-                        self.refresh_draft();
-                        self.request_preview();
+                        self.refresh_from_project(None);
                     }
                     Err(e) => self.fail(e),
                 },

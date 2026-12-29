@@ -179,8 +179,7 @@ impl Studio {
             node: Box::new(node),
         }]) {
             Ok(_) => {
-                self.refresh_draft();
-                self.request_preview();
+                self.refresh_from_project(None);
             }
             Err(e) => self.fail(e.to_string()),
         }
