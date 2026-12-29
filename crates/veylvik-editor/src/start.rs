@@ -197,7 +197,7 @@ impl Studio {
         if self.start.pictured.as_ref() == Some(&path) {
             return;
         }
-        let (Some(displayed), Some(target)) = (&self.displayed, picture_path(&path)) else {
+        let (Some(displayed), Some(target)) = (self.preview.shown(), picture_path(&path)) else {
             return;
         };
         // A played picture already has the viewer's look in it; wait for the frame itself.

@@ -88,6 +88,7 @@ mod playback;
 mod portable;
 pub mod preferences;
 mod preset_library;
+mod preview;
 mod preview_images;
 mod project;
 mod published;
@@ -141,8 +142,8 @@ use std::{
     time::{Duration, Instant},
 };
 use veylvik_document::{Command, Node, Operation};
-use veylvik_preview::{GpuPreviewScheduler, PreviewTicket};
-use veylvik_render::{RenderRequest, Renderer};
+use veylvik_preview::GpuPreviewScheduler;
+use veylvik_render::Renderer;
 
 /// Run the editor as an app of its own, in its own window: Veylvik Studio.
 pub fn standalone() {
@@ -820,13 +821,7 @@ impl Studio {
             comparison: Default::default(),
             node_editor_hidden: false,
             scopes: scopes::Scopes::new(&setup.device, &setup.queue, setup.target_format),
-            displayed: None,
-            displayed_ticket: None,
-            wanted: None,
-            preview_pending: false,
-            preview_started: None,
-            displayed_time: None,
-            pictures_shown: 0,
+            preview: Default::default(),
             fill: Default::default(),
             draft,
             draft_dirty: false,
@@ -852,16 +847,13 @@ impl Studio {
             animation_editor: animation_editor::Editor::default(),
             status: String::new(),
             notice_until: None,
-            retry_preview: None,
             unwatched,
             renewals,
-            last_render_ms: None,
             error: false,
             transport: Default::default(),
             scene_view: None,
             scene_reflections: false,
             dragging: false,
-            rough_shown: false,
             trust_prompt,
             playback_folder: None,
             host_name: None,
@@ -994,8 +986,6 @@ mod leave_tests {
     }
 }
 /// Height the viewer keeps above the node and animation editor.
-/// How long after the card ran short the viewer's frame is asked for again.
-const RETRY_PREVIEW: Duration = Duration::from_secs(3);
 const VIEWER_ROOM: f32 = 220.0;
 /// Below this width the editor panel draws nothing.
 const EDITOR_NARROWEST: f32 = 160.0;
@@ -1022,16 +1012,7 @@ struct Studio {
     comparison: comparison::Comparison,
     scopes: scopes::Scopes,
     node_editor_hidden: bool,
-    displayed: Option<Arc<DisplayFrame>>,
-    displayed_ticket: Option<PreviewTicket>,
-    wanted: Option<PreviewTicket>,
-    preview_pending: bool,
-    /// When the pending preview was submitted; the status bar names slow renders only.
-    preview_started: Option<Instant>,
-    displayed_time: Option<veylvik_document::Time>,
-    /// Finished previews put in the viewer since the start: how smoothly it plays is
-    /// this over time, whoever is asking and however often.
-    pictures_shown: u64,
+    preview: preview::Preview<Arc<DisplayFrame>>,
     fill: fill::Fill,
     draft: Node,
     draft_dirty: bool,
@@ -1060,14 +1041,10 @@ struct Studio {
     status: String,
     /// Until when a message told to the person stays, before "Ready" may replace it.
     notice_until: Option<std::time::Instant>,
-    /// When to ask for the viewer's frame again after the graphics card had no memory
-    /// for it: memory another program holds is often freed a moment later.
-    retry_preview: Option<std::time::Instant>,
     /// Errors the card reported that nothing was watching for (own window only).
     unwatched: Option<gpu_errors::Unwatched>,
     /// New renderers made after GPU failures.
     renewals: gpu_recovery::Renewals,
-    last_render_ms: Option<f64>,
     error: bool,
     transport: transport::Transport,
     /// The free 3D view the preview films with (see `viewport3d`).
@@ -1077,7 +1054,6 @@ struct Studio {
     /// Something is dragged in the editor (the playhead, a slider, the 3D view): the
     /// viewer asks for rough frames, and for the full frame again once it is let go.
     dragging: bool,
-    rough_shown: bool,
     /// The opened project reads files outside its folder: ask whether to allow them.
     trust_prompt: bool,
     /// Where a host wants the playback store's pictures (its own cache folder).
@@ -1219,9 +1195,7 @@ impl Studio {
         self.navigation.fit();
         self.comparison = Default::default();
         self.scopes.clear();
-        self.displayed = None;
-        self.displayed_ticket = None;
-        self.displayed_time = None;
+        self.preview.clear();
         self.refresh_from_project(None);
     }
     /// What to show when started without a project, as preferences say.
@@ -1303,7 +1277,7 @@ impl Studio {
         }
     }
     fn fail(&mut self, error: impl ToString) {
-        self.retry_preview = None;
+        self.preview.cancel_retry();
         self.status = error.to_string();
         self.error = true;
     }
@@ -1554,86 +1528,6 @@ impl Studio {
             .draft_preview_deadline
             .get_or_insert_with(|| Instant::now() + Duration::from_millis(32));
         ctx.request_repaint_after(deadline.saturating_duration_since(Instant::now()));
-    }
-    fn request_preview(&mut self) {
-        self.playback_controls.warming = None;
-        self.request_preview_inner();
-    }
-    fn request_preview_inner(&mut self) {
-        if let Some(render) = self
-            .project
-            .preview
-            .and_then(|id| viewport3d::scene_preview(self.project.document.snapshot(), id))
-        {
-            self.project.preview = Some(render);
-        }
-        self.wanted = None;
-        self.preview_pending = false;
-        let result = (|| {
-            let output = self
-                .project
-                .preview
-                .unwrap_or(self.project.document.snapshot().output);
-            let plan = match self.viewer_source() {
-                viewer_source::Source::KeyPreview(commands)
-                | viewer_source::Source::Draft(commands) => {
-                    let doc = self
-                        .project
-                        .document
-                        .prepare(self.project.document.revision(), &commands)?;
-                    std::sync::Arc::new(veylvik_render::Plan::compile_output(&doc, output)?)
-                }
-                viewer_source::Source::Saved => self.project.plan()?,
-            };
-            let scheduler = self
-                .scheduler
-                .as_ref()
-                .ok_or("Preview worker unavailable")?;
-            scheduler.cancel()?;
-            let rough = self.dragging
-                && !self.transport.playing
-                && self.playback_controls.warming.is_none();
-            // While playing or caching a range, frames may be kept and answered as the
-            // screen shows them with the viewer's look; otherwise every frame is the
-            // renderer's own.
-            scheduler.playback_cache().set_playing(
-                (self.transport.playing || self.playback_controls.warming.is_some())
-                    .then(|| self.screen_look()),
-            );
-            Ok::<_, Box<dyn std::error::Error>>(scheduler.submit(
-                self.project.document.revision(),
-                plan,
-                RenderRequest {
-                    scene_view: self.scene_view.filter(|_| self.viewed_scene().is_some()),
-                    scene_reflections: self.scene_reflections && self.viewed_scene().is_some(),
-                    // Rough only while dragging and never while playing (played frames
-                    // may be kept).
-                    scene_rough: rough,
-                    ..RenderRequest::full(self.project.time()?)
-                },
-                self.project.inputs.clone(),
-            )?)
-        })();
-        match result {
-            Ok(ticket) => {
-                self.rough_shown = self.dragging
-                    && !self.transport.playing
-                    && self.playback_controls.warming.is_none();
-                self.wanted = Some(ticket);
-                if !self.preview_pending {
-                    self.preview_started = Some(Instant::now());
-                }
-                self.preview_pending = true;
-                // The status line is left as it is: a render that holds the viewer up is
-                // named by the status bar itself while it lasts, so nothing written here
-                // can outlive it (written over a notice, it used to stay for good).
-                self.error = false;
-            }
-            Err(e) => {
-                self.transport.pause();
-                self.fail(e);
-            }
-        }
     }
     fn draft_commands(&self) -> Vec<Command> {
         self.effects.commands().unwrap_or_else(|| {
@@ -3658,8 +3552,7 @@ impl Studio {
         self.renderer_tick(ui.ctx());
         self.dragging = ui.ctx().dragged_id().is_some();
         // Let go after rough frames: the full one again.
-        if !self.dragging && self.rough_shown && !self.transport.playing {
-            self.rough_shown = false;
+        if !self.dragging && self.preview.rough() && !self.transport.playing {
             self.request_preview();
         }
         self.track_recent();
@@ -3725,7 +3618,7 @@ impl Studio {
             self.apply_draft();
         }
         if let Some(deadline) = self.draft_preview_deadline {
-            if Instant::now() >= deadline && !self.preview_pending {
+            if Instant::now() >= deadline && !self.preview.pending() {
                 self.draft_preview_deadline = None;
                 if self.draft_dirty {
                     self.request_preview();
@@ -3751,91 +3644,16 @@ impl Studio {
             control::dispatch(self, request, &ctx);
         }
         ctx.request_repaint_after(Duration::from_secs(2));
-        if let Some(scheduler) = &self.scheduler {
-            match scheduler.try_take() {
-                Ok(Some(result)) if self.wanted == Some(result.ticket) => {
-                    self.preview_pending = false;
-                    let shown = result.frame.and_then(|frame| {
-                        self.display.frame(
-                            &self.renderer,
-                            frame,
-                            self.effective_view(),
-                            viewer::ViewTransform::default(),
-                        )
-                    });
-                    match shown {
-                        Ok(shown) => {
-                            let flow_report = shown.frame.pixels().flow_report();
-                            self.displayed = Some(shown);
-                            self.displayed_ticket = Some(result.ticket);
-                            self.pictures_shown += 1;
-                            self.displayed_time = Some(result.request.time);
-                            if !self.error && !self.files.busy() {
-                                self.last_render_ms = Some(result.elapsed.as_secs_f64() * 1000.);
-                            }
-                            if !self.error && !self.files.busy() && !self.holds_notice() {
-                                self.status = if let Some(report) = flow_report {
-                                    if report.scene_cut {
-                                        "Flow: cut detected, using source frame".into()
-                                    } else {
-                                        format!(
-                                            "Flow: {:3.0}% source fallback",
-                                            report.fallback_fraction * 100.
-                                        )
-                                    }
-                                } else {
-                                    if self.transport.playing {
-                                        "Playing"
-                                    } else {
-                                        "Ready"
-                                    }
-                                    .into()
-                                };
-                            }
-                        }
-                        Err(e) if e.is_out_of_memory() => {
-                            self.transport.pause();
-                            self.fail(format!(
-                                "{e}. Another program may be holding the card's memory; trying again every few seconds"
-                            ));
-                            self.retry_preview = Some(Instant::now() + RETRY_PREVIEW);
-                        }
-                        Err(e) => {
-                            self.transport.pause();
-                            self.fail(e);
-                        }
-                    }
-                }
-                Err(e) => {
-                    self.preview_pending = false;
-                    self.transport.pause();
-                    self.fail(e);
-                }
-                _ => {}
-            }
-        }
-        // The card had no memory for the viewer's frame: ask again, unless something else
-        // was asked for in the meantime.
-        if let Some(at) = self.retry_preview {
-            if self.preview_pending || self.wanted.is_none() {
-                self.retry_preview = None;
-            } else if Instant::now() >= at {
-                self.retry_preview = None;
-                self.error = false;
-                self.request_preview();
-            } else {
-                ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
-            }
-        }
+        self.poll_preview(&ctx);
         self.fill_tick(&ctx);
         // Playing is over and the viewer still holds a played picture: ask for the frame
         // itself, so values read off it are the renderer's.
         if !self.transport.playing
             && self.playback_controls.warming.is_none()
-            && !self.preview_pending
+            && self.preview.current()
             && self
-                .displayed
-                .as_ref()
+                .preview
+                .shown()
                 .is_some_and(|shown| shown.frame.rendered().is_none())
         {
             self.request_preview();
@@ -3843,7 +3661,7 @@ impl Studio {
         if let Some(warm) = self.playback_controls.warming {
             if self.error {
                 self.playback_controls.warming = None;
-            } else if !self.preview_pending {
+            } else if !self.preview.pending() {
                 if self.project.frame < warm.end {
                     self.project.frame += 1;
                     self.request_preview_inner();
@@ -3886,7 +3704,7 @@ impl Studio {
                 playback::frame(self.transport.from(), elapsed, range, looping);
             // Every frame: never past the next one; when the clock is ahead, the next
             // frame starts the clock again, so playing runs slower and skips nothing.
-            if self.preferences.values.every_frame && !self.preview_pending {
+            if self.preferences.values.every_frame && !self.preview.pending() {
                 let (step, behind) =
                     playback::every_frame((frame, finished), self.project.frame, range, looping);
                 self.transport.behind = behind;
@@ -3897,11 +3715,11 @@ impl Studio {
             }
             // Playback must let an active frame finish before submitting again.
             // Explicit edits and scrubbing still replace obsolete work immediately.
-            if frame != self.project.frame && !self.preview_pending {
+            if frame != self.project.frame && !self.preview.pending() {
                 self.project.frame = frame;
                 self.request_preview();
             }
-            if finished && !self.preview_pending {
+            if finished && !self.preview.pending() {
                 self.transport.pause();
                 if !self.error && !self.holds_notice() {
                     self.status = "Ready".into();
@@ -4157,7 +3975,7 @@ impl Studio {
                     }
                     if self.comparison.active() {
                         self.comparison_view(ui);
-                    } else if let Some(frame) = self.displayed.clone() {
+                    } else if let Some(frame) = self.preview.shown().cloned() {
                         let image = egui::vec2(
                             self.project.document.snapshot().width as f32,
                             self.project.document.snapshot().height as f32,
@@ -4241,14 +4059,14 @@ impl Studio {
                                 self.effective_view(),
                                 transform,
                             ) {
-                                Ok(shown) => self.displayed = Some(shown),
+                                Ok(shown) => self.preview.redraw(shown),
                                 Err(e) => self.fail(e),
                             }
                         }
                         ui.painter().with_clip_rect(canvas).add(
                             egui_wgpu::Callback::new_paint_callback(
                                 canvas,
-                                Paint(self.displayed.as_ref().unwrap().clone()),
+                                Paint(self.preview.shown().unwrap().clone()),
                             ),
                         );
                         self.viewer_canvas = Some(canvas);
@@ -4298,7 +4116,7 @@ impl Studio {
                         }
                         // A pending frame must never change the canvas geometry.
                         // During playback, retaining the previous frame is normal.
-                        if self.displayed_ticket != self.wanted && (!self.transport.playing || self.error) {
+                        if !self.preview.current() && (!self.transport.playing || self.error) {
                             viewer::paint_status(
                                 ui,
                                 canvas,
@@ -4378,17 +4196,17 @@ impl Studio {
                                 _ => {}
                             }
                         }
-                        if self.planar.open && self.planar.source == self.project.preview && self.displayed_ticket == self.wanted {
+                        if self.planar.open && self.planar.source == self.project.preview && self.preview.current() {
                             self.planar.overlay(ui, canvas, transform, self.project.frame, self.project.document.snapshot().frame_rate);
                         }
                         if self.subject.open
                             && self.subject.source == self.project.preview
-                            && self.displayed_ticket == self.wanted
+                            && self.preview.current()
                             && self.subject.overlay(ui, canvas, transform, self.project.frame)
                         {
                             self.preview_subject(&ctx);
                         }
-                        if self.tracking.open && self.tracking.source == self.project.preview && self.displayed_ticket == self.wanted {
+                        if self.tracking.open && self.tracking.source == self.project.preview && self.preview.current() {
                             self.tracking.overlay(ui, canvas, transform, image, self.project.frame, self.project.document.snapshot().frame_rate);
                         }
                         let root = self
@@ -4444,7 +4262,7 @@ impl Studio {
                             && self.picking.is_none()
                             && self.overlay_hidden != Some(self.draft.id)
                             && !self.tracking.open && !self.planar.open && !self.subject.open
-                            && (self.displayed_ticket == self.wanted
+                            && (self.preview.current()
                                 || matches!(
                                     self.draft.operation,
                                     Operation::Text(veylvik_document::nodes::Text { .. }) | Operation::Path(veylvik_document::nodes::Path { .. })
@@ -4698,7 +4516,7 @@ impl Studio {
         self.control.take();
         self.scheduler.take();
         self.preview_images.take();
-        self.displayed.take();
+        self.preview.clear();
         let _ = self.renderer.device().poll(wgpu::PollType::Wait {
             submission_index: None,
             timeout: Some(Duration::from_secs(30)),

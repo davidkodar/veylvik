@@ -158,7 +158,7 @@ impl Studio {
         };
         let idle = !self.transport.playing
             && !self.draft_dirty
-            && self.displayed_ticket == self.wanted
+            && self.preview.current()
             && !self.graph.dragging()
             && !self.files.busy();
         if self.thumbnails.pending.is_some() || !idle || !settled {

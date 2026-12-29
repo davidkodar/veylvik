@@ -352,7 +352,7 @@ impl Studio {
     egui::ComboBox::from_id_salt("scope-scale").selected_text(["10-bit","%","IRE"][self.scopes.scale]).show_ui(ui,|ui|{for (i,name) in ["10-bit","%","IRE"].iter().enumerate(){ui.selectable_value(&mut self.scopes.scale,i,*name);}});
     ui.label("Display RGB · full range").on_hover_text("Post-preview OCIO, exposure and display transform, sRGB encoded. Straight RGB; fully transparent pixels excluded. Checkerboard, alpha view and zoom are not measured. Rec.709 luma coefficients. End bins include clipped values. This is not a scene-linear or legal-range signal.");
    });
-   let source=if self.scopes.reference {self.comparison.source()} else {self.displayed.clone()};
+   let source=if self.scopes.reference {self.comparison.source()} else {self.preview.shown().cloned()};
    let Some(source)=source else {self.scopes.frame=None;ui.weak("Capture A in the viewer to measure a reference.");return;};
    let mut settings=self.effective_view();settings.alpha=false;settings.fast_filter=false;settings.filmic=source.settings.filmic;
    // A played picture already has exposure and the display transform in it.
@@ -375,7 +375,7 @@ impl Studio {
     self.scopes.updated=std::time::Instant::now();
    }
    let frame=self.scopes.frame.as_ref().unwrap().clone();
-   ui.weak(format!("{} × {} samples · 10-bit levels · {}",frame.source.width().div_ceil(frame.measure.step),frame.source.height().div_ceil(frame.measure.step),if self.scopes.reference {"captured A"} else if self.displayed_ticket!=self.wanted || !Arc::ptr_eq(&frame.source,pixels) {"B · last measured preview"} else {"completed B preview"}));
+   ui.weak(format!("{} × {} samples · 10-bit levels · {}",frame.source.width().div_ceil(frame.measure.step),frame.source.height().div_ceil(frame.measure.step),if self.scopes.reference {"captured A"} else if !self.preview.current() || !Arc::ptr_eq(&frame.source,pixels) {"B · last measured preview"} else {"completed B preview"}));
    let area=ui.available_rect_before_wrap();
    let four=self.scopes.layout==4;
    let columns=pane_columns;let rows=if four {4/columns}else{1};

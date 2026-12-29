@@ -43,7 +43,7 @@ pub fn call(
     }
     if name == "diagnostics" {
         return Ok(
-            json!({"initialized":true,"adapter":studio.renderer.adapter.name,"snapshot":studio.renderer.try_diagnostics()?,"preview_rendering":studio.preview_pending,"playback_cache":studio.scheduler.as_ref().map(|s|s.playback_cache().status())}),
+            json!({"initialized":true,"adapter":studio.renderer.adapter.name,"snapshot":studio.renderer.try_diagnostics()?,"preview_rendering":studio.preview.pending(),"playback_cache":studio.scheduler.as_ref().map(|s|s.playback_cache().status())}),
         );
     }
     match name {
@@ -59,7 +59,7 @@ pub fn call(
             .map(|value| value.as_bool().ok_or("summary must be boolean"))
             .transpose()?
             .unwrap_or(false);
-        let mut result = json!({"session":project.session,"revision":project.document.revision(),"history":project.document.history(),"selected":project.selected,"preview":{"pictures_shown":studio.pictures_shown,"node":project.preview.unwrap_or(project.document.snapshot().output),"frame":project.frame,"displayed_time":studio.displayed_time,"rendering":studio.preview_pending,"playing":studio.transport.playing},"viewer":{"exposure":studio.view.exposure,"alpha":studio.view.alpha,"scale":studio.navigation.manual_scale(),"pan":studio.navigation.pan()},"unavailable_assets":project.unavailable_assets(),"inspector_draft":studio.draft_dirty,"busy":!studio.ready(),"busy_because":studio.busy().map(|b| b.message()),"status":studio.status_line(),"error":studio.error});
+        let mut result = json!({"session":project.session,"revision":project.document.revision(),"history":project.document.history(),"selected":project.selected,"preview":{"pictures_shown":studio.preview.count(),"node":project.preview.unwrap_or(project.document.snapshot().output),"frame":project.frame,"displayed_time":studio.preview.time(),"rendering":studio.preview.pending(),"playing":studio.transport.playing},"viewer":{"exposure":studio.view.exposure,"alpha":studio.view.alpha,"scale":studio.navigation.manual_scale(),"pan":studio.navigation.pan()},"unavailable_assets":project.unavailable_assets(),"inspector_draft":studio.draft_dirty,"busy":!studio.ready(),"busy_because":studio.busy().map(|b| b.message()),"status":studio.status_line(),"error":studio.error});
         result["job"] = studio.live_job_report();
         result["comparison"] = studio.comparison.status();
         result["scopes"] = studio.scopes.status();
@@ -260,22 +260,20 @@ fn snapshot(studio: &Studio, name: &str, args: &Value) -> Result<crate::preview_
     if !(1..=veylvik_io::preview::MAX_PREVIEW_EDGE as u64).contains(&max_edge) {
         return Err("max_edge must be within 1..2048".into());
     }
-    if studio.transport.playing
-        || studio.preview_pending
-        || studio.displayed_ticket != studio.wanted
-    {
+    if studio.transport.playing || !studio.preview.current() {
         return Err(
             "preview is not ready; pause/seek with preview and wait for rendering to finish".into(),
         );
     }
     let frame = studio
-        .displayed
-        .as_ref()
+        .preview
+        .shown()
         // A played picture is not the renderer's frame: its values are the screen's.
         .and_then(|shown| shown.frame.rendered())
         .ok_or("no completed preview is available")?;
     let time = studio
-        .displayed_time
+        .preview
+        .time()
         .ok_or("no completed preview time is available")?;
     let node = studio
         .project
@@ -551,21 +549,17 @@ fn measurement_requires_renderer_pixels_even_after_playback_stops() {
     );
     let args =
         json!({"session": studio.project.session, "revision": studio.project.document.revision()});
-    studio.preview_pending = false;
-    studio.displayed_ticket = studio.wanted;
-    studio.displayed_time = Some(time);
     let mut measure = |source| {
-        studio.displayed = Some(
-            studio
-                .display
-                .frame(
-                    &studio.renderer,
-                    source,
-                    studio.effective_view(),
-                    Default::default(),
-                )
-                .unwrap(),
-        );
+        let shown = studio
+            .display
+            .frame(
+                &studio.renderer,
+                source,
+                studio.effective_view(),
+                Default::default(),
+            )
+            .unwrap();
+        studio.preview.direct(shown, time);
         snapshot(studio, "measure", &args)
     };
     let capture = measure(PreviewFrame::Rendered(pixels.clone())).unwrap();

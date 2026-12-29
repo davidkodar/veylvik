@@ -159,7 +159,7 @@ impl super::Studio {
         transform: crate::viewer::ViewTransform,
         image: egui::Vec2,
     ) {
-        if self.occlusion.pending.is_none() || self.displayed_ticket != self.wanted {
+        if self.occlusion.pending.is_none() || !self.preview.current() {
             return;
         }
         let Some(geometry) = self

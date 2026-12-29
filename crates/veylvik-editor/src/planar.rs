@@ -245,17 +245,14 @@ impl Studio {
         if let Some((frame, image, sample)) = latest {
             self.project.frame = frame;
             self.project.preview = self.planar.source;
-            self.wanted = None;
-            self.displayed_ticket = None;
-            self.preview_pending = false;
-            self.displayed_time = Some(sample.time);
+            self.preview.invalidate();
             match self.display.frame(
                 &self.renderer,
                 veylvik_preview::PreviewFrame::Rendered(image),
                 self.view,
                 ViewTransform::default(),
             ) {
-                Ok(shown) => self.displayed = Some(shown),
+                Ok(shown) => self.preview.direct(shown, sample.time),
                 Err(e) => self.fail(e),
             }
             self.planar.live_sample = Some(sample);

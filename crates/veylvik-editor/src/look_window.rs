@@ -105,8 +105,8 @@ impl Studio {
     /// The viewer's frame, as the composition's display shows it, against the reference.
     fn start_look(&self) -> Result<mpsc::Receiver<Result<Value, String>>, String> {
         let frame = self
-            .displayed
-            .as_ref()
+            .preview
+            .shown()
             .filter(|_| !self.transport.playing)
             .and_then(|d| d.frame.rendered())
             .cloned()

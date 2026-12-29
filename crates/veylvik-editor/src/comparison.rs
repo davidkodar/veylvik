@@ -49,10 +49,10 @@ impl Studio {
     pub(super) fn comparison_toolbar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.toggle_value(&mut self.scopes.visible,"Scopes").on_hover_text("Show or hide colour scopes: individual plots or Four-up");
-            let ready = self.displayed.as_ref().is_some_and(|shown| shown.frame.rendered().is_some()) && self.displayed_ticket == self.wanted && !self.preview_pending && !self.draft_dirty;
+            let ready = self.preview.shown().is_some_and(|shown| shown.frame.rendered().is_some()) && self.preview.current() && !self.draft_dirty;
             if ui.add_enabled(ready, egui::Button::new(if self.comparison.reference.is_some() {"Replace A"} else {"Capture A"}))
                 .on_hover_text("Keep this completed preview as a GPU reference. B remains live. Reference includes its preview colour transform; it is not saved in the project.").clicked() {
-                self.comparison.reference = self.displayed.clone();
+                self.comparison.reference = self.preview.shown().cloned();
                 let doc = self.project.document.snapshot();
                 self.comparison.size = [doc.width, doc.height];
                 let node = self.project.preview.unwrap_or(doc.output);
@@ -76,7 +76,7 @@ impl Studio {
         });
     }
     pub(super) fn comparison_view(&mut self, ui: &mut egui::Ui) {
-        let Some(live) = self.displayed.clone() else {
+        let Some(live) = self.preview.shown().cloned() else {
             return;
         };
         let Some(reference) = self.comparison.reference.clone() else {
@@ -216,7 +216,7 @@ impl Studio {
                 format!(
                     "B · Live · frame {}{}",
                     self.project.frame,
-                    if self.displayed_ticket != self.wanted {
+                    if !self.preview.current() {
                         " · updating"
                     } else {
                         ""

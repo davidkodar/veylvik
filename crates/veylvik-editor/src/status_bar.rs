@@ -34,7 +34,7 @@ impl Studio {
         let wide = ui.available_width() > 1100.;
         ui.horizontal(|ui| {
             ui.set_min_height(22.);
-            ui.add_sized([100.,22.],egui::Label::new(egui::RichText::new(timing(self.last_render_ms)).monospace().size(12.)).truncate())
+            ui.add_sized([100.,22.],egui::Label::new(egui::RichText::new(timing(self.preview.last_ms())).monospace().size(12.)).truncate())
                 .on_hover_text("Last completed preview render. This is render time, not playback frame rate.");
             if wide {
                 ui.separator();
@@ -59,12 +59,12 @@ impl Studio {
                 // Only a render that holds the viewer up for a noticeable time is named, so playback
                 // and quick scrubs (one render per frame) keep a steady message instead of flickering.
                 const SLOW:std::time::Duration=std::time::Duration::from_millis(250);
-                let slow=self.preview_pending&&self.preview_started.is_some_and(|t|t.elapsed()>=SLOW);
-                if self.preview_pending&&!slow {ui.ctx().request_repaint_after(SLOW);}
+                let slow=self.preview.waiting().is_some_and(|t|t>=SLOW);
+                if self.preview.pending()&&!slow {ui.ctx().request_repaint_after(SLOW);}
                 let rendering=slow.then(||{
                     // Long renders (a path traced scene) count up, against how long the last one took.
                     ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
-                    rendering_message(self.preview_started.map_or(0.,|t|t.elapsed().as_secs_f64()),self.last_render_ms)
+                    rendering_message(self.preview.waiting().map_or(0.,|t|t.as_secs_f64()),self.preview.last_ms())
                 });
                 let message=match &rendering{Some(r) if !self.files.busy()=>r.as_str(),_=>self.status_line()};
                 // The line shows the latest message; a click opens the ones before it.

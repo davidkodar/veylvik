@@ -227,7 +227,7 @@ impl Studio {
             self.layouts.second = None;
             return;
         }
-        let Some(shown) = self.displayed.clone() else {
+        let Some(shown) = self.preview.shown().cloned() else {
             return;
         };
         let settings = self.effective_view();

@@ -77,7 +77,7 @@ pub(super) mod tests {
         assert!(
             matches!(&s.draft.operation, Operation::Text(text) if *text.font == (TextFont::Mono {}))
         );
-        assert_eq!(s.wanted.unwrap().revision, 1);
+        assert_eq!(s.preview.ticket().unwrap().revision, 1);
 
         let path = Node::new(
             "Outline",
@@ -87,11 +87,11 @@ pub(super) mod tests {
         let id = path.id;
         let mut invalid = path.clone();
         invalid.inputs.insert("unknown".into(), title);
-        let before = s.wanted;
+        let before = s.preview.ticket();
         s.outlined(Box::new(invalid));
         assert!(s.outline_controls.open);
         assert_eq!(s.project.document.revision(), 1);
-        assert_eq!(s.wanted, before);
+        assert_eq!(s.preview.ticket(), before);
         assert_eq!(s.project.preview, None);
         assert_eq!(s.project.selected, title);
         assert_eq!(s.draft.id, title);
@@ -101,12 +101,12 @@ pub(super) mod tests {
         assert_eq!(s.project.selected, id);
         assert_eq!(s.project.preview, Some(id));
         assert_eq!(s.draft.id, id);
-        assert_eq!(s.wanted.unwrap().revision, 2);
+        assert_eq!(s.preview.ticket().unwrap().revision, 2);
         s.history(false);
         assert!(!s.project.document.snapshot().nodes.contains_key(&id));
         assert_eq!(s.draft.id, title);
         assert_eq!(s.project.preview, None);
-        assert_eq!(s.wanted.unwrap().revision, 3);
+        assert_eq!(s.preview.ticket().unwrap().revision, 3);
     }
     #[test]
     #[ignore = "requires Vulkan"]
@@ -125,7 +125,7 @@ pub(super) mod tests {
         assert!(pasted.contains(&s.draft.id));
         assert_eq!(s.project.preview, Some(s.draft.id));
         assert!(!s.transport.playing);
-        assert_eq!(s.wanted.unwrap().revision, 1);
+        assert_eq!(s.preview.ticket().unwrap().revision, 1);
 
         s.preferences.values.auto_key = true;
         s.project.frame = 12;
@@ -147,7 +147,7 @@ pub(super) mod tests {
                 .unwrap()
                 .is_eq()
         );
-        assert_eq!(s.wanted.unwrap().revision, 2);
+        assert_eq!(s.preview.ticket().unwrap().revision, 2);
 
         s.autokey_tick(&Default::default());
         s.preferences.values.auto_key = false;
@@ -178,23 +178,23 @@ pub(super) mod tests {
         node.label = "Updated".into();
         let mut args = json!({"session":session,"revision":0,"commands":[Command::Put {node:Box::new(node)}],"dry_run":true});
         s.request_preview();
-        let first = s.wanted.unwrap();
+        let first = s.preview.ticket().unwrap();
         s.request_preview();
-        let before = s.wanted.unwrap();
+        let before = s.preview.ticket().unwrap();
         let one_request = before.generation - first.generation;
         s.transport.playing = true;
         crate::control::call(s, "apply", &args, &ctx).unwrap();
         assert_eq!(s.project.document.revision(), 0);
-        assert_eq!(s.wanted, Some(before));
+        assert_eq!(s.preview.ticket(), Some(before));
         assert!(s.transport.playing);
         args["dry_run"] = json!(false);
         crate::control::call(s, "apply", &args, &ctx).unwrap();
         assert!(!s.transport.playing);
-        let applied = s.wanted.unwrap();
+        let applied = s.preview.ticket().unwrap();
         assert_eq!(applied.generation - before.generation, one_request);
         assert_eq!(s.draft.label, "Updated");
         assert!(crate::control::call(s, "apply", &args, &ctx).is_err());
-        assert_eq!(s.wanted, Some(applied));
+        assert_eq!(s.preview.ticket(), Some(applied));
         for (tool, revision, label) in [("undo", 1, "Title"), ("redo", 2, "Updated")] {
             crate::control::call(
                 s,
@@ -204,7 +204,7 @@ pub(super) mod tests {
             )
             .unwrap();
             assert_eq!(s.draft.label, label);
-            assert_eq!(s.wanted.unwrap().revision, revision + 1);
+            assert_eq!(s.preview.ticket().unwrap().revision, revision + 1);
         }
         crate::control::call(
             s,
