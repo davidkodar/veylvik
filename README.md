@@ -82,7 +82,7 @@ The [feature list](docs/features.md) covers everything Veylvik can do, area by a
 
 ## How it is built and tested
 
-Veylvik is written in Rust as a twenty-eight-crate workspace. Application, document and rendering crates forbid `unsafe`; native FFmpeg and GPU-handle access is isolated in `veylvik-decode` and `veylvik-interop`, with explicit unsafe-operation and safety-comment checks. `veylvik-color` isolates the native OpenColorIO C++ interface behind a safe Rust API. Rendering compiles the graph into an immutable plan of compute passes and runs it on the GPU through wgpu and Vulkan. The editor is a native egui app that shows those frames from the same Vulkan device, without copying the preview frame back to the CPU. Document editing, font shaping and orchestration run on the CPU; composition kernels, material shading and vector coverage run on Vulkan. Export and diagnostic readbacks are separate from the live viewer path.
+Veylvik is written in Rust as a Cargo workspace. Application, document and rendering crates forbid `unsafe`; native FFmpeg and GPU-handle access is isolated in `veylvik-decode` and `veylvik-interop`, with explicit unsafe-operation and safety-comment checks. `veylvik-color` isolates the native OpenColorIO C++ interface behind a safe Rust API. Rendering compiles the graph into an immutable plan of compute passes and runs it on the GPU through wgpu and Vulkan. The editor is a native egui app that shows those frames from the same Vulkan device, without copying the preview frame back to the CPU. Document editing, font shaping and orchestration run on the CPU; composition kernels, material shading and vector coverage run on Vulkan. Export and diagnostic readbacks are separate from the live viewer path.
 
 | Crate | Role |
 | --- | --- |
@@ -109,6 +109,7 @@ Veylvik is written in Rust as a twenty-eight-crate workspace. Application, docum
 | `veylvik-decode` | Hardware-first video decoding into GPU frames. |
 | `veylvik-interop` | The native boundaries: CUDA/Vulkan and VA-API/DMA-BUF video frames, shared GPU memory, and the OpenFX plugin host. |
 | `veylvik-io` | PNG and OpenEXR in and out, sequences, presets, recovery and collection. |
+| `veylvik-media` | Audio clip timing, bundled sounds, media probing and the FFmpeg mix shared by playback and export. |
 | `veylvik-audio` | Playback sound: the export's audio mix rendered for preview and played through the chosen output device. |
 | `veylvik-control` | MCP framing and the private local socket for live control. |
 | `veylvik-cli` | The `veylvik` command and MCP server. |

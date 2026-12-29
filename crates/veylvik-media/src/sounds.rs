@@ -14,7 +14,7 @@ const ALL: &[(&str, &[u8])] = &[(
 /// added by the user as a Sound node of their own, never pulled in by an effect.
 pub const MAX_EFFECT_SOUND_BYTES: u64 = 4 * 1024 * 1024;
 /// Checks a sound an effect brings: a bundled one that exists, or an audio file
-/// (by its extension, see `export_audio::is_audio`) of at most 4 MiB beside `base`.
+/// (by its extension, see `audio::is_audio`) of at most 4 MiB beside `base`.
 pub fn check_effect_sound(base: &Path, file: &str) -> Result<()> {
     if let Some(name) = file.strip_prefix(PREFIX) {
         return if names().any(|known| known == name) {
@@ -24,7 +24,7 @@ pub fn check_effect_sound(base: &Path, file: &str) -> Result<()> {
         };
     }
     let path = base.join(file);
-    if !crate::export_audio::is_audio(&path) {
+    if !crate::audio::is_audio(&path) {
         return Err(format!(
             "{file}: an effect's sound must be wav, mp3, flac, ogg, opus, m4a, aac or aiff"
         )
@@ -103,17 +103,6 @@ mod tests {
         big.set_len(MAX_EFFECT_SOUND_BYTES + 1).unwrap();
         let refused = check_effect_sound(&dir, "big.wav").unwrap_err().to_string();
         assert!(refused.contains("at most 4 MiB"), "{refused}");
-        // Saved to the library, an effect's sound is copied in and found again in full.
-        let mut preset = veylvik_document::presets::builtin::build("switch_off").unwrap();
-        preset.sounds[0].file = dir.join("small.wav").to_string_lossy().into_owned();
-        let library = dir.join("library");
-        let stored = crate::presets::add(&library, &preset).unwrap();
-        let loaded = crate::presets::load(&stored).unwrap();
-        let kept = PathBuf::from(&loaded.sounds[0].file);
-        assert!(kept.starts_with(library.join("sounds")) && kept.is_file());
-        assert_eq!(std::fs::read(&kept).unwrap(), [0_u8; 64]);
-        preset.sounds[0].file = dir.join("big.wav").to_string_lossy().into_owned();
-        assert!(crate::presets::add(&library, &preset).is_err());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

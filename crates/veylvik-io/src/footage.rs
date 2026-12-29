@@ -57,11 +57,7 @@ impl Media {
         }
     }
 }
-pub fn is_sequence(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("veyseq"))
-        || path.file_name().is_some_and(|n| n == "sequence.json")
-}
+pub use veylvik_media::is_sequence;
 pub fn load(path: &Path, budget: u64) -> Result<Media> {
     load_layer(path, None, budget)
 }

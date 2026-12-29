@@ -6,7 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 [dependencies]
 veylvik-document.workspace = true
-veylvik-io.workspace = true
+veylvik-media.workspace = true
 cpal = "0.15"
 [lints]
 workspace = true

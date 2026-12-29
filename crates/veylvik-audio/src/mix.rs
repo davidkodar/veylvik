@@ -61,7 +61,7 @@ pub fn mix_within(
     if end.partial_cmp(&start) != Some(std::cmp::Ordering::Greater) {
         return Ok(None);
     }
-    let clips = veylvik_io::export_audio::clips_within(doc, base, reach, [start, end])
+    let clips = veylvik_media::audio::clips_within(doc, base, reach, [start, end])
         .map_err(|e| e.to_string())?;
     if clips.is_empty() {
         return Ok(None);
@@ -83,7 +83,7 @@ pub fn mix_within(
     }
     command
         .arg("-filter_complex")
-        .arg(veylvik_io::export_audio::graph(&clips, None, duration))
+        .arg(veylvik_media::audio::graph(&clips, None, duration))
         .args([
             "-map",
             "[aout]",

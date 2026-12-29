@@ -4344,7 +4344,7 @@ version = "0.1.3"
 dependencies = [
  "cpal",
  "veylvik-document",
- "veylvik-io",
+ "veylvik-media",
 ]
 
 [[package]]
@@ -4520,6 +4520,7 @@ dependencies = [
  "veylvik-fbx",
  "veylvik-fluid",
  "veylvik-look",
+ "veylvik-media",
  "veylvik-mesh",
  "veylvik-ofx",
  "veylvik-presets",
@@ -4538,6 +4539,14 @@ name = "veylvik-look"
 version = "0.1.3"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "veylvik-media"
+version = "0.1.3"
+dependencies = [
+ "serde_json",
+ "veylvik-document",
 ]
 
 [[package]]

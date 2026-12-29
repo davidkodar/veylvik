@@ -153,3 +153,28 @@ pub fn list(directory: &Path) -> Result<Listing> {
         .sort_by_cached_key(|e| e.label.to_lowercase());
     Ok(listing)
 }
+
+#[test]
+fn the_library_copies_effect_sounds_and_refuses_oversized_files() {
+    let dir = std::env::temp_dir().join(format!(
+        "veylvik-preset-sounds-{}",
+        veylvik_document::NodeId::new_v4()
+    ));
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("small.wav"), [0_u8; 64]).unwrap();
+    let big = std::fs::File::create(dir.join("big.wav")).unwrap();
+    big.set_len(crate::sounds::MAX_EFFECT_SOUND_BYTES + 1)
+        .unwrap();
+    // Saved to the library, an effect's sound is copied in and found again in full.
+    let mut preset = veylvik_document::presets::builtin::build("switch_off").unwrap();
+    preset.sounds[0].file = dir.join("small.wav").to_string_lossy().into_owned();
+    let library = dir.join("library");
+    let stored = add(&library, &preset).unwrap();
+    let loaded = load(&stored).unwrap();
+    let kept = PathBuf::from(&loaded.sounds[0].file);
+    assert!(kept.starts_with(library.join("sounds")) && kept.is_file());
+    assert_eq!(std::fs::read(&kept).unwrap(), [0_u8; 64]);
+    preset.sounds[0].file = dir.join("big.wav").to_string_lossy().into_owned();
+    assert!(add(&library, &preset).is_err());
+    std::fs::remove_dir_all(dir).unwrap();
+}
