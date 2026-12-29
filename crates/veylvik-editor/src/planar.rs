@@ -249,10 +249,12 @@ impl Studio {
             self.displayed_ticket = None;
             self.preview_pending = false;
             self.displayed_time = Some(sample.time);
-            match self
-                .display
-                .frame(&self.renderer, image, self.view, ViewTransform::default())
-            {
+            match self.display.frame(
+                &self.renderer,
+                veylvik_preview::PreviewFrame::Rendered(image),
+                self.view,
+                ViewTransform::default(),
+            ) {
                 Ok(shown) => self.displayed = Some(shown),
                 Err(e) => self.fail(e),
             }

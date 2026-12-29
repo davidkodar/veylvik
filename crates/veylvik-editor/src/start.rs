@@ -201,11 +201,11 @@ impl Studio {
             return;
         };
         // A played picture already has the viewer's look in it; wait for the frame itself.
-        if displayed.baked {
+        let Some(frame) = displayed.frame.rendered().cloned() else {
             return;
-        }
+        };
         // The frame in the viewer, read back and scaled down on a worker.
-        let (renderer, frame) = (self.renderer.clone(), displayed.frame.clone());
+        let renderer = self.renderer.clone();
         std::thread::spawn(move || {
             let Ok(read) = renderer.read_frame(&frame) else {
                 return;

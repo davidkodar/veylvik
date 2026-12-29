@@ -356,25 +356,26 @@ impl Studio {
    let Some(source)=source else {self.scopes.frame=None;ui.weak("Capture A in the viewer to measure a reference.");return;};
    let mut settings=self.effective_view();settings.alpha=false;settings.fast_filter=false;settings.filmic=source.settings.filmic;
    // A played picture already has exposure and the display transform in it.
-   if source.baked {settings.exposure=0.0;settings.filmic=false;}
+   let settings=settings.for_frame(&source.frame);
+   let pixels=source.frame.pixels();
    let wide=ui.available_width()>ui.available_height()*2.5;
    let pane_columns=if self.scopes.layout==4 {if wide {4}else{2}}else{1};
    let plot_width=(ui.available_width()/pane_columns as f32-48.)*ui.ctx().pixels_per_point();
    let mut step=1;
-   while self.transport.playing && u64::from(source.frame.width().div_ceil(step*2))*u64::from(source.frame.height().div_ceil(step*2))>=2_000_000 {step*=2;}
-   while u64::from(source.frame.width().div_ceil(step))*u64::from(source.frame.height().div_ceil(step))>16_000_000 {step*=2;}
+   while self.transport.playing && u64::from(pixels.width().div_ceil(step*2))*u64::from(pixels.height().div_ceil(step*2))>=2_000_000 {step*=2;}
+   while u64::from(pixels.width().div_ceil(step))*u64::from(pixels.height().div_ceil(step))>16_000_000 {step*=2;}
    let measure=Measure {cols:(plot_width.ceil() as u32).clamp(256,4096),step,low_pass:self.scopes.low_pass};
    let changed=self.scopes.frame.as_ref().is_none_or(|f| f.view!=settings || f.measure!=measure);
-   let new_source=self.scopes.frame.as_ref().is_none_or(|f| !Arc::ptr_eq(&f.source,&source.frame));
+   let new_source=self.scopes.frame.as_ref().is_none_or(|f| !Arc::ptr_eq(&f.source,pixels));
    if changed || new_source && (!self.transport.playing || self.scopes.updated.elapsed()>=std::time::Duration::from_millis(66)) {
-    match self.scopes.engine.frame(self.renderer.device(),source.frame.clone(),settings,measure) {
+    match self.scopes.engine.frame(self.renderer.device(),pixels.clone(),settings,measure) {
      Ok(frame) => self.scopes.frame=Some(frame),
      Err(e) => {self.fail(e); return;}
     }
     self.scopes.updated=std::time::Instant::now();
    }
    let frame=self.scopes.frame.as_ref().unwrap().clone();
-   ui.weak(format!("{} × {} samples · 10-bit levels · {}",frame.source.width().div_ceil(frame.measure.step),frame.source.height().div_ceil(frame.measure.step),if self.scopes.reference {"captured A"} else if self.displayed_ticket!=self.wanted || !Arc::ptr_eq(&frame.source,&source.frame) {"B · last measured preview"} else {"completed B preview"}));
+   ui.weak(format!("{} × {} samples · 10-bit levels · {}",frame.source.width().div_ceil(frame.measure.step),frame.source.height().div_ceil(frame.measure.step),if self.scopes.reference {"captured A"} else if self.displayed_ticket!=self.wanted || !Arc::ptr_eq(&frame.source,pixels) {"B · last measured preview"} else {"completed B preview"}));
    let area=ui.available_rect_before_wrap();
    let four=self.scopes.layout==4;
    let columns=pane_columns;let rows=if four {4/columns}else{1};

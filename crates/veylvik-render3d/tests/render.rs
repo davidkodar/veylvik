@@ -323,7 +323,10 @@ fn the_preview_scheduler_shows_the_free_view_not_a_cached_frame() {
             if let Some(result) = scheduler.try_take().unwrap()
                 && result.ticket == ticket
             {
-                return renderer.read_frame(&result.frame.unwrap()).unwrap().pixels;
+                return renderer
+                    .read_frame(result.frame.unwrap().rendered().unwrap())
+                    .unwrap()
+                    .pixels;
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }

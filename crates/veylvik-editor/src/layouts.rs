@@ -234,15 +234,15 @@ impl Studio {
         // One display frame for this window, remade only when the picture or how it is
         // shown changes.
         let current = self.layouts.second.as_ref().is_some_and(|frame| {
-            std::sync::Arc::ptr_eq(&frame.frame, &shown.frame) && frame.settings == settings
+            std::sync::Arc::ptr_eq(frame.frame.pixels(), shown.frame.pixels())
+                && frame.settings == settings
         });
         if !current {
-            match self.display.frame_as(
+            match self.display.frame(
                 &self.renderer,
                 shown.frame.clone(),
                 settings,
                 ViewTransform::default(),
-                shown.baked,
             ) {
                 Ok(frame) => self.layouts.second = Some(frame),
                 Err(e) => self.fail(e),

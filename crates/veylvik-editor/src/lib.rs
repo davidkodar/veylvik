@@ -3756,17 +3756,16 @@ impl Studio {
                 Ok(Some(result)) if self.wanted == Some(result.ticket) => {
                     self.preview_pending = false;
                     let shown = result.frame.and_then(|frame| {
-                        self.display.frame_as(
+                        self.display.frame(
                             &self.renderer,
                             frame,
                             self.effective_view(),
                             viewer::ViewTransform::default(),
-                            result.screen_ready,
                         )
                     });
                     match shown {
                         Ok(shown) => {
-                            let flow_report = shown.frame.flow_report();
+                            let flow_report = shown.frame.pixels().flow_report();
                             self.displayed = Some(shown);
                             self.displayed_ticket = Some(result.ticket);
                             self.pictures_shown += 1;
@@ -3834,7 +3833,10 @@ impl Studio {
         if !self.transport.playing
             && self.playback_controls.warming.is_none()
             && !self.preview_pending
-            && self.displayed.as_ref().is_some_and(|shown| shown.baked)
+            && self
+                .displayed
+                .as_ref()
+                .is_some_and(|shown| shown.frame.rendered().is_none())
         {
             self.request_preview();
         }
@@ -4233,12 +4235,11 @@ impl Studio {
                             )
                         });
                         if frame.settings != self.effective_view() || frame.transform != transform {
-                            match self.display.frame_as(
+                            match self.display.frame(
                                 &self.renderer,
                                 frame.frame.clone(),
                                 self.effective_view(),
                                 transform,
-                                frame.baked,
                             ) {
                                 Ok(shown) => self.displayed = Some(shown),
                                 Err(e) => self.fail(e),
@@ -4254,7 +4255,7 @@ impl Studio {
                         self.wait_panel(&ctx);
                         if !self.viewer_fullscreen {
                             let pointer = ctx.pointer_hover_pos().filter(|pos| viewer_on_top && canvas.contains(*pos));
-                            self.viewer_overlays(ui, canvas, transform, image, &frame.frame, pointer);
+                            self.viewer_overlays(ui, canvas, transform, image, frame.frame.pixels(), pointer);
                         }
                         if let (Some(hint), Some(at)) = (hint, ctx.pointer_hover_pos()) {
                             viewer_hint(&ctx, canvas, at, &hint);
@@ -4318,7 +4319,7 @@ impl Studio {
                             self.status = "Eyedropper cancelled".into();
                         }
                         if let Some(picking) = &mut self.picking
-                            && let Some(region) = picking.overlay(ui, canvas, transform, frame.frame.region())
+                            && let Some(region) = picking.overlay(ui, canvas, transform, frame.frame.pixels().region())
                         {
                             let picking = self.picking.take().unwrap();
                             self.sample_colour(picking, region);

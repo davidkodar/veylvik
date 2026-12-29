@@ -1,6 +1,7 @@
 use crate::viewer::ViewTransform;
 use eframe::{egui, egui_wgpu};
 use std::sync::Arc;
+use veylvik_preview::PreviewFrame;
 use veylvik_render::{GpuFrame, Renderer};
 
 /// What of the picture the viewer shows; anything but Colour is drawn as grey.
@@ -195,43 +196,20 @@ impl Display {
     pub fn frame(
         &self,
         renderer: &Renderer,
-        frame: Arc<GpuFrame>,
-        settings: ViewSettings,
-        transform: ViewTransform,
-    ) -> veylvik_render::Result<Arc<DisplayFrame>> {
-        self.frame_as(renderer, frame, settings, transform, false)
-    }
-    /// As [`Display::frame`]; `baked` says the frame is a played picture kept as the
-    /// screen shows it, with exposure and the display transform already in it, so those
-    /// two are not applied again. `settings` stay the viewer's own, for comparing.
-    pub fn frame_as(
-        &self,
-        renderer: &Renderer,
-        frame: Arc<GpuFrame>,
+        source: PreviewFrame,
         asked: ViewSettings,
         transform: ViewTransform,
-        baked: bool,
     ) -> veylvik_render::Result<Arc<DisplayFrame>> {
-        let settings = if baked {
-            ViewSettings {
-                exposure: 0.0,
-                filmic: false,
-                ..asked
-            }
-        } else {
-            asked
-        };
+        let settings = asked.for_frame(&source);
+        let frame = source.pixels();
         let exposure = if settings.exposure.is_finite() {
             settings.exposure.clamp(-16.0, 16.0)
         } else {
             0.0
         };
-        // A played picture already shows what the host's display made of it.
-        let host_picture = if baked {
-            None
-        } else {
-            self.host_view(renderer, &frame, exposure, &settings)
-        };
+        let host_picture = source
+            .rendered()
+            .and_then(|pixels| self.host_view(renderer, pixels, exposure, &settings));
         let host_flags = match &host_picture {
             Some(texture) => 512 | if texture.format().is_srgb() { 1024 } else { 0 },
             None => 0,
@@ -289,22 +267,33 @@ impl Display {
         Ok(Arc::new(DisplayFrame {
             pipeline: self.pipeline.clone(),
             bind,
-            frame,
+            frame: source,
             queue: renderer.queue().clone(),
             settings: asked,
             transform,
-            baked,
         }))
     }
 }
+impl ViewSettings {
+    pub fn for_frame(self, frame: &PreviewFrame) -> Self {
+        match frame {
+            PreviewFrame::Rendered(_) => self,
+            PreviewFrame::DisplayReady(_) => Self {
+                exposure: 0.0,
+                filmic: false,
+                host: 0,
+                ..self
+            },
+        }
+    }
+}
+
 pub struct DisplayFrame {
     pipeline: wgpu::RenderPipeline,
     bind: wgpu::BindGroup,
-    pub frame: Arc<GpuFrame>,
+    pub frame: PreviewFrame,
     pub settings: ViewSettings,
     pub transform: ViewTransform,
-    /// A played picture kept as the screen shows it: its values are not the renderer's.
-    pub baked: bool,
     queue: wgpu::Queue,
 }
 impl Drop for DisplayFrame {
@@ -826,6 +815,75 @@ mod tests {
     }
     #[test]
     #[ignore = "requires Vulkan"]
+    fn playback_matches_fresh_pixels_without_reapplying_the_view() {
+        let renderer = Renderer::new().unwrap();
+        let screen = veylvik_preview::screen::Screen::new(renderer.device());
+        let mut doc = veylvik_document::blank(2, 2, Time::new(24, 1).unwrap()).unwrap();
+        doc.nodes.get_mut(&doc.output).unwrap().operation =
+            Operation::Solid(veylvik_document::nodes::Solid {
+                color: [0.08, 0.3, 1.4, 1.],
+            });
+        let original = Arc::new(
+            renderer
+                .render_gpu(
+                    &Plan::compile(&doc).unwrap(),
+                    RenderRequest::full(Time::new(0, 1).unwrap()),
+                    &ImageInputs::default(),
+                )
+                .unwrap(),
+        );
+        let host = Painted([200, 40, 90, 255]);
+        for host_id in [0, 42] {
+            let settings = ViewSettings {
+                exposure: 1.25,
+                filmic: true,
+                host: host_id,
+                ..Default::default()
+            };
+            let picture = screen
+                .pack_with(
+                    &renderer,
+                    &original,
+                    crate::viewer_source::look(&settings),
+                    Some(&host),
+                )
+                .unwrap();
+            let played = PreviewFrame::DisplayReady(Arc::new(
+                screen.unpack(&renderer, &picture, 2, 2).unwrap(),
+            ));
+            let fresh = PreviewFrame::Rendered(original.clone());
+            assert!(Arc::ptr_eq(fresh.rendered().unwrap(), &original));
+            assert!(played.rendered().is_none());
+            for format in [
+                wgpu::TextureFormat::Rgba8Unorm,
+                wgpu::TextureFormat::Rgba8UnormSrgb,
+            ] {
+                let draw = |source, colour| {
+                    paint_hosted(
+                        &renderer,
+                        source,
+                        [2, 2],
+                        format,
+                        settings,
+                        ViewTransform::default(),
+                        Some(Arc::new(Painted(colour))),
+                    )
+                };
+                let expected = draw(fresh.clone(), host.0);
+                // A second host conversion would turn the playback picture green.
+                let actual = draw(played.clone(), [0, 255, 0, 255]);
+                for (a, b) in actual.iter().flatten().zip(expected.iter().flatten()) {
+                    assert!(
+                        a.abs_diff(*b) <= 1,
+                        "{format:?}, host {host_id}: {actual:?} vs {expected:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "requires Vulkan"]
     fn the_hosts_display_draws_the_colour_view_and_the_channels_stay_the_editors() {
         let renderer = Renderer::new().unwrap();
         let node = Node::new(
@@ -860,7 +918,7 @@ mod tests {
                          host: Option<Arc<dyn crate::host::HostDisplay>>| {
                 paint_hosted(
                     &renderer,
-                    frame.clone(),
+                    PreviewFrame::Rendered(frame.clone()),
                     [2, 2],
                     format,
                     settings,
@@ -1130,7 +1188,7 @@ mod tests {
     ) -> Vec<[u8; 4]> {
         paint_hosted(
             renderer,
-            frame,
+            PreviewFrame::Rendered(frame),
             [width, height],
             format,
             settings,
@@ -1140,7 +1198,7 @@ mod tests {
     }
     fn paint_hosted(
         renderer: &Renderer,
-        frame: Arc<GpuFrame>,
+        frame: PreviewFrame,
         [width, height]: [u32; 2],
         format: wgpu::TextureFormat,
         settings: ViewSettings,

@@ -104,14 +104,15 @@ impl Studio {
     }
     /// The viewer's frame, as the composition's display shows it, against the reference.
     fn start_look(&self) -> Result<mpsc::Receiver<Result<Value, String>>, String> {
-        let shown = self
+        let frame = self
             .displayed
             .as_ref()
-            .filter(|d| !d.baked && !self.transport.playing)
+            .filter(|_| !self.transport.playing)
+            .and_then(|d| d.frame.rendered())
+            .cloned()
             .ok_or(
                 "Pause on a frame first: a playing picture is the screen's, not the renderer's",
             )?;
-        let frame = shown.frame.clone();
         let renderer = self.renderer.clone();
         let doc = self.project.document.snapshot();
         let display = if doc.ocio.view.is_some() {

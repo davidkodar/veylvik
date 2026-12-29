@@ -268,11 +268,11 @@ fn snapshot(studio: &Studio, name: &str, args: &Value) -> Result<crate::preview_
             "preview is not ready; pause/seek with preview and wait for rendering to finish".into(),
         );
     }
-    let displayed = studio
+    let frame = studio
         .displayed
         .as_ref()
         // A played picture is not the renderer's frame: its values are the screen's.
-        .filter(|shown| !shown.baked)
+        .and_then(|shown| shown.frame.rendered())
         .ok_or("no completed preview is available")?;
     let time = studio
         .displayed_time
@@ -281,9 +281,9 @@ fn snapshot(studio: &Studio, name: &str, args: &Value) -> Result<crate::preview_
         .project
         .preview
         .unwrap_or(studio.project.document.snapshot().output);
-    let metadata = json!({"session":session,"revision":revision,"node":node,"time":time,"frame":studio.project.frame,"source_region":displayed.frame.region(),"inspector_draft":studio.draft_dirty,"viewer_settings_applied":false,"encoding":"sRGB straight-alpha PNG","filter":"linear-premultiplied area"});
+    let metadata = json!({"session":session,"revision":revision,"node":node,"time":time,"frame":studio.project.frame,"source_region":frame.region(),"inspector_draft":studio.draft_dirty,"viewer_settings_applied":false,"encoding":"sRGB straight-alpha PNG","filter":"linear-premultiplied area"});
     Ok(crate::preview_images::Snapshot {
-        frame: displayed.frame.clone(),
+        frame: frame.clone(),
         metadata,
         max_edge: max_edge as u32,
         task: {
@@ -528,4 +528,47 @@ impl veylvik_presets::tools::Target for Opened<'_> {
             .apply(commands)
             .map_err(|e| veylvik_document::Error(e.to_string()))
     }
+}
+
+#[test]
+#[ignore = "requires Vulkan"]
+fn measurement_requires_renderer_pixels_even_after_playback_stops() {
+    use std::sync::Arc;
+    use veylvik_preview::PreviewFrame;
+    let mut editor = crate::edit::tests::title_editor();
+    let studio = &mut editor.studio;
+    let time = studio.project.time().unwrap();
+    let plan = studio.project.plan().unwrap();
+    let pixels = Arc::new(
+        studio
+            .renderer
+            .render_gpu(
+                &plan,
+                veylvik_render::RenderRequest::full(time),
+                &studio.project.inputs,
+            )
+            .unwrap(),
+    );
+    let args =
+        json!({"session": studio.project.session, "revision": studio.project.document.revision()});
+    studio.preview_pending = false;
+    studio.displayed_ticket = studio.wanted;
+    studio.displayed_time = Some(time);
+    let mut measure = |source| {
+        studio.displayed = Some(
+            studio
+                .display
+                .frame(
+                    &studio.renderer,
+                    source,
+                    studio.effective_view(),
+                    Default::default(),
+                )
+                .unwrap(),
+        );
+        snapshot(studio, "measure", &args)
+    };
+    let capture = measure(PreviewFrame::Rendered(pixels.clone())).unwrap();
+    assert!(Arc::ptr_eq(&capture.frame, &pixels));
+    assert!(measure(PreviewFrame::DisplayReady(pixels)).is_err());
 }

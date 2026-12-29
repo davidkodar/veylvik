@@ -741,7 +741,10 @@ fn gpu_preview_scheduler_shares_device_and_releases_cancelled_outputs() {
     assert_eq!(result.ticket, ticket);
     let frame = result.frame.unwrap();
     assert_eq!(
-        renderer.read_frame(&frame).unwrap().pixels[0],
+        renderer
+            .read_frame(frame.rendered().unwrap())
+            .unwrap()
+            .pixels[0],
         [0.25, 0.5, 1.0, 1.0]
     );
     drop(frame);

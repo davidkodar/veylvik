@@ -61,10 +61,6 @@ pub struct PreviewResult<F = RenderedFrame> {
     pub frame: Result<F>,
     pub elapsed: Duration,
     pub resources: Option<ResourceStats>,
-    /// The frame is a played picture as the screen shows it: exposure and the display
-    /// transform are already in it, so it is drawn with a neutral look and its values
-    /// are not the renderer's.
-    pub screen_ready: bool,
 }
 /// Keeps GPU work off the caller's thread and discards obsolete queued work.
 ///
@@ -115,7 +111,6 @@ impl PreviewScheduler {
                     frame,
                     elapsed: start.elapsed(),
                     resources,
-                    screen_ready: false,
                 }
             },
             wake,
@@ -170,8 +165,35 @@ mod cost_tests {
     }
 }
 /// Preview worker producing GPU-resident output on a host-owned renderer/device.
-pub type GpuPreviewScheduler = PreviewScheduler<Arc<GpuFrame>>;
-impl PreviewScheduler<Arc<GpuFrame>> {
+pub type GpuPreviewScheduler = PreviewScheduler<PreviewFrame>;
+
+/// GPU pixels and the display processing they have already received.
+#[derive(Clone)]
+pub enum PreviewFrame {
+    /// Renderer output, including the composition's OCIO view when configured.
+    Rendered(Arc<GpuFrame>),
+    /// Playback pixels with exposure and the viewer or host display already applied.
+    DisplayReady(Arc<GpuFrame>),
+}
+
+impl PreviewFrame {
+    /// For operations that work in either colour space, such as sizing the viewer.
+    pub fn pixels(&self) -> &Arc<GpuFrame> {
+        match self {
+            Self::Rendered(frame) | Self::DisplayReady(frame) => frame,
+        }
+    }
+
+    /// Measurements and captures require the renderer's original values.
+    pub fn rendered(&self) -> Option<&Arc<GpuFrame>> {
+        match self {
+            Self::Rendered(frame) => Some(frame),
+            Self::DisplayReady(_) => None,
+        }
+    }
+}
+
+impl PreviewScheduler<PreviewFrame> {
     pub fn with_renderer(
         renderer: Arc<Renderer>,
         wake: impl Fn() + Send + 'static,
@@ -186,7 +208,6 @@ impl PreviewScheduler<Arc<GpuFrame>> {
         let worker = LatestWorker::new_cancellable(
             move |generation, job: Job, cancelled| {
                 let start = Instant::now();
-                let mut screen_ready = false;
                 let frame = (|| {
                     cache.prepare(&job.plan, &job.inputs)?;
                     // The playback cache holds frames by time alone, so a free 3D view
@@ -231,14 +252,13 @@ impl PreviewScheduler<Arc<GpuFrame>> {
                                 &mut *cancelled,
                             );
                         }
-                        return Ok(frame);
+                        return Ok(PreviewFrame::Rendered(frame));
                     }
                     if let Some(look) = playing
                         && let Some(frame) =
                             cache.picture(&renderer, job.request.time, names, look)?
                     {
-                        screen_ready = true;
-                        return Ok(frame);
+                        return Ok(PreviewFrame::DisplayReady(frame));
                     }
                     // Made only to be kept: wait for room to keep it first, giving way
                     // to the viewer (a slow disk must not hold up what is played).
@@ -283,7 +303,7 @@ impl PreviewScheduler<Arc<GpuFrame>> {
                             );
                         }
                     }
-                    Ok(frame)
+                    Ok(PreviewFrame::Rendered(frame))
                 })();
                 // On a full card frames fail, often between ones that go through, and
                 // nobody sees a background frame's error: keep it for the editor.
@@ -307,7 +327,6 @@ impl PreviewScheduler<Arc<GpuFrame>> {
                     frame,
                     elapsed: start.elapsed(),
                     resources: renderer.resource_stats().ok(),
-                    screen_ready,
                 }
             },
             wake,
@@ -801,7 +820,7 @@ mod playback_tests {
             loop {
                 if let Some(result) = scheduler.try_take().unwrap() {
                     assert_eq!(result.ticket, ticket);
-                    return result.frame.unwrap();
+                    return result.frame.unwrap().rendered().unwrap().clone();
                 }
                 assert!(Instant::now() < deadline, "preview timed out");
                 thread::sleep(Duration::from_millis(5));
@@ -849,7 +868,7 @@ mod playback_tests {
             let deadline = Instant::now() + Duration::from_secs(20);
             loop {
                 if let Some(result) = scheduler.try_take().unwrap() {
-                    return (result.frame.unwrap(), result.screen_ready);
+                    return result.frame.unwrap();
                 }
                 assert!(Instant::now() < deadline, "preview timed out");
                 thread::sleep(Duration::from_millis(5));
@@ -861,23 +880,29 @@ mod playback_tests {
             host: 0,
         };
         // Not playing: nothing is kept and nothing is answered from pictures.
-        assert!(!render(3).1 && !render(3).1);
+        assert!(render(3).rendered().is_some() && render(3).rendered().is_some());
         assert!(control.status().ready_frames.is_empty());
         control.set_playing(Some(look));
-        let (first, ready) = render(3);
-        assert!(!ready, "the first time a frame is the renderer's own");
+        let first = render(3);
+        assert!(
+            first.rendered().is_some(),
+            "the first time a frame is the renderer's own"
+        );
         render(9);
         // Pictures are packed beside the worker: give the two a moment to arrive.
         thread::sleep(Duration::from_millis(300));
-        let (again, ready) = render(3);
-        assert!(ready, "a frame seen before was rendered again");
+        let again = render(3);
+        assert!(
+            again.rendered().is_none(),
+            "a frame seen before was rendered again"
+        );
         assert_eq!(control.status().hits, 1);
         assert_eq!(control.status().ready_frames.len(), 2);
         assert!(control.status().picture_memory_bytes > 0);
         // The picture is the frame as the screen shows it: clipped at white, eight bits.
         let (was, is) = (
-            renderer.read_frame(&first).unwrap().pixels,
-            renderer.read_frame(&again).unwrap().pixels,
+            renderer.read_frame(first.pixels()).unwrap().pixels,
+            renderer.read_frame(again.pixels()).unwrap().pixels,
         );
         let encoded = |v: f32| {
             let v = v.clamp(0.0, 1.0);
@@ -906,14 +931,14 @@ mod playback_tests {
         );
         // Playing stops: the frame is the renderer's own again.
         control.set_playing(None);
-        assert!(!render(3).1);
+        assert!(render(3).rendered().is_some());
         // Another look is not answered with pictures of this one.
         control.set_playing(Some(crate::screen::Look {
             exposure: 1.0,
             filmic: false,
             host: 0,
         }));
-        assert!(!render(3).1);
+        assert!(render(3).rendered().is_some());
     }
     #[test]
     #[ignore = "requires Vulkan"]
@@ -942,7 +967,7 @@ mod playback_tests {
             let deadline = Instant::now() + Duration::from_secs(20);
             loop {
                 if let Some(result) = scheduler.try_take().unwrap() {
-                    assert!(result.frame.is_ok() && !result.screen_ready);
+                    assert!(matches!(result.frame, Ok(PreviewFrame::Rendered(_))));
                     break;
                 }
                 assert!(Instant::now() < deadline, "preview timed out");
@@ -1009,7 +1034,7 @@ mod playback_tests {
             }
             thread::sleep(Duration::from_millis(5));
         };
-        assert!(shown.frame.is_ok() && !shown.screen_ready);
+        assert!(matches!(shown.frame, Ok(PreviewFrame::Rendered(_))));
         assert_eq!(scheduler.preparing(), (6, 0));
         // Let go, all six are made and kept, and none of them is handed to the viewer.
         scheduler.pause_preparing(false).unwrap();
@@ -1039,7 +1064,10 @@ mod playback_tests {
             }
             thread::sleep(Duration::from_millis(5));
         };
-        assert!(played.screen_ready, "a prepared frame was rendered again");
+        assert!(
+            matches!(played.frame, Ok(PreviewFrame::DisplayReady(_))),
+            "a prepared frame was rendered again"
+        );
         assert_eq!(control.status().ready_frames.len(), 6);
     }
     #[test]
@@ -1244,8 +1272,7 @@ mod playback_tests {
             let deadline = Instant::now() + Duration::from_secs(30);
             loop {
                 if let Some(result) = scheduler.try_take().unwrap() {
-                    assert!(result.frame.is_ok());
-                    return result.screen_ready;
+                    return matches!(result.frame.unwrap(), PreviewFrame::DisplayReady(_));
                 }
                 assert!(Instant::now() < deadline, "timed out");
                 thread::sleep(Duration::from_millis(5));

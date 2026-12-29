@@ -26,11 +26,11 @@ impl Studio {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use crate::{Capabilities, Editor, HOST_INTERFACE, LiveControl, Opens, Setup};
     use veylvik_document::{Node, Operation, TextFont, Time, nodes};
 
-    fn title_editor() -> Editor {
+    pub(crate) fn title_editor() -> Editor {
         let mut doc = veylvik_document::blank(64, 36, Time::new(24, 1).unwrap()).unwrap();
         let text = Node::new(
             "Title",

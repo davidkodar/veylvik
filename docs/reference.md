@@ -3470,8 +3470,11 @@ keeps at most one active and one pending request, and replaces obsolete pending
 work. Generation and document revision accompany every completion. Cancellation
 suppresses old results; it does not interrupt submitted GPU work. A wake callback
 can notify a UI without polling. Dropping the scheduler joins the worker.
-`GpuPreviewScheduler` shares a host-owned Vulkan renderer and produces these
-GPU-resident frames. `Renderer::from_device` integrates with a window host on
+`GpuPreviewScheduler` shares a host-owned Vulkan renderer. Its GPU completions
+carry a `PreviewFrame`. `Rendered` includes the configured OCIO view, if any.
+`DisplayReady` already includes exposure and the viewer or host display transform.
+Use `rendered()` for measurements and captures. It returns `None` for display-ready
+playback pictures. `Renderer::from_device` integrates with a window host on
 the same device and queue. Direct `Renderer` calls remain synchronous. Plans, pipelines, and GPU
 buffers can be reused. A bounded pool retains up to 128 MiB of idle buffers by
 default, within the render budget. Buffers return to the pool only after GPU

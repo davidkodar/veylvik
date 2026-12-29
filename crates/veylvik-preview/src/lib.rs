@@ -3,7 +3,9 @@ mod pictures;
 pub mod playback;
 mod scheduler;
 pub mod screen;
-pub use scheduler::{GpuPreviewScheduler, PreviewResult, PreviewScheduler, PreviewTicket};
+pub use scheduler::{
+    GpuPreviewScheduler, PreviewFrame, PreviewResult, PreviewScheduler, PreviewTicket,
+};
 use veylvik_render::{Error, Result};
 fn error(message: impl ToString) -> Error {
     Error::Message(message.to_string())
